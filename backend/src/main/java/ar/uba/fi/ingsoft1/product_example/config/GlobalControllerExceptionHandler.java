@@ -1,5 +1,8 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
+import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotDeletableException;
+import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
@@ -44,5 +48,23 @@ public class GlobalControllerExceptionHandler {
     @ApiResponse(responseCode = "403", description = "Invalid jwt access token supplied", content = @Content)
     public ResponseEntity<String> handleAccessDenied(AccessDeniedException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(ActivityNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleActivityNotFound(ActivityNotFoundException e) {
+        return e.getMessage();
+    }
+
+    @ExceptionHandler(ActivityNotOwnedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleActivityNotOwned(ActivityNotOwnedException e) {
+        return e.getMessage();
+    }
+
+    @ExceptionHandler(ActivityNotDeletableException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleActivityNotDeletable(ActivityNotDeletableException e) {
+        return e.getMessage();
     }
 }
