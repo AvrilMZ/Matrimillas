@@ -35,6 +35,7 @@
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.4.0",
     "happy-dom": "^19.0.1",
+    "prettier": "^3.9.9",
     "typescript-eslint": "^8.24.1",
     "vitest": "^3.2.4"
   }
