@@ -1,7 +1,14 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -9,14 +16,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Optional;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Test del controller aislado: el UserService se mockea, así que no depende de la base ni de los tokens reales.
 @WebMvcTest(controllers = UserRestController.class)
@@ -36,11 +35,11 @@ class UserRestControllerTest {
         when(userService.createUser(any())).thenReturn(Optional.of(new TokenDTO("access", "refresh")));
 
         var request = post("/users").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isCreated(),
-                jsonPath("$.accessToken").value("access"),
-                jsonPath("$.refreshToken").value("refresh")
-        );
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.accessToken").value("access"),
+                        jsonPath("$.refreshToken").value("refresh"));
     }
 
     @Test

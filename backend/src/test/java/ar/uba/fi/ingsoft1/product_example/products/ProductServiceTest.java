@@ -1,20 +1,19 @@
 package ar.uba.fi.ingsoft1.product_example.products;
 
-import ar.uba.fi.ingsoft1.product_example.brands.Brand;
-import ar.uba.fi.ingsoft1.product_example.brands.BrandRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
-import org.mockito.ArgumentCaptor;
-
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import ar.uba.fi.ingsoft1.product_example.brands.Brand;
+import ar.uba.fi.ingsoft1.product_example.brands.BrandRepository;
+import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class ProductServiceTest {
 
@@ -32,8 +31,7 @@ class ProductServiceTest {
     void setup() {
         productRepository = mock();
         // any(): Product.equals() only compares id, so a fixed instance here would match too loosely
-        when(productRepository.save(any(Product.class)))
-                .thenReturn(new Product(ID, NAME, DESCRIPTION, BRAND));
+        when(productRepository.save(any(Product.class))).thenReturn(new Product(ID, NAME, DESCRIPTION, BRAND));
 
         brandRepository = mock();
         when(brandRepository.findById(BRAND.getId())).thenReturn(Optional.of(BRAND));

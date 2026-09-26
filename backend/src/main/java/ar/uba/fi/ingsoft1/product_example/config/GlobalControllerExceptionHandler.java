@@ -18,11 +18,13 @@ public class GlobalControllerExceptionHandler {
     @ApiResponse(
             responseCode = "400",
             description = "Invalid arguments supplied",
-            content = @Content(
-                    mediaType = "text/plain",
-                    schema = @Schema(implementation = String.class, example = "Validation failed because x, y, z")
-            )
-    )
+            content =
+                    @Content(
+                            mediaType = "text/plain",
+                            schema =
+                                    @Schema(
+                                            implementation = String.class,
+                                            example = "Validation failed because x, y, z")))
     public ResponseEntity<String> handleMethodArgumentInvalid(MethodArgumentNotValidException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
@@ -31,11 +33,10 @@ public class GlobalControllerExceptionHandler {
     @ApiResponse(
             responseCode = "404",
             description = "Referenced entity not found",
-            content = @Content(
-                    mediaType = "text/plain",
-                    schema = @Schema(implementation = String.class, example = "Failed to find foo with id 42")
-            )
-    )
+            content =
+                    @Content(
+                            mediaType = "text/plain",
+                            schema = @Schema(implementation = String.class, example = "Failed to find foo with id 42")))
     public ResponseEntity<String> handleItemNotFound(ItemNotFoundException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
