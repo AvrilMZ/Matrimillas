@@ -1,6 +1,6 @@
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { useAppForm } from "@/config/use-app-form";
-import { SignupRequestSchema } from "@/models/Login";
+import { SignupRequestSchema } from "@/models/Register";
 import { useSignup } from "@/services/UserServices";
 
 export const SignupScreen = () => {
@@ -8,8 +8,10 @@ export const SignupScreen = () => {
 
   const formData = useAppForm({
     defaultValues: {
+      email: "",
       username: "",
       password: "",
+      repeatPassword: "",
       role: "USER",
     },
     validators: {
@@ -23,8 +25,10 @@ export const SignupScreen = () => {
       <h1>Sign Up</h1>
       <formData.AppForm>
         <formData.FormContainer extraError={error}>
+          <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
           <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
           <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
+          <formData.AppField name="repeatPassword" children={(field) => <field.PasswordField label="Repeat password" />} />
           <formData.AppField
             name="role"
             children={(field) => (
