@@ -4,13 +4,12 @@ import ar.uba.fi.ingsoft1.product_example.user.User;
 import ar.uba.fi.ingsoft1.product_example.user.UserService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/groups")
@@ -28,15 +27,15 @@ public class GroupRestController {
 
     @GetMapping("/{id}")
     public ResponseEntity<GroupDTO> getGroupById(@PathVariable long id) {
-        return groupService.getGroupById(id)
+        return groupService
+                .getGroupById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public GroupDTO createGroup(@Valid @RequestBody GroupCreateDTO data, Authentication authentication
-    ) {
+    public GroupDTO createGroup(@Valid @RequestBody GroupCreateDTO data, Authentication authentication) {
         User creator = userService.getByUsername(authentication.getName());
         return groupService.createGroup(data, creator);
     }

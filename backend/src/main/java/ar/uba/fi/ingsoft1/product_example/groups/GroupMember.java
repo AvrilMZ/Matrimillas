@@ -10,11 +10,10 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(
         name = "group_members",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_group_user",
-                columnNames = {"group_id", "user_id"}
-        )
-)
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_group_user",
+                        columnNames = {"group_id", "user_id"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupMember {
 
