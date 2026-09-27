@@ -4,7 +4,6 @@ import lombok.experimental.FieldNameConstants;
 
 @FieldNameConstants(onlyExplicitlyIncluded = true)
 public enum GroupRole {
-
     @FieldNameConstants.Include
     ADMIN,
 

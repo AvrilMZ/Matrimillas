@@ -1,12 +1,11 @@
 package ar.uba.fi.ingsoft1.product_example.groups;
 
 import ar.uba.fi.ingsoft1.product_example.user.User;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @Transactional
@@ -17,8 +16,7 @@ public class GroupService {
     private final GroupMemberRepository groupMemberRepository;
 
     public List<GroupDTO> getGroups(GroupSearchDTO filter) {
-        return groupRepository.findByNameContainingIgnoreCase(filter.name().orElse(""))
-                .stream()
+        return groupRepository.findByNameContainingIgnoreCase(filter.name().orElse("")).stream()
                 .map(GroupDTO::new)
                 .toList();
     }
@@ -37,8 +35,7 @@ public class GroupService {
         if (!groupRepository.existsById(groupId)) {
             throw new IllegalArgumentException("Grupo no encontrado: " + groupId);
         }
-        return groupMemberRepository.findByGroupId(groupId)
-                .stream()
+        return groupMemberRepository.findByGroupId(groupId).stream()
                 .map(GroupMemberDTO::new)
                 .toList();
     }
