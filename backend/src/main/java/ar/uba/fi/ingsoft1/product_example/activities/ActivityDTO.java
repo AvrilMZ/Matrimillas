@@ -12,7 +12,7 @@ public class ActivityDTO {
     private final boolean isPredefined;
     private final ActivityStatus status;
     private final LocalDateTime createdAt;
-    private final Long createdByUserId;
+    private final String createdByUsername;
 
     private ActivityDTO(Builder builder) {
         this.id = builder.id;
@@ -22,7 +22,7 @@ public class ActivityDTO {
         this.isPredefined = builder.isPredefined;
         this.status = builder.status;
         this.createdAt = builder.createdAt;
-        this.createdByUserId = builder.createdByUserId;
+        this.createdByUsername = builder.createdByUsername;
     }
 
     public static ActivityDTO fromEntity(Activity activity) {
@@ -34,7 +34,7 @@ public class ActivityDTO {
                 .isPredefined(activity.isPredefined())
                 .status(activity.getStatus())
                 .createdAt(activity.getCreatedAt())
-                .createdByUserId(activity.getCreatedBy().getId())
+                .createdByUsername(activity.getCreatedBy().getUsername())
                 .build();
     }
 
@@ -46,26 +46,82 @@ public class ActivityDTO {
         private boolean isPredefined = false;
         private ActivityStatus status;
         private LocalDateTime createdAt;
-        private Long createdByUserId;
+        private String createdByUsername;
 
-        public Builder id(Long id) { this.id = id; return this; }
-        public Builder name(String name) { this.name = name; return this; }
-        public Builder description(String description) { this.description = description; return this; }
-        public Builder deadline(LocalDate deadline) { this.deadline = deadline; return this; }
-        public Builder isPredefined(boolean isPredefined) { this.isPredefined = isPredefined; return this; }
-        public Builder status(ActivityStatus status) { this.status = status; return this; }
-        public Builder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
-        public Builder createdByUserId(Long createdByUserId) { this.createdByUserId = createdByUserId; return this; }
+        public Builder id(Long id) {
+            this.id = id;
+            return this;
+        }
 
-        public ActivityDTO build() { return new ActivityDTO(this); }
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder description(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public Builder deadline(LocalDate deadline) {
+            this.deadline = deadline;
+            return this;
+        }
+
+        public Builder isPredefined(boolean isPredefined) {
+            this.isPredefined = isPredefined;
+            return this;
+        }
+
+        public Builder status(ActivityStatus status) {
+            this.status = status;
+            return this;
+        }
+
+        public Builder createdAt(LocalDateTime createdAt) {
+            this.createdAt = createdAt;
+            return this;
+        }
+
+        public Builder createdByUsername(String createdByUsername) {
+            this.createdByUsername = createdByUsername;
+            return this;
+        }
+
+        public ActivityDTO build() {
+            return new ActivityDTO(this);
+        }
     }
 
-    public Long getId() { return id; }
-    public String getName() { return name; }
-    public String getDescription() { return description; }
-    public LocalDate getDeadline() { return deadline; }
-    public boolean isPredefined() { return isPredefined; }
-    public ActivityStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public Long getCreatedByUserId() { return createdByUserId; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public LocalDate getDeadline() {
+        return deadline;
+    }
+
+    public boolean isPredefined() {
+        return isPredefined;
+    }
+
+    public ActivityStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getCreatedByUsername() {
+        return createdByUsername;
+    }
 }

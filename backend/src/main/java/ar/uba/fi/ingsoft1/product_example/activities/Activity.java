@@ -1,10 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.activities;
 
-import ar.uba.fi.ingsoft1.product_example.user.User;
 import ar.uba.fi.ingsoft1.product_example.groups.Group;
+import ar.uba.fi.ingsoft1.product_example.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -37,8 +36,8 @@ public class Activity {
     @JoinColumn(name = "created_by_user_id")
     private User createdBy;
 
-    public boolean wasCreatedBy(Long userId) {
-        return this.createdBy.getId().equals(userId);
+    public boolean wasCreatedBy(String username) {
+        return this.createdBy.getUsername().equals(username);
     }
 
     public Long getId() {
@@ -56,6 +55,7 @@ public class Activity {
     public String getDescription() {
         return description;
     }
+
     public void setDescription(String description) {
         this.description = description;
     }
@@ -87,6 +87,7 @@ public class Activity {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }

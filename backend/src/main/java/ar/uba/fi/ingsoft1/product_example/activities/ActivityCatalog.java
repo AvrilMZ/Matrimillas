@@ -46,6 +46,5 @@ public class ActivityCatalog {
                     .name("Sacar la basura")
                     .description("Llevar la basura al contenedor")
                     .isPredefined(true)
-                    .build()
-    );
+                    .build());
 }
