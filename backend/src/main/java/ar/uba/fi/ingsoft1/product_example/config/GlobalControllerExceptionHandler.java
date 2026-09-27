@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotDeletableExcepti
 import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.groups.GroupNotFoundException;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -66,6 +67,12 @@ public class GlobalControllerExceptionHandler {
     @ExceptionHandler(ActivityNotDeletableException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public String handleActivityNotDeletable(ActivityNotDeletableException e) {
+        return e.getMessage();
+    }
+
+    @ExceptionHandler(GroupNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleGroupNotFound(GroupNotFoundException e) {
         return e.getMessage();
     }
 }

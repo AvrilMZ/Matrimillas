@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-class UserService implements UserDetailsService {
+public class UserService implements UserDetailsService {
 
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
@@ -36,6 +36,10 @@ class UserService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        return findByUsername(username);
+    }
+
+    public User findByUsername(String username) {
         return userRepository.findByUsername(username).orElseThrow(() -> {
             var msg = String.format("Username '%s' not found", username);
             return new UsernameNotFoundException(msg);
