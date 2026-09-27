@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.user;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,11 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -44,7 +47,7 @@ class UserRestControllerTest {
     }
 
     @Test
-    void signUpWithExistingUserAndWrongPasswordReturnsConflict() throws Exception {
+    void signUpWithExistingUserReturnsConflict() throws Exception {
         when(userService.createUser(any())).thenThrow(new DuplicateEntityException("user"));
 
         var request = post("/users").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
@@ -64,5 +67,19 @@ class UserRestControllerTest {
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$.type").value("urn:product-example:problem:validation-error"));
+    }
+
+    @Test
+    @WithMockUser(username = "myuser")
+    void getCurrentUserReturnsAuthenticatedUser() throws Exception {
+        when(userService.getUser("myuser"))
+                .thenReturn(Optional.of(new UserDTO("myuser", "My Real Name", "user@example.com")));
+
+        mockMvc.perform(get("/user"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.username").value("myuser"),
+                        jsonPath("$.displayName").value("My Real Name"),
+                        jsonPath("$.email").value("user@example.com"));
     }
 }

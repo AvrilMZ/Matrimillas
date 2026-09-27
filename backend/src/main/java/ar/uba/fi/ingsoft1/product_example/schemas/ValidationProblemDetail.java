@@ -1,8 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.schemas;
 
+import ar.uba.fi.ingsoft1.product_example.config.ProblemType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.net.URI;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 
 @Schema(
@@ -28,14 +30,16 @@ public class ValidationProblemDetail extends ProblemDetail {
     private List<ValidationError> errors;
 
     public ValidationProblemDetail() {
-        super(400);
+        super(HttpStatus.BAD_REQUEST.value());
+        setTitle("Validation error");
+        setType(URI.create(ProblemType.VALIDATION_ERROR));
     }
 
     @Override
     @Schema(
             description = "Identifies the validation problem",
-            allowableValues = "urn:product-example:problem:validation-error",
-            example = "urn:product-example:problem:validation-error")
+            allowableValues = ProblemType.VALIDATION_ERROR,
+            example = ProblemType.VALIDATION_ERROR)
     public URI getType() {
         return super.getType();
     }

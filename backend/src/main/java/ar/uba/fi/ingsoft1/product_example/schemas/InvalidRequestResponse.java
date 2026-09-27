@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.schemas;
 
+import ar.uba.fi.ingsoft1.product_example.config.ProblemType;
 import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -8,12 +9,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
         description = "Problem details returned when a request is invalid or malformed",
         discriminatorProperty = "type",
         discriminatorMapping = {
-            @DiscriminatorMapping(
-                    value = "urn:product-example:problem:validation-error",
-                    schema = ValidationProblemDetail.class),
-            @DiscriminatorMapping(
-                    value = "urn:product-example:problem:malformed-request",
-                    schema = MalformedRequestProblemDetail.class)
+            @DiscriminatorMapping(value = ProblemType.VALIDATION_ERROR, schema = ValidationProblemDetail.class),
+            @DiscriminatorMapping(value = ProblemType.MALFORMED_REQUEST, schema = MalformedRequestProblemDetail.class)
         },
         oneOf = {ValidationProblemDetail.class, MalformedRequestProblemDetail.class})
 public final class InvalidRequestResponse {

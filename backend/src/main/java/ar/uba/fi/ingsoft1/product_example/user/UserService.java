@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.user.refresh_token.RefreshToken;
@@ -67,6 +68,37 @@ class UserService implements UserDetailsService {
                 .findByValue(data.refreshToken())
                 .map(RefreshToken::user)
                 .map(this::generateTokens);
+    }
+
+    UserDTO updateUser(String username, UserUpdateDTO data) throws NoSuchEntityException, DuplicateEntityException {
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new NoSuchEntityException(username));
+
+        if (data.email().isPresent()) {
+            String email = data.email().get();
+            if (!user.getEmail().equals(email) && userRepository.existsByEmail(email))
+                throw new DuplicateEntityException(email);
+        }
+
+        data.displayName().ifPresent(user::setDisplayName);
+        data.email().ifPresent(user::setEmail);
+        userRepository.save(user);
+        return new UserDTO(user);
+    }
+
+    Optional<UserDTO> getUser(String username) {
+        return userRepository.findByUsername(username).map(UserDTO::new);
+    }
+
+    Optional<PublicUserDTO> getPublicUser(String username) {
+        return userRepository.findByUsername(username).map(PublicUserDTO::new);
+    }
+
+    public void deleteUser(String username) throws NoSuchEntityException {
+        if (userRepository.existsByUsername(username)) {
+            userRepository.deleteByUsername(username);
+        } else {
+            throw new NoSuchEntityException(username);
+        }
     }
 
     private @NotNull TokenDTO generateTokens(User user) {

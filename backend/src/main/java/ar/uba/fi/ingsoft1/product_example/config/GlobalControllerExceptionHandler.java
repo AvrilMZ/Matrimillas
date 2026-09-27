@@ -2,14 +2,11 @@ package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.DuplicateEntityProblemDetail;
-import ar.uba.fi.ingsoft1.product_example.schemas.ItemNotFoundProblemDetail;
-import ar.uba.fi.ingsoft1.product_example.schemas.MalformedRequestProblemDetail;
-import ar.uba.fi.ingsoft1.product_example.schemas.ValidationError;
-import ar.uba.fi.ingsoft1.product_example.schemas.ValidationProblemDetail;
+import ar.uba.fi.ingsoft1.product_example.schemas.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -37,8 +34,6 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 
         var problem = new ValidationProblemDetail();
         problem.setDetail("One or more request fields are invalid");
-        problem.setType(ProblemType.VALIDATION_ERROR.getUri());
-        problem.setTitle("Invalid request");
         problem.setErrors(errors);
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
@@ -48,8 +43,6 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var problem = new MalformedRequestProblemDetail();
         problem.setDetail("The request body is missing or malformed");
-        problem.setType(ProblemType.MALFORMED_REQUEST.getUri());
-        problem.setTitle("Malformed request");
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
@@ -89,8 +82,6 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 
         var problem = new ValidationProblemDetail();
         problem.setDetail("One or more request fields are invalid");
-        problem.setType(ProblemType.VALIDATION_ERROR.getUri());
-        problem.setTitle("Invalid request");
         problem.setErrors(errors);
         return problem;
     }
@@ -99,8 +90,6 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
     public ProblemDetail handleDuplicateEntity(DuplicateEntityException ex) {
         var problem = new DuplicateEntityProblemDetail();
         problem.setDetail(ex.getMessage());
-        problem.setType(ProblemType.DUPLICATE_ENTITY.getUri());
-        problem.setTitle("Duplicate entity");
         return problem;
     }
 
@@ -108,8 +97,14 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
     public ProblemDetail handleItemNotFound(ItemNotFoundException ex) {
         var problem = new ItemNotFoundProblemDetail();
         problem.setDetail(ex.getMessage());
-        problem.setType(ProblemType.ITEM_NOT_FOUND.getUri());
-        problem.setTitle("Item not found");
+        return problem;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        var problem = new IntegrityProblemDetail();
+        problem.setDetail("A data integrity violation occurred: "
+                + ex.getMostSpecificCause().getMessage());
         return problem;
     }
 }
