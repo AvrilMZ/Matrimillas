@@ -1,7 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.groups;
 
-import ar.uba.fi.ingsoft1.product_example.user.User;
-import ar.uba.fi.ingsoft1.product_example.user.UserService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -15,10 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/groups")
 @RequiredArgsConstructor
 @Tag(name = "Groups")
-public class GroupRestController {
+class GroupRestController {
 
     private final GroupService groupService;
-    private final UserService userService;
 
     @GetMapping
     public List<GroupDTO> getGroups(GroupSearchDTO filter) {
@@ -36,8 +33,7 @@ public class GroupRestController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public GroupDTO createGroup(@Valid @RequestBody GroupCreateDTO data, Authentication authentication) {
-        User creator = userService.getByUsername(authentication.getName());
-        return groupService.createGroup(data, creator);
+        return groupService.createGroup(data, authentication.getName());
     }
 
     @GetMapping("/{id}/members")

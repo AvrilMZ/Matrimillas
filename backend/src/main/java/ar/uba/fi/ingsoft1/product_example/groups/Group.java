@@ -1,6 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.groups;
 
-import ar.uba.fi.ingsoft1.product_example.user.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -19,15 +18,15 @@ public class Group {
     @Column(nullable = false)
     private String name;
 
-    public Group(String name) {
+    @Column(name = "created_by_username", nullable = false)
+    private String usernameCreator;
+
+    public Group(String name, String usernameCreator) {
         this.name = name;
+        this.usernameCreator = usernameCreator;
     }
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by_user_id", nullable = false)
-    private User createdBy;
-
-    public boolean wasCreatedBy(Long userId) {
-        return this.createdBy.getId().equals(userId);
+    public boolean wasCreatedBy(String username) {
+        return this.usernameCreator.equals(username);
     }
 }
