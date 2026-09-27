@@ -9,7 +9,6 @@ import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/users")
-@Tag(name = "1 - Users")
+@Tag(name = "Users")
 class UserRestController {
     private final UserService userService;
 
@@ -31,10 +30,10 @@ class UserRestController {
     @Operation(summary = "Create a new user")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "409", description = "User already exists", content = @Content)
-    ResponseEntity<TokenDTO> signUp(@Valid @NonNull @RequestBody UserCreateDTO data)
-            throws MethodArgumentNotValidException {
-        return userService
-                .createUser(data)
+    ResponseEntity<TokenDTO> signUp(
+            @Valid @NonNull @RequestBody UserCreateDTO data
+    ) {
+        return userService.createUser(data)
                 .map(tk -> ResponseEntity.status(HttpStatus.CREATED).body(tk))
                 .orElse(ResponseEntity.status(HttpStatus.CONFLICT).build());
     }
