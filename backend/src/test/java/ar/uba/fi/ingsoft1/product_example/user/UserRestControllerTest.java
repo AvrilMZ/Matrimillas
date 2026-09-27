@@ -49,7 +49,7 @@ class UserRestControllerTest {
         var request = post("/users").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpectAll(
                 status().isConflict(),
-                jsonPath("$.type").value("http://localhost/problems/duplicate-entity")
+                jsonPath("$.type").value("urn:product-example:problem:duplicate-entity")
         );
     }
 
@@ -59,8 +59,8 @@ class UserRestControllerTest {
 
         var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpectAll(
-                status().isUnprocessableContent(),
-                jsonPath("$.type").value("http://localhost/problems/validation-error")
+                status().isBadRequest(),
+                jsonPath("$.type").value("urn:product-example:problem:validation-error")
         );
     }
 }

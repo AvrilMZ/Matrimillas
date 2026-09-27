@@ -110,7 +110,7 @@ class ProductRestControllerTest {
                 .content("{\"name\":\"\",\"description\":\"Description\",\"brandId\":1}")
                 .contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpectAll(
-                status().isUnprocessableContent()
+                status().isBadRequest()
         );
     }
 
@@ -149,7 +149,7 @@ class ProductRestControllerTest {
                 .content("{\"name\":\"\"}")
                 .contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpectAll(
-                status().isUnprocessableContent()
+                status().isBadRequest()
         );
     }
 

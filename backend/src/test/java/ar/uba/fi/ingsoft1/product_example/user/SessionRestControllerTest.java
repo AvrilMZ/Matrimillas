@@ -52,6 +52,6 @@ class SessionRestControllerTest {
         var body = "{\"username\":\"user\",\"password\":\"\"}";
 
         var request = post("/sessions").content(body).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isUnprocessableContent());
+        mockMvc.perform(request).andExpectAll(status().isBadRequest());
     }
 }
