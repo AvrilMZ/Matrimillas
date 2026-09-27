@@ -1,19 +1,8 @@
 package ar.uba.fi.ingsoft1.product_example.products;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.user.UserRole;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -22,6 +11,20 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
+
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @WebMvcTest(controllers = ProductRestController.class)
 @Import({SecurityConfig.class, JwtService.class})
@@ -43,13 +46,14 @@ class ProductRestControllerTest {
         var dto = new ProductDTO(id, name, description);
         when(productService.getProductById(id)).thenReturn(Optional.of(dto));
 
-        var request = get("/products/" + id).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request)
-                .andExpectAll(
-                        status().isOk(),
-                        jsonPath("$.id").value(id),
-                        jsonPath("$.name").value(name),
-                        jsonPath("$.description").value(description));
+        var request = get("/products/" + id)
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(
+                status().isOk(),
+                jsonPath("$.id").value(id),
+                jsonPath("$.name").value(name),
+                jsonPath("$.description").value(description)
+        );
     }
 
     @Test
@@ -59,8 +63,11 @@ class ProductRestControllerTest {
 
         when(productService.getProductById(id)).thenReturn(Optional.empty());
 
-        var request = get("/products/" + id).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isNotFound());
+        var request = get("/products/" + id)
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(
+                status().isNotFound()
+        );
     }
 
     @Test
@@ -73,12 +80,12 @@ class ProductRestControllerTest {
         var request = post("/products")
                 .content("{\"name\":\"Name\",\"description\":\"Description\",\"brandId\":1}")
                 .contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request)
-                .andExpectAll(
-                        status().isCreated(),
-                        jsonPath("$.id").value(resultProduct.id()),
-                        jsonPath("$.name").value(resultProduct.name()),
-                        jsonPath("$.description").value(resultProduct.description()));
+        mockMvc.perform(request).andExpectAll(
+                status().isCreated(),
+                jsonPath("$.id").value(resultProduct.id()),
+                jsonPath("$.name").value(resultProduct.name()),
+                jsonPath("$.description").value(resultProduct.description())
+        );
     }
 
     @Test
@@ -91,7 +98,9 @@ class ProductRestControllerTest {
         var request = post("/products")
                 .content("{\"name\":\"Name\",\"description\":\"Description\",\"brandId\":1}")
                 .contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isForbidden());
+        mockMvc.perform(request).andExpectAll(
+                status().isForbidden()
+        );
     }
 
     @Test
@@ -100,7 +109,9 @@ class ProductRestControllerTest {
         var request = post("/products")
                 .content("{\"name\":\"\",\"description\":\"Description\",\"brandId\":1}")
                 .contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isBadRequest());
+        mockMvc.perform(request).andExpectAll(
+                status().isUnprocessableContent()
+        );
     }
 
     @Test
@@ -113,7 +124,9 @@ class ProductRestControllerTest {
                 .content("{\"name\":\"Name\",\"description\":\"Description\",\"brandId\":99}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isNotFound());
+        mockMvc.perform(request).andExpectAll(
+                status().isNotFound()
+        );
     }
 
     @Test
@@ -121,42 +134,62 @@ class ProductRestControllerTest {
     void updateAbsentProduct() throws Exception {
         when(productService.updateProduct(eq(1L), any())).thenReturn(Optional.empty());
 
-        var request = patch("/products/1").content("{\"name\":\"New name\"}").contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isNotFound());
+        var request = patch("/products/1")
+                .content("{\"name\":\"New name\"}")
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(
+                status().isNotFound()
+        );
     }
 
     @Test
     @WithMockUser
     void updateProductWithBlankName() throws Exception {
-        var request = patch("/products/1").content("{\"name\":\"\"}").contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isBadRequest());
+        var request = patch("/products/1")
+                .content("{\"name\":\"\"}")
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(
+                status().isUnprocessableContent()
+        );
     }
 
     @Test
     @WithMockUser(roles = {UserRole.Fields.ADMIN})
     void deleteProductAsAdmin() throws Exception {
-        mockMvc.perform(delete("/products/1")).andExpectAll(status().isOk());
+        mockMvc.perform(delete("/products/1")).andExpectAll(
+                status().isOk()
+        );
         verify(productService).deleteProduct(1L);
     }
 
     @Test
     @WithMockUser
     void deleteProductWithRegularUser() throws Exception {
-        mockMvc.perform(delete("/products/1")).andExpectAll(status().isForbidden());
+        mockMvc.perform(delete("/products/1")).andExpectAll(
+                status().isForbidden()
+        );
         verify(productService, never()).deleteProduct(anyLong());
     }
 
     @Test
     @WithMockUser(roles = {UserRole.Fields.ADMIN})
     void createProductWithMalformedJson() throws Exception {
-        var request = post("/products").content("{").contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isBadRequest());
+        var request = post("/products")
+                .content("{")
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(
+                status().isBadRequest()
+        );
     }
 
     @Test
     @WithMockUser(roles = {UserRole.Fields.ADMIN})
     void createProductWithBadJson() throws Exception {
-        var request = post("/products").content("{\"error\":1}").contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isBadRequest());
+        var request = post("/products")
+                .content("{\"error\":1}")
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(
+                status().isBadRequest()
+        );
     }
 }

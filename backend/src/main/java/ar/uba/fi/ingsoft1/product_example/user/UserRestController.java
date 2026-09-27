@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -29,12 +30,9 @@ class UserRestController {
     @PostMapping(produces = "application/json")
     @Operation(summary = "Create a new user")
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiResponse(responseCode = "409", description = "User already exists", content = @Content)
     ResponseEntity<TokenDTO> signUp(
             @Valid @NonNull @RequestBody UserCreateDTO data
-    ) {
-        return userService.createUser(data)
-                .map(tk -> ResponseEntity.status(HttpStatus.CREATED).body(tk))
-                .orElse(ResponseEntity.status(HttpStatus.CONFLICT).build());
+    ) throws DuplicateEntityException {
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.createUser(data));
     }
 }

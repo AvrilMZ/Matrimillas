@@ -1,10 +1,11 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.user.refresh_token.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.user.refresh_token.RefreshTokenService;
-import java.util.Optional;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -12,6 +13,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -27,7 +30,8 @@ class UserService implements UserDetailsService {
             JwtService jwtService,
             PasswordEncoder passwordEncoder,
             UserRepository userRepository,
-            RefreshTokenService refreshTokenService) {
+            RefreshTokenService refreshTokenService
+    ) {
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
@@ -36,20 +40,22 @@ class UserService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return userRepository.findByUsername(username).orElseThrow(() -> {
-            var msg = String.format("Username '%s' not found", username);
-            return new UsernameNotFoundException(msg);
-        });
+        return userRepository
+                .findByUsername(username)
+                .orElseThrow(() -> {
+                    var msg = String.format("Username '%s' not found", username);
+                    return new UsernameNotFoundException(msg);
+                });
     }
 
-    Optional<TokenDTO> createUser(UserCreateDTO data) {
-        if (userRepository.findByUsername(data.username()).isPresent()) {
-            return loginUser(data);
-        } else {
-            var user = data.asUser(passwordEncoder::encode);
-            userRepository.save(user);
-            return Optional.of(generateTokens(user));
-        }
+    @NotNull
+    TokenDTO createUser(UserCreateDTO data) throws DuplicateEntityException {
+        if (userRepository.findByUsername(data.username()).isPresent())
+            throw new DuplicateEntityException(data.username());
+
+        var user = data.asUser(passwordEncoder::encode);
+        userRepository.save(user);
+        return generateTokens(user);
     }
 
     Optional<TokenDTO> loginUser(UserCredentials data) {
@@ -60,14 +66,16 @@ class UserService implements UserDetailsService {
     }
 
     Optional<TokenDTO> refresh(RefreshDTO data) {
-        return refreshTokenService
-                .findByValue(data.refreshToken())
+        return refreshTokenService.findByValue(data.refreshToken())
                 .map(RefreshToken::user)
                 .map(this::generateTokens);
     }
 
-    private TokenDTO generateTokens(User user) {
-        String accessToken = jwtService.createToken(new JwtUserDetails(user.getUsername(), user.getRole()));
+    private @NotNull TokenDTO generateTokens(User user) {
+        String accessToken = jwtService.createToken(new JwtUserDetails(
+                user.getUsername(),
+                user.getRole()
+        ));
         RefreshToken refreshToken = refreshTokenService.createFor(user);
         return new TokenDTO(accessToken, refreshToken.value());
     }
