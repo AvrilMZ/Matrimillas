@@ -63,6 +63,15 @@ class UserService implements UserDetailsService {
                 .map(this::generateTokens);
     }
 
+    void deleteUser(String username) {
+        Optional<User> maybeUser = userRepository.findByUsername(username);
+        if (maybeUser.isPresent()) {
+            User user = maybeUser.get();
+            refreshTokenService.deleteFor(user);
+            userRepository.delete(user);
+        }
+    }
+
     Optional<TokenDTO> refresh(RefreshDTO data) {
         return refreshTokenService.findByValue(data.refreshToken())
                 .map(RefreshToken::user)
