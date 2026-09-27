@@ -1,6 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.groups;
 
-import ar.uba.fi.ingsoft1.product_example.user.User;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class GroupService {
+class GroupService {
 
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -25,9 +24,9 @@ public class GroupService {
         return groupRepository.findById(id).map(GroupDTO::new);
     }
 
-    public GroupDTO createGroup(GroupCreateDTO data, User creator) {
-        Group group = groupRepository.save(new Group(data.name().trim()));
-        groupMemberRepository.save(new GroupMember(group, creator, GroupRole.ADMIN));
+    public GroupDTO createGroup(GroupCreateDTO data, String creatorUsername) {
+        Group group = groupRepository.save(new Group(data.name().trim(), creatorUsername));
+        groupMemberRepository.save(new GroupMember(group, creatorUsername, GroupRole.ADMIN));
         return new GroupDTO(group);
     }
 

@@ -1,6 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.groups;
 
-import ar.uba.fi.ingsoft1.product_example.user.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -13,7 +12,7 @@ import lombok.NoArgsConstructor;
         uniqueConstraints =
                 @UniqueConstraint(
                         name = "uk_group_user",
-                        columnNames = {"group_id", "user_id"}))
+                        columnNames = {"group_id", "username"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupMember {
 
@@ -25,17 +24,16 @@ public class GroupMember {
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(nullable = false)
+    private String username;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private GroupRole role;
 
-    public GroupMember(Group group, User user, GroupRole role) {
+    public GroupMember(Group group, String username, GroupRole role) {
         this.group = group;
-        this.user = user;
+        this.username = username;
         this.role = role;
     }
 

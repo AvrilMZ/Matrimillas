@@ -4,13 +4,13 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
+interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
 
     List<GroupMember> findByGroupId(Long groupId);
 
-    List<GroupMember> findByUserId(Long userId);
+    List<GroupMember> findByUsername(String username);
 
-    Optional<GroupMember> findByGroupIdAndUserId(Long groupId, Long userId);
+    Optional<GroupMember> findByGroupIdAndUsername(Long groupId, String username);
 
-    boolean existsByGroupIdAndUserId(Long groupId, Long userId);
+    boolean existsByGroupIdAndUsername(Long groupId, String username);
 }
