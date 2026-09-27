@@ -1,15 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
-import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
-import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
-import ar.uba.fi.ingsoft1.product_example.user.refresh_token.RefreshTokenService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -17,6 +7,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
+import ar.uba.fi.ingsoft1.product_example.user.refresh_token.RefreshTokenService;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class UserServiceTest {
 
@@ -34,8 +33,7 @@ class UserServiceTest {
         var passwordHash = passwordEncoder.encode(PASSWORD);
 
         userRepository = mock();
-        when(userRepository.findByUsername(anyString()))
-                .thenReturn(Optional.empty());
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
         when(userRepository.findByUsername(USERNAME))
                 .thenReturn(Optional.of(new User(USERNAME, passwordHash, UserRole.USER)));
 
@@ -44,8 +42,7 @@ class UserServiceTest {
                 new JwtService(key, 1L),
                 new BCryptPasswordEncoder(),
                 userRepository,
-                new RefreshTokenService(1L, 20, mock())
-        );
+                new RefreshTokenService(1L, 20, mock()));
     }
 
     @Test
@@ -76,7 +73,9 @@ class UserServiceTest {
 
     @Test
     void createUserThatAlreadyExists() throws Exception {
-        assertThrows(DuplicateEntityException.class, () -> userService.createUser(new UserCreateDTO(USERNAME, DISPLAY_NAME, EMAIL, PASSWORD)));
+        assertThrows(
+                DuplicateEntityException.class,
+                () -> userService.createUser(new UserCreateDTO(USERNAME, DISPLAY_NAME, EMAIL, PASSWORD)));
         verify(userRepository, never()).save(any(User.class));
     }
 

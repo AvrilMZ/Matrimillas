@@ -1,9 +1,8 @@
 package ar.uba.fi.ingsoft1.product_example.schemas;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import org.springframework.http.ProblemDetail;
-
 import java.net.URI;
+import org.springframework.http.ProblemDetail;
 
 @Schema(name = "DuplicateEntityProblemDetail")
 public class DuplicateEntityProblemDetail extends ProblemDetail {
@@ -14,8 +13,7 @@ public class DuplicateEntityProblemDetail extends ProblemDetail {
     @Override
     @Schema(
             allowableValues = "urn:product-example:problem:duplicate-entity",
-            example = "urn:product-example:problem:duplicate-entity"
-    )
+            example = "urn:product-example:problem:duplicate-entity")
     public URI getType() {
         return super.getType();
     }

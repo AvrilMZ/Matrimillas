@@ -7,6 +7,9 @@ import ar.uba.fi.ingsoft1.product_example.schemas.ItemNotFoundProblemDetail;
 import ar.uba.fi.ingsoft1.product_example.schemas.MalformedRequestProblemDetail;
 import ar.uba.fi.ingsoft1.product_example.schemas.ValidationError;
 import ar.uba.fi.ingsoft1.product_example.schemas.ValidationProblemDetail;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -22,20 +25,12 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-
 @RestControllerAdvice
 public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
-    ) {
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> new ValidationError(error.getField(), error.getDefaultMessage()))
                 .collect(Collectors.toList());
@@ -50,11 +45,7 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
-            HttpMessageNotReadableException ex,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
-    ) {
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var problem = new MalformedRequestProblemDetail();
         problem.setDetail("The request body is missing or malformed");
         problem.setType(ProblemType.MALFORMED_REQUEST.getUri());
@@ -64,11 +55,7 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
-            HandlerMethodValidationException ex,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
-    ) {
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var problem = validationProblem(ex.getParameterValidationResults());
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
@@ -78,15 +65,12 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
             MethodValidationException ex,
             HttpHeaders headers,
             org.springframework.http.HttpStatus status,
-            WebRequest request
-    ) {
+            WebRequest request) {
         var problem = validationProblem(ex.getParameterValidationResults());
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
-    private ValidationProblemDetail validationProblem(
-            List<? extends ParameterValidationResult> validationResults
-    ) {
+    private ValidationProblemDetail validationProblem(List<? extends ParameterValidationResult> validationResults) {
         var errors = new ArrayList<ValidationError>();
         for (var result : validationResults) {
             if (result instanceof ParameterErrors parameterErrors) {

@@ -1,12 +1,14 @@
 package ar.uba.fi.ingsoft1.product_example.schemas;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import org.springframework.http.ProblemDetail;
-
 import java.net.URI;
 import java.util.List;
+import org.springframework.http.ProblemDetail;
 
-@Schema(name = "ValidationProblemDetail", example = """
+@Schema(
+        name = "ValidationProblemDetail",
+        example =
+                """
         {
           "type": "urn:product-example:problem:validation-error",
           "title": "Invalid request",
@@ -33,8 +35,7 @@ public class ValidationProblemDetail extends ProblemDetail {
     @Schema(
             description = "Identifies the validation problem",
             allowableValues = "urn:product-example:problem:validation-error",
-            example = "urn:product-example:problem:validation-error"
-    )
+            example = "urn:product-example:problem:validation-error")
     public URI getType() {
         return super.getType();
     }
