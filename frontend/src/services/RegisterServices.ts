@@ -23,10 +23,12 @@ export function useSignup() {
             );
 
             if (!response.ok) {
+                if (response.status === 409) {
+                    throw new Error("Username or email is already registered");
+                }
+
                 throw new Error(
-                    `Failed with status ${response.status}: ${
-                        await response.text()
-                    }`
+                    `Failed with status ${response.status}: ${await response.text()}`
                 );
             }
 

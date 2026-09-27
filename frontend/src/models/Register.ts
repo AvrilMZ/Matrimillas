@@ -6,7 +6,7 @@ const UsernameSchema = z
 
 const EmailSchema = z
     .string()
-    .min(1, "Email must not be empty");
+    .min(1, "Email must not be empty")
 
 const PasswordSchema = z
     .string()
@@ -14,12 +14,17 @@ const PasswordSchema = z
 
 const RoleSchema = z.string();
 
-export const SignupRequestSchema = z.object({
-    email: EmailSchema,
-    username: UsernameSchema,
-    password: PasswordSchema,
-    repeatPassword: PasswordSchema,
-    role: RoleSchema,
-});
+export const SignupRequestSchema = z
+    .object({
+        email: EmailSchema,
+        username: UsernameSchema,
+        password: PasswordSchema,
+        repeatPassword: PasswordSchema,
+        role: RoleSchema,
+    })
+    .refine((data) => data.password === data.repeatPassword, {
+        message: "Passwords do not match",
+        path: ["repeatPassword"],
+    });
 
 export type SignupRequest = z.infer<typeof SignupRequestSchema>;
