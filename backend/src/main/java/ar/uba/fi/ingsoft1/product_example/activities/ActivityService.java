@@ -10,10 +10,10 @@ public interface ActivityService {
      *
      * @param groupId ID del grupo al que pertenece la actividad
      * @param dto     datos de la actividad a crear
-     * @param userId  ID del usuario que crea la actividad
+     * @param username username del usuario que crea la actividad
      * @return la actividad creada
      */
-    ActivityDTO create(Long groupId, ActivityCreateDTO dto, Long userId);
+    ActivityDTO create(Long groupId, ActivityCreateDTO dto, String username);
 
     /**
      * Devuelve todas las actividades activas de un grupo,
@@ -30,12 +30,12 @@ public interface ActivityService {
      *
      * @param groupId    ID del grupo
      * @param activityId ID de la actividad a eliminar
-     * @param userId     ID del usuario que solicita la eliminación
+     * @param username   username del usuario que solicita la eliminación
      * @throws ActivityNotFoundException    si la actividad no existe
      * @throws ActivityNotDeletableException si la actividad está completada
      * @throws ActivityNotOwnedException    si el usuario no tiene permiso
      */
-    void delete(Long groupId, Long activityId, Long userId);
+    void delete(Long groupId, Long activityId, String username);
 
     /**
      * Seedea las actividades predefinidas del catalogo en un grupo recién creado.

@@ -1,30 +1,31 @@
 package ar.uba.fi.ingsoft1.product_example.activities;
 
 import ar.uba.fi.ingsoft1.product_example.groups.Group;
+import ar.uba.fi.ingsoft1.product_example.groups.GroupService;
 import ar.uba.fi.ingsoft1.product_example.user.User;
-import org.springframework.stereotype.Service;
-
+import ar.uba.fi.ingsoft1.product_example.user.UserService;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
 
     private final ActivityRepository activityRepository;
+    private final GroupService groupService;
+    private final UserService userService;
 
-    public ActivityServiceImpl(ActivityRepository activityRepository) {
+    public ActivityServiceImpl(
+            ActivityRepository activityRepository, GroupService groupService, UserService userService) {
         this.activityRepository = activityRepository;
+        this.groupService = groupService;
+        this.userService = userService;
     }
 
     @Override
-    public ActivityDTO create(Long groupId, ActivityCreateDTO dto, Long userId) {
-        // TODO: Reemplazar por GroupRepository y UserRespository cuando esten
-        //  implementados en main
-        Group group = new Group();
-        group.setId(groupId);
-
-        User user = new User();
-        user.setId(userId);
+    public ActivityDTO create(Long groupId, ActivityCreateDTO dto, String username) {
+        Group group = groupService.findById(groupId);
+        User user = userService.findByUsername(username);
 
         Activity activity = new Activity();
         activity.setName(dto.getName());
@@ -42,29 +43,24 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Override
     public List<ActivityDTO> listByGroup(Long groupId) {
-        return activityRepository
-                .findByGroupId(groupId)
-                .stream()
+        return activityRepository.findByGroupId(groupId).stream()
                 .map(ActivityDTO::fromEntity)
                 .toList();
     }
 
     @Override
-    public void delete(Long groupId, Long activityId, Long userId) {
-        Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new ActivityNotFoundException(activityId));
+    public void delete(Long groupId, Long activityId, String username) {
+        Activity activity =
+                activityRepository.findById(activityId).orElseThrow(() -> new ActivityNotFoundException(activityId));
+
+        Group group = groupService.findById(groupId);
 
         if (activity.getStatus() == ActivityStatus.COMPLETED) {
             throw new ActivityNotDeletableException(activityId);
         }
 
-        // TODO: Reemplazar por búsqueda en GroupRepository cuando ya este creado
-        Group group = new Group();
-        group.setId(groupId);
-
-        // Solo el creador de la actividad o el creador del grupo pueden borrar
-        if (!activity.wasCreatedBy(userId) && !group.wasCreatedBy(userId)) {
-            throw new ActivityNotOwnedException(activityId, userId);
+        if (!activity.wasCreatedBy(username) && !group.wasCreatedBy(username)) {
+            throw new ActivityNotOwnedException(activityId, username);
         }
 
         activityRepository.delete(activity);
@@ -77,9 +73,7 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Override
     public void seedCatalogForGroup(Long groupId) {
-        Group group = new Group();
-        group.setId(groupId);
-
+        Group group = groupService.findById(groupId);
         ActivityCatalog.PREDEFINED.forEach(dto -> {
             Activity activity = new Activity();
             activity.setName(dto.getName());

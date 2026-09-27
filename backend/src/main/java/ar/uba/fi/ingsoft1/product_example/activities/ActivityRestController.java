@@ -1,10 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.activities;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping
@@ -22,10 +21,9 @@ public class ActivityRestController {
             @PathVariable Long groupId,
             @Valid @RequestBody ActivityCreateDTO dto,
             // TODO: Reemplazar por extraccion desde JWT cuando se pueda
-            //  Algo como: Long userId = ((JwtUserDetails) authentication.getPrincipal()).getId();
-            @RequestParam Long userId
-    ) {
-        return activityService.create(groupId, dto, userId);
+            //  Algo como: String username = authentication.getName();
+            @RequestParam String username) {
+        return activityService.create(groupId, dto, username);
     }
 
     @GetMapping("/groups/{groupId}/activities")
@@ -38,14 +36,14 @@ public class ActivityRestController {
     public void delete(
             @PathVariable Long groupId,
             @PathVariable Long activityId,
-            @RequestParam Long userId
-    ) {
-        activityService.delete(groupId, activityId, userId);
+            // TODO: Reemplazar por extracción desde JWT cuando se pueda.
+            //  Algo como: String username = authentication.getName();
+            @RequestParam String username) {
+        activityService.delete(groupId, activityId, username);
     }
 
     @GetMapping("/activities/catalog")
     public List<ActivityDTO> getCatalog() {
         return activityService.getCatalog();
     }
-
 }
