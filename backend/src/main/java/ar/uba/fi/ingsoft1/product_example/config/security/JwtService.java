@@ -5,15 +5,14 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.util.Date;
+import java.util.Optional;
+import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
-import javax.crypto.SecretKey;
-import java.util.Date;
-import java.util.Optional;
 
 @Service
 public class JwtService {
@@ -23,9 +22,7 @@ public class JwtService {
 
     @Autowired
     public JwtService(
-            @Value("${jwt.access.secret}") String secret,
-            @Value("${jwt.access.expiration}") Long expiration
-    ) {
+            @Value("${jwt.access.secret}") String secret, @Value("${jwt.access.expiration}") Long expiration) {
         this.secret = secret;
         this.expiration = expiration;
     }
@@ -47,9 +44,7 @@ public class JwtService {
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            if (claims.getSubject() instanceof String subject
-                    && claims.get("role") instanceof String role
-            ) {
+            if (claims.getSubject() instanceof String subject && claims.get("role") instanceof String role) {
                 return Optional.of(new JwtUserDetails(subject, UserRole.valueOf(role)));
             }
         } catch (Exception e) {

@@ -1,5 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.brands;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,11 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // @Transactional hace rollback automático al final de cada test, así ninguno deja
 // datos que puedan afectar a los demás.
@@ -35,11 +35,11 @@ class BrandIntegrationTest {
         brandService.createBrand(new BrandCreateDTO("Adidas"));
 
         var request = get("/brands").contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isOk(),
-                jsonPath("$[0].id").isNumber(),
-                jsonPath("$[0].name").value("Adidas")
-        );
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$[0].id").isNumber(),
+                        jsonPath("$[0].name").value("Adidas"));
     }
 
     @Test
