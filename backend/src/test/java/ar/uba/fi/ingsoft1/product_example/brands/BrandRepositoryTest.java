@@ -1,11 +1,11 @@
 package ar.uba.fi.ingsoft1.product_example.brands;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
 class BrandRepositoryTest {
@@ -26,10 +26,8 @@ class BrandRepositoryTest {
         var result = brandRepository.findAll();
 
         assertEquals(2, result.size());
-        assertTrue(result.stream()
-                .anyMatch(b -> b.getId().equals(brand1.getId()) && "Brand 1".equals(b.getName())));
-        assertTrue(result.stream()
-                .anyMatch(b -> b.getId().equals(brand2.getId()) && "Brand 2".equals(b.getName())));
+        assertTrue(result.stream().anyMatch(b -> b.getId().equals(brand1.getId()) && "Brand 1".equals(b.getName())));
+        assertTrue(result.stream().anyMatch(b -> b.getId().equals(brand2.getId()) && "Brand 2".equals(b.getName())));
     }
 
     @Test

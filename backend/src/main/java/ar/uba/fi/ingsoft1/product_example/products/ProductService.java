@@ -2,12 +2,11 @@ package ar.uba.fi.ingsoft1.product_example.products;
 
 import ar.uba.fi.ingsoft1.product_example.brands.BrandRepository;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @Transactional
@@ -18,9 +17,7 @@ class ProductService {
     private final BrandRepository brandRepository;
 
     public List<ProductDTO> getProducts(ProductSearchDTO filter) {
-        return productRepository
-                .findByNameContaining(filter.name().orElse(""))
-                .stream()
+        return productRepository.findByNameContaining(filter.name().orElse("")).stream()
                 .map(ProductDTO::new)
                 .toList();
     }
@@ -30,13 +27,15 @@ class ProductService {
     }
 
     public ProductDTO createProduct(ProductCreateDTO data) throws ItemNotFoundException {
-        var brand = brandRepository.findById(data.brandId())
+        var brand = brandRepository
+                .findById(data.brandId())
                 .orElseThrow(() -> new ItemNotFoundException("brand", data.brandId()));
         return new ProductDTO(productRepository.save(data.asProduct(brand)));
     }
 
     public Optional<ProductDTO> updateProduct(Long id, ProductUpdateDTO update) {
-        return productRepository.findById(id)
+        return productRepository
+                .findById(id)
                 .map(update::applyTo)
                 .map(productRepository::save)
                 .map(ProductDTO::new);

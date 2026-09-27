@@ -1,8 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);

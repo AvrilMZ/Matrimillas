@@ -1,8 +1,14 @@
 package ar.uba.fi.ingsoft1.product_example.brands;
 
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.user.UserRole;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -11,13 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-import java.util.Optional;
-
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = BrandRestController.class)
 @Import({SecurityConfig.class, JwtService.class})
@@ -36,11 +35,11 @@ class BrandRestControllerTest {
         when(brandService.getBrands()).thenReturn(List.of(dto));
 
         var request = get("/brands").contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isOk(),
-                jsonPath("$[0].id").value(1),
-                jsonPath("$[0].name").value("Name")
-        );
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$[0].id").value(1),
+                        jsonPath("$[0].name").value("Name"));
     }
 
     @Test
@@ -53,11 +52,11 @@ class BrandRestControllerTest {
         when(brandService.getBrandById(id)).thenReturn(Optional.of(dto));
 
         var request = get("/brands/" + id).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isOk(),
-                jsonPath("$.id").value(id),
-                jsonPath("$.name").value(name)
-        );
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.id").value(id),
+                        jsonPath("$.name").value(name));
     }
 
     @Test
@@ -68,9 +67,7 @@ class BrandRestControllerTest {
         when(brandService.getBrandById(id)).thenReturn(Optional.empty());
 
         var request = get("/brands/" + id).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isNotFound()
-        );
+        mockMvc.perform(request).andExpectAll(status().isNotFound());
     }
 
     @Test
@@ -79,14 +76,12 @@ class BrandRestControllerTest {
         var resultBrand = new BrandDTO(1L, "Name");
         when(brandService.createBrand(new BrandCreateDTO("Name"))).thenReturn(resultBrand);
 
-        var request = post("/brands")
-                .content("{\"name\":\"Name\"}")
-                .contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isCreated(),
-                jsonPath("$.id").value(resultBrand.id()),
-                jsonPath("$.name").value(resultBrand.name())
-        );
+        var request = post("/brands").content("{\"name\":\"Name\"}").contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.id").value(resultBrand.id()),
+                        jsonPath("$.name").value(resultBrand.name()));
     }
 
     @Test
@@ -95,22 +90,14 @@ class BrandRestControllerTest {
         // Igual que con products: crear un brand requiere rol ADMIN (ver SecurityConfig,
         // regla `.requestMatchers(HttpMethod.POST, "/brands").hasRole(...)`). Un usuario
         // sin ese rol tiene que recibir 403 antes de que el request llegue al service.
-        var request = post("/brands")
-                .content("{\"name\":\"Name\"}")
-                .contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isForbidden()
-        );
+        var request = post("/brands").content("{\"name\":\"Name\"}").contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(status().isForbidden());
     }
 
     @Test
     @WithMockUser(roles = {UserRole.Fields.ADMIN})
     void createBrandWithMalformedJson() throws Exception {
-        var request = post("/brands")
-                .content("{")
-                .contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(
-                status().isBadRequest()
-        );
+        var request = post("/brands").content("{").contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpectAll(status().isBadRequest());
     }
 }
