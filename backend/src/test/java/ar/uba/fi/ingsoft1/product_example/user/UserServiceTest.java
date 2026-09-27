@@ -34,8 +34,9 @@ class UserServiceTest {
 
         userRepository = mock();
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
         when(userRepository.findByUsername(USERNAME))
-                .thenReturn(Optional.of(new User(USERNAME, passwordHash, UserRole.USER)));
+                .thenReturn(Optional.of(new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER)));
 
         var key = "0".repeat(64);
         userService = new UserService(
@@ -76,6 +77,17 @@ class UserServiceTest {
         assertThrows(
                 DuplicateEntityException.class,
                 () -> userService.createUser(new UserCreateDTO(USERNAME, DISPLAY_NAME, EMAIL, PASSWORD)));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void createUserWithExistingEmail() throws Exception {
+        when(userRepository.findByEmail(EMAIL))
+                .thenReturn(Optional.of(new User("another_user", DISPLAY_NAME, EMAIL, "hash", UserRole.USER)));
+
+        assertThrows(
+                DuplicateEntityException.class,
+                () -> userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, EMAIL, PASSWORD)));
         verify(userRepository, never()).save(any(User.class));
     }
 

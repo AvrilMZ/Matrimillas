@@ -48,6 +48,7 @@ class UserService implements UserDetailsService {
     TokenDTO createUser(UserCreateDTO data) throws DuplicateEntityException {
         if (userRepository.findByUsername(data.username()).isPresent())
             throw new DuplicateEntityException(data.username());
+        if (userRepository.findByEmail(data.email()).isPresent()) throw new DuplicateEntityException(data.email());
 
         var user = data.asUser(passwordEncoder::encode);
         userRepository.save(user);

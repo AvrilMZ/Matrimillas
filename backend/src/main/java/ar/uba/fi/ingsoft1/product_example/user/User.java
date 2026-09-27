@@ -32,12 +32,22 @@ public class User implements UserDetails, UserCredentials {
     private String password;
 
     @Column(nullable = false)
+    @Getter
+    private String displayName;
+
+    @Column(unique = true, nullable = false)
+    @Getter
+    private String email;
+
+    @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     @Getter
     private UserRole role;
 
-    public User(String username, String password, UserRole role) {
+    public User(String username, String displayName, String email, String password, UserRole role) {
         this.username = username;
+        this.displayName = displayName;
+        this.email = email;
         this.password = password;
         this.role = role;
     }

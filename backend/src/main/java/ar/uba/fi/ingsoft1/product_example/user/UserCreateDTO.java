@@ -48,6 +48,6 @@ public record UserCreateDTO(
                 String password)
         implements UserCredentials {
     public User asUser(Function<String, String> encryptPassword) {
-        return new User(username, encryptPassword.apply(password), UserRole.USER);
+        return new User(username, displayName, email, encryptPassword.apply(password), UserRole.USER);
     }
 }
