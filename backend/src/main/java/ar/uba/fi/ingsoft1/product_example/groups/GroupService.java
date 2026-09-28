@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @RequiredArgsConstructor
-class GroupService {
+public class GroupService {
 
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -22,6 +22,10 @@ class GroupService {
 
     public Optional<GroupDTO> getGroupById(long id) {
         return groupRepository.findById(id).map(GroupDTO::new);
+    }
+
+    public Group findById(Long groupId) {
+        return groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
     }
 
     public GroupDTO createGroup(GroupCreateDTO data, String creatorUsername) {
