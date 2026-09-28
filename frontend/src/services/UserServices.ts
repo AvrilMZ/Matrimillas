@@ -49,6 +49,27 @@ export function useSignup() {
   });
 }
 
+export function useDelete() {
+  const getAccessToken = useAccessTokenGetter();
+  const [, setToken] = useToken();
+
+  return useMutation({
+    mutationFn: async () => {
+      const response = await fetch(BASE_API_URL + "/users/delete", {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${await getAccessToken()}`,
+        },
+      });
+      if (response.ok) {
+        setToken({ state: "LOGGED_OUT" });
+      } else {
+        throw new Error(`Failed with status ${response.status}: ${await response.text()}`);
+      }
+    },
+  });
+}
+
 async function auth(method: "PUT" | "POST", endpoint: string, data: object) {
   const response = await fetch(BASE_API_URL + endpoint, {
     method,
