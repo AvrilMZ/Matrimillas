@@ -47,12 +47,15 @@ test-backend:
     paths:
       - backend/target/site/jacoco/
   only:
+    refs:
+      - merge_requests
+      - branches
     changes:
       - backend/**/*
   tags:
     - test-env
 
-# Avisa si la cobertura del backend es menor al 80%. Queda naranja ("allowed to fail") y no bloquea el deploy.
+# Avisa si la cobertura del backend es menor al 80% y bloquea el deploy.
 coverage-check:
   image: maven:3.9.9-eclipse-temurin-21
   stage: test
@@ -67,8 +70,11 @@ coverage-check:
           printf "Coverage: %.2f %% (minimo requerido: 80 %%)\n", pct
           if (pct < 80) { print "ATENCION: cobertura menor al 80% requerido"; exit 1 }
         }' backend/target/site/jacoco/jacoco.csv
-  allow_failure: true
+  allow_failure: false
   only:
+    refs:
+      - merge_requests
+      - branches
     changes:
       - backend/**/*
   tags:
@@ -94,6 +100,9 @@ test-frontend:
       junit:
         - frontend/junit.xml
   only:
+    refs:
+      - merge_requests
+      - branches
     changes:
       - frontend/**/*
   tags:

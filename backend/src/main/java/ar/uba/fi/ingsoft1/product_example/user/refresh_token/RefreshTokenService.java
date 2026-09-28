@@ -1,15 +1,14 @@
 package ar.uba.fi.ingsoft1.product_example.user.refresh_token;
 
 import ar.uba.fi.ingsoft1.product_example.user.User;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RefreshTokenService {
@@ -22,8 +21,7 @@ public class RefreshTokenService {
     public RefreshTokenService(
             @Value("${jwt.refresh.expiration}") Long expiration,
             @Value("${jwt.refresh.bytes}") Integer byteSize,
-            RefreshTokenRepository refreshTokenRepository
-    ) {
+            RefreshTokenRepository refreshTokenRepository) {
         this.expiration = expiration;
         this.byteSize = byteSize;
         this.refreshTokenRepository = refreshTokenRepository;

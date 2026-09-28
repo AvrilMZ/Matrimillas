@@ -33,23 +33,15 @@ class SessionRestController {
     @Operation(summary = "Log in, creating a new session")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "401", description = "Invalid username or password supplied", content = @Content)
-    public TokenDTO login(
-            @Valid @NonNull @RequestBody UserLoginDTO data
-    ) throws MethodArgumentNotValidException {
-        return userService
-                .loginUser(data)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    public TokenDTO login(@Valid @NonNull @RequestBody UserLoginDTO data) throws MethodArgumentNotValidException {
+        return userService.loginUser(data).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
     @PutMapping(produces = "application/json")
     @Operation(summary = "Refresh a session")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "401", description = "Invalid refresh token supplied", content = @Content)
-    public TokenDTO refresh(
-            @Valid @NonNull @RequestBody RefreshDTO data
-    ) throws MethodArgumentNotValidException {
-        return userService
-                .refresh(data)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    public TokenDTO refresh(@Valid @NonNull @RequestBody RefreshDTO data) throws MethodArgumentNotValidException {
+        return userService.refresh(data).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

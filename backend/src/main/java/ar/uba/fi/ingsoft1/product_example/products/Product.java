@@ -21,22 +21,22 @@ import lombok.ToString;
 @AllArgsConstructor
 public class Product {
 
-        @Id
-        @GeneratedValue
-        @EqualsAndHashCode.Include
-        private Long id;
+    @Id
+    @GeneratedValue
+    @EqualsAndHashCode.Include
+    private Long id;
 
-        private String name;
+    private String name;
 
-        private String description;
+    private String description;
 
-        @ManyToOne
-        @ToString.Exclude
-        private Brand brand;
+    @ManyToOne
+    @ToString.Exclude
+    private Brand brand;
 
-        public Product(String name, String description, Brand brand) {
-                this.name = name;
-                this.description = description;
-                this.brand = brand;
-        }
+    public Product(String name, String description, Brand brand) {
+        this.name = name;
+        this.description = description;
+        this.brand = brand;
+    }
 }

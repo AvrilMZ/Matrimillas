@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.config.security;
 
 import ar.uba.fi.ingsoft1.product_example.user.UserRole;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,8 +17,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import java.util.List;
 
 @Configuration
 @EnableWebSecurity(debug = false)
@@ -39,23 +38,33 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
-                .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/error").permitAll()
-                        .requestMatchers("/swagger-ui/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**").permitAll()
-                        .requestMatchers("/actuator/health/**").permitAll()
-                        .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/brands").hasRole(UserRole.ADMIN.toString())
-                        .requestMatchers(HttpMethod.POST, "/products").hasRole(UserRole.ADMIN.toString())
-                        .requestMatchers(HttpMethod.DELETE, "/products/**").hasRole(UserRole.ADMIN.toString())
-                        .requestMatchers("/users/**").authenticated()
-                        .requestMatchers("/brands/**").authenticated()
-                        .requestMatchers("/products/**").authenticated()
-                        .anyRequest().denyAll())
-                .sessionManagement(sessionManager -> sessionManager
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        return http.csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth.requestMatchers("/error")
+                        .permitAll()
+                        .requestMatchers("/swagger-ui/**")
+                        .permitAll()
+                        .requestMatchers("/v3/api-docs/**")
+                        .permitAll()
+                        .requestMatchers("/actuator/health/**")
+                        .permitAll()
+                        .requestMatchers(PUBLIC_ENDPOINTS)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/brands")
+                        .hasRole(UserRole.ADMIN.toString())
+                        .requestMatchers(HttpMethod.POST, "/products")
+                        .hasRole(UserRole.ADMIN.toString())
+                        .requestMatchers(HttpMethod.DELETE, "/products/**")
+                        .hasRole(UserRole.ADMIN.toString())
+                        .requestMatchers("/users/**")
+                        .authenticated()
+                        .requestMatchers("/brands/**")
+                        .authenticated()
+                        .requestMatchers("/products/**")
+                        .authenticated()
+                        .anyRequest()
+                        .denyAll())
+                .sessionManagement(
+                        sessionManager -> sessionManager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(authFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
