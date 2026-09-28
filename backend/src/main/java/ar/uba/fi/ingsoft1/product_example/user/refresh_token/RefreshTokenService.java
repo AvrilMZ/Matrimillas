@@ -34,6 +34,10 @@ public class RefreshTokenService {
         return result;
     }
 
+    public void deleteFor(User user) {
+        refreshTokenRepository.deleteByUser(user);
+    }
+
     public Optional<RefreshToken> findByValue(String value) {
         Optional<RefreshToken> result = refreshTokenRepository.findById(value);
         result.ifPresent(refreshTokenRepository::delete);

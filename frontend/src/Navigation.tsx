@@ -6,6 +6,7 @@ import { BrandDetailScreen } from "@/screens/BrandDetailScreen";
 import { BrandListScreen } from "@/screens/BrandListScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
+import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
 import { useToken } from "@/services/TokenContext";
 
@@ -16,6 +17,9 @@ export const Navigation = () => {
     case "REFRESHING":
       return (
         <Switch>
+          <Route path="/profile">
+            <ProfileScreen />
+          </Route>
           <Route path="/brands">
             <BrandListScreen />
           </Route>

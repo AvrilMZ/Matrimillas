@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { BASE_API_URL } from "@/config/app-query-client";
 import { AuthResponseSchema, LoginRequest, SignupRequest } from "@/models/Login";
-import { useToken } from "@/services/TokenContext";
+import { useAccessTokenGetter, useToken } from "@/services/TokenContext";
 
 export function useLogin() {
   const [, setToken] = useToken();
@@ -44,6 +44,27 @@ export function useSignup() {
     mutationFn: async (req: SignupRequest) => {
       const tokens = await auth("POST", "/users", req);
       setToken({ state: "LOGGED_IN", tokens });
+    },
+  });
+}
+
+export function useDelete() {
+  const getAccessToken = useAccessTokenGetter();
+  const [, setToken] = useToken();
+
+  return useMutation({
+    mutationFn: async () => {
+      const response = await fetch(BASE_API_URL + "/users/delete", {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${await getAccessToken()}`,
+        },
+      });
+      if (response.ok) {
+        setToken({ state: "LOGGED_OUT" });
+      } else {
+        throw new Error(`Failed with status ${response.status}: ${await response.text()}`);
+      }
     },
   });
 }
