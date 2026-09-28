@@ -10,6 +10,11 @@ services:
     ports:
       - "${INGRESS_PORT}:80"
 
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025" # Mails de prueba
+
   db:
     image: postgres:15-alpine
     environment:
@@ -34,12 +39,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       SERVER_SERVLET_CONTEXT_PATH: /api
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: "${DB_APP_PASSWORD}"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/products"
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.postgresql.Driver"
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
 
   frontend:
     build: ./frontend
