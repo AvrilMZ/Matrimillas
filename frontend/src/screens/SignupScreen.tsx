@@ -28,7 +28,10 @@ export const SignupScreen = () => {
           <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
           <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
           <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
-          <formData.AppField name="repeatPassword" children={(field) => <field.PasswordField label="Repeat password" />} />
+          <formData.AppField
+            name="repeatPassword"
+            children={(field) => <field.PasswordField label="Repeat password" />}
+          />
           <formData.AppField
             name="role"
             children={(field) => (
