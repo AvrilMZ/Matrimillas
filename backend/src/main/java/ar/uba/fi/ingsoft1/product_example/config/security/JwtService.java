@@ -1,6 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.config.security;
 
-import ar.uba.fi.ingsoft1.product_example.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;

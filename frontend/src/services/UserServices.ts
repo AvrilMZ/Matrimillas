@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { BASE_API_URL } from "@/config/app-query-client";
 import { AuthResponseSchema, LoginRequest } from "@/models/Login";
 import { SignupRequest } from "@/models/Register";
-import { useToken } from "@/services/TokenContext";
+import { useAccessTokenGetter, useToken } from "@/services/TokenContext";
 
 export function useLogin() {
   const [, setToken] = useToken();

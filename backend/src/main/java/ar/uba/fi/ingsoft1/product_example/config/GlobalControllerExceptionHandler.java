@@ -1,25 +1,18 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
-<<<<<<< backend/src/main/java/ar/uba/fi/ingsoft1/product_example/config/GlobalControllerExceptionHandler.java
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.*;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
+import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
+import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
-import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotDeletableException;
-import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotOwnedException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.groups.GroupNotFoundException;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.method.MethodValidationException;
@@ -104,13 +97,6 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return problem;
     }
 
-    @ExceptionHandler(ItemNotFoundException.class)
-    public ProblemDetail handleItemNotFound(ItemNotFoundException ex) {
-        var problem = new ItemNotFoundProblemDetail();
-        problem.setDetail(ex.getMessage());
-        return problem;
-    }
-
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         var problem = new IntegrityProblemDetail();
@@ -119,10 +105,12 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return problem;
     }
 
-    @ExceptionHandler(ActivityNotFoundException.class)
+    @ExceptionHandler(NoSuchEntityException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleActivityNotFound(ActivityNotFoundException e) {
-        return e.getMessage();
+    public ProblemDetail handleActivityNotFound(NoSuchEntityException e) {
+        var problem = new EntityNotFoundProblemDetail();
+        problem.setDetail(e.getMessage());
+        return problem;
     }
 
     @ExceptionHandler(ActivityNotOwnedException.class)
@@ -134,12 +122,6 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
     @ExceptionHandler(ActivityNotDeletableException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public String handleActivityNotDeletable(ActivityNotDeletableException e) {
-        return e.getMessage();
-    }
-
-    @ExceptionHandler(GroupNotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleGroupNotFound(GroupNotFoundException e) {
         return e.getMessage();
     }
 }
