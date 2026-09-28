@@ -7,6 +7,7 @@ const UsernameSchema = z
 const EmailSchema = z
     .string()
     .min(1, "Email must not be empty")
+    .pipe(z.email("Email must be valid"));
 
 const PasswordSchema = z
     .string()
