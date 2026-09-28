@@ -1,6 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,7 +11,6 @@ import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
-import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -48,7 +46,7 @@ class SessionRestControllerTest {
         when(userService.loginUser(any())).thenThrow(new InvalidPasswordException());
 
         var request = post("/sessions").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
-        assertThrows(ServletException.class, () -> mockMvc.perform(request));
+        mockMvc.perform(request).andExpectAll(status().isUnauthorized());
     }
 
     @Test

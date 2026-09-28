@@ -6,11 +6,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ar.uba.fi.ingsoft1.product_example.groups.Group;
-import ar.uba.fi.ingsoft1.product_example.groups.GroupService;
-import ar.uba.fi.ingsoft1.product_example.user.User;
-import ar.uba.fi.ingsoft1.product_example.user.UserRole;
-import ar.uba.fi.ingsoft1.product_example.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.model.activity.*;
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,7 @@ public class ActivityServiceTest {
         group = new Group("group-01", GROUP_CREATOR);
         activityCreator = new User(ACTIVITY_CREATOR, "user_1", "user_1@test.com", "password", UserRole.USER);
 
-        when(groupService.findById(GROUP_ID)).thenReturn(group);
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
     }
 
     /**
@@ -76,9 +77,7 @@ public class ActivityServiceTest {
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(completedActivity));
 
         // Request must fail
-        assertThrows(
-                ActivityNotDeletableException.class,
-                () -> activityService.delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR));
+        assertThrows(ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR));
 
         // Activity must not have been deleted
         verify(activityRepository, never()).delete(completedActivity);
