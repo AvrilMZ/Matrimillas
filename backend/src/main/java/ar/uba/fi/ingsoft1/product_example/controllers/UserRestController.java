@@ -150,11 +150,4 @@ class UserRestController {
     static final class UserConflictResponse {
         private UserConflictResponse() {}
     }
-
-    @DeleteMapping("/delete")
-    @Operation(summary = "Delete the logged-in user")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteUser(@AuthenticationPrincipal JwtUserDetails data) throws UserNotFoundException {
-        userService.deleteUser(data.username());
-    }
 }
