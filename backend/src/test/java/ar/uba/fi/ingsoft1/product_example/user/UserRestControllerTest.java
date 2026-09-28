@@ -2,10 +2,12 @@ package ar.uba.fi.ingsoft1.product_example.user;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import java.util.Optional;
@@ -14,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,7 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({SecurityConfig.class, JwtService.class})
 class UserRestControllerTest {
 
-    private static final String VALID_BODY = "{\"username\":\"user\",\"password\":\"password\",\"role\":\"USER\"}";
+    private static final String VALID_BODY =
+            "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -32,7 +36,7 @@ class UserRestControllerTest {
 
     @Test
     void signUpCreatesUser() throws Exception {
-        when(userService.createUser(any())).thenReturn(Optional.of(new TokenDTO("access", "refresh")));
+        when(userService.createUser(any())).thenReturn(new TokenDTO("access", "refresh"));
 
         var request = post("/users").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request)
@@ -43,18 +47,39 @@ class UserRestControllerTest {
     }
 
     @Test
-    void signUpWithExistingUserAndWrongPasswordReturnsConflict() throws Exception {
-        when(userService.createUser(any())).thenReturn(Optional.empty());
+    void signUpWithExistingUserReturnsConflict() throws Exception {
+        when(userService.createUser(any())).thenThrow(new DuplicateEntityException("user"));
 
         var request = post("/users").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isConflict());
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.type").value("urn:product-example:problem:duplicate-entity"));
     }
 
     @Test
     void signUpWithBlankUsernameReturnsBadRequest() throws Exception {
-        var body = "{\"username\":\"\",\"password\":\"password\",\"role\":\"USER\"}";
+        var body =
+                "{\"username\":\"\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
 
         var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
-        mockMvc.perform(request).andExpectAll(status().isBadRequest());
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$.type").value("urn:product-example:problem:validation-error"));
+    }
+
+    @Test
+    @WithMockUser(username = "myuser")
+    void getCurrentUserReturnsAuthenticatedUser() throws Exception {
+        when(userService.getUser("myuser"))
+                .thenReturn(Optional.of(new UserDTO("myuser", "My Real Name", "user@example.com")));
+
+        mockMvc.perform(get("/user"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.username").value("myuser"),
+                        jsonPath("$.displayName").value("My Real Name"),
+                        jsonPath("$.email").value("user@example.com"));
     }
 }

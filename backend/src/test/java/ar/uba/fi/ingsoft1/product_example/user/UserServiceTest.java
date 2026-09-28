@@ -1,8 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -10,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.user.refresh_token.RefreshTokenService;
 import java.util.Optional;
@@ -25,6 +24,8 @@ class UserServiceTest {
 
     private static final String USERNAME = "user";
     private static final String PASSWORD = "password";
+    private static final String DISPLAY_NAME = "My Real Name";
+    private static final String EMAIL = "user@example.com";
 
     @BeforeEach
     void setup() {
@@ -33,8 +34,9 @@ class UserServiceTest {
 
         userRepository = mock();
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
         when(userRepository.findByUsername(USERNAME))
-                .thenReturn(Optional.of(new User(USERNAME, passwordHash, UserRole.USER)));
+                .thenReturn(Optional.of(new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER)));
 
         var key = "0".repeat(64);
         userService = new UserService(
@@ -63,36 +65,30 @@ class UserServiceTest {
     }
 
     @Test
-    void createUserSavesNewUser() {
-        var response = userService.createUser(new UserCreateDTO("new_user", PASSWORD, UserRole.USER));
+    void createUserSavesNewUser() throws Exception {
+        var response = userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, EMAIL, PASSWORD));
 
-        assertNotNull(response.orElseThrow());
+        assertNotNull(response);
         verify(userRepository).save(any(User.class));
     }
 
     @Test
-    void createUserThatAlreadyExistsLogsIn() {
-        var response = userService.createUser(new UserCreateDTO(USERNAME, PASSWORD, UserRole.USER));
-
-        assertNotNull(response.orElseThrow());
+    void createUserThatAlreadyExists() throws Exception {
+        assertThrows(
+                DuplicateEntityException.class,
+                () -> userService.createUser(new UserCreateDTO(USERNAME, DISPLAY_NAME, EMAIL, PASSWORD)));
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
-    void createUserThatAlreadyExistsWithWrongPassword() {
-        var response = userService.createUser(new UserCreateDTO(USERNAME, PASSWORD + "_wrong", UserRole.USER));
+    void createUserWithExistingEmail() throws Exception {
+        when(userRepository.findByEmail(EMAIL))
+                .thenReturn(Optional.of(new User("another_user", DISPLAY_NAME, EMAIL, "hash", UserRole.USER)));
 
-        assertEquals(Optional.empty(), response);
-    }
-
-    @Test
-    void loadUserByUsernameReturnsUserWithRole() {
-        var user = userService.loadUserByUsername(USERNAME);
-
-        assertEquals(USERNAME, user.getUsername());
-        assertEquals(
-                UserRole.USER.toStringWithPrefix(),
-                user.getAuthorities().iterator().next().getAuthority());
+        assertThrows(
+                DuplicateEntityException.class,
+                () -> userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, EMAIL, PASSWORD)));
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

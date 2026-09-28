@@ -6,16 +6,24 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.util.Collection;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
+import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 @Entity(name = "users")
+@Table(
+        uniqueConstraints = {
+            @UniqueConstraint(name = "uk_users_username", columnNames = "username"),
+            @UniqueConstraint(name = "uk_users_email", columnNames = "email")
+        })
 @NoArgsConstructor
 public class User implements UserDetails, UserCredentials {
 
@@ -23,23 +31,41 @@ public class User implements UserDetails, UserCredentials {
     @GeneratedValue
     private Long id;
 
-    @Column(unique = true, nullable = false)
+    @Column(nullable = false)
     @Getter
     private String username;
 
     @Column(nullable = false)
     @Getter
+    @Setter
     private String password;
+
+    @Column(nullable = false)
+    @Getter
+    @Setter
+    private String displayName;
+
+    @Column(nullable = false)
+    @Getter
+    @Setter
+    private String email;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     @Getter
     private UserRole role;
 
-    public User(String username, String password, UserRole role) {
+    public User(String username, String displayName, String email, String password, UserRole role) {
         this.username = username;
+        this.displayName = displayName;
+        this.email = email;
         this.password = password;
         this.role = role;
+    }
+
+    public void updateProfile(String displayName, String email) {
+        this.displayName = displayName;
+        this.email = email;
     }
 
     @Override

@@ -1,7 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.user;
 
+import ar.uba.fi.ingsoft1.product_example.schemas.InvalidRequestResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -32,6 +34,14 @@ class SessionRestController {
     @PostMapping(produces = "application/json")
     @Operation(summary = "Log in, creating a new session")
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201", description = "Session created")
+    @ApiResponse(
+            responseCode = "400",
+            description = "The request body is invalid or malformed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     @ApiResponse(responseCode = "401", description = "Invalid username or password supplied", content = @Content)
     public TokenDTO login(@Valid @NonNull @RequestBody UserLoginDTO data) throws MethodArgumentNotValidException {
         return userService.loginUser(data).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -40,6 +50,14 @@ class SessionRestController {
     @PutMapping(produces = "application/json")
     @Operation(summary = "Refresh a session")
     @ResponseStatus(HttpStatus.OK)
+    @ApiResponse(responseCode = "200", description = "Session refreshed")
+    @ApiResponse(
+            responseCode = "400",
+            description = "The request body is invalid or malformed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     @ApiResponse(responseCode = "401", description = "Invalid refresh token supplied", content = @Content)
     public TokenDTO refresh(@Valid @NonNull @RequestBody RefreshDTO data) throws MethodArgumentNotValidException {
         return userService.refresh(data).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));

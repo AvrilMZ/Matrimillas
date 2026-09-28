@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class RefreshToken {
     @Id
+    @Column(name = "token")
     private String value;
 
     @ManyToOne(optional = false)
