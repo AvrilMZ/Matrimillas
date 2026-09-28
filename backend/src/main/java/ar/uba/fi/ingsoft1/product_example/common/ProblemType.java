@@ -6,4 +6,5 @@ public class ProblemType {
     public static final String DUPLICATE_ENTITY = "urn:product-example:problem:duplicate-entity";
     public static final String INTEGRITY_VIOLATION = "urn:product-example:problem:integrity-violation";
     public static final String ENTITY_NOT_FOUND = "urn:product-example:problem:entity-not-found";
+    public static final String INVALID_CREDENTIALS = "urn:product-example:problem:invalid-credentials";
 }
