@@ -1,8 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.model.activity;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -11,9 +13,14 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 /**
  * Unit Tests
@@ -21,6 +28,8 @@ import org.junit.jupiter.api.Test;
  */
 class ActivityServiceTest {
     private static final Long ACTIVITY_ID = 10L;
+    private static final Long GROUP_ID = 1L;
+    private static final String ACTIVITY_NAME = "Cook dinner";
     private static final String ACTIVITY_CREATOR = "user_1";
     private static final String GROUP_CREATOR = "user_2";
     private static final String OTHER_MEMBER = "user_3";
@@ -53,13 +62,35 @@ class ActivityServiceTest {
      */
     private Activity createActivity(ActivityStatus status) {
         Activity activity = new Activity();
-        activity.setName("Cook dinner");
+        activity.setName(ACTIVITY_NAME);
         activity.setStatus(status);
         activity.setGroup(group);
         activity.setCreatedBy(activityCreator);
         return activity;
     }
 
+    /**
+     * Builds a valid creation request. Optional fields are passed as null when not needed.
+     */
+    private ActivityCreateDTO createRequest(String name, String description, LocalDate deadline) {
+        ActivityCreateDTO dto = new ActivityCreateDTO();
+        dto.setName(name);
+        dto.setDescription(description);
+        dto.setDeadline(deadline);
+        return dto;
+    }
+
+    /**
+     * create() looks up the group and the user before building anything,
+     * and maps whatever save() returns into the response DTO.
+     */
+    private void stubSuccessfulCreation() {
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(userService.findByUsername(ACTIVITY_CREATOR)).thenReturn(Optional.of(activityCreator));
+        when(activityRepository.save(any(Activity.class))).thenAnswer(call -> call.getArgument(0));
+    }
+
+    /* ====== DELETION TESTS - SCRUM-56 ====== */
     /**
      * S-56 | "A completed activity cannot be deleted, neither by its creator nor
      * by the group's admin."
@@ -73,10 +104,26 @@ class ActivityServiceTest {
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(completedActivity));
 
         // Request must fail
-        assertThrows(
-                ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR));
+        assertThrows(ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR));
 
         // Activity must not have been deleted
+        verify(activityRepository, never()).delete(completedActivity);
+    }
+
+    /**
+     * S-56 | "A completed activity cannot be deleted, neither by its creator nor
+     * by the group's admin."
+     *
+     * Test: The group creator tries to delete a COMPLETED activity. Being the admin
+     * is not enough: the status check comes first.
+     */
+    @Test
+    void deleteCompletedActivityByGroupCreatorFails() {
+        Activity completedActivity = createActivity(ActivityStatus.COMPLETED);
+        when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(completedActivity));
+
+        assertThrows(ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, GROUP_CREATOR));
+
         verify(activityRepository, never()).delete(completedActivity);
     }
 
