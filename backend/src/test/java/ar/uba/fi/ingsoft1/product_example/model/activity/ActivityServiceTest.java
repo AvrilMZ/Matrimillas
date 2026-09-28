@@ -115,4 +115,21 @@ class ActivityServiceTest {
         // Activity must have been deleted
         verify(activityRepository).delete(currentActivity);
     }
+
+    /**
+     * S-56 | "Only the group's admin or the activity's creator are able
+     * to delete the activity"
+     *
+     * Test: The group creator deletes an activity created by someone else and succeeds.
+     */
+    @Test
+    void activityCreatorCanDeleteOwnActivity() throws Exception {
+        Activity currentActivity = createActivity(ActivityStatus.ACTIVE);
+        when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
+
+        activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+
+        // Activity must have been deleted
+        verify(activityRepository).delete(currentActivity);
+    }
 }
