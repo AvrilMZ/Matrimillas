@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
+<<<<<<< backend/src/main/java/ar/uba/fi/ingsoft1/product_example/config/GlobalControllerExceptionHandler.java
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.*;
@@ -10,6 +11,15 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotDeletableException;
+import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.activities.ActivityNotOwnedException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.ItemNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.groups.GroupNotFoundException;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.method.MethodValidationException;
@@ -17,6 +27,7 @@ import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -106,5 +117,29 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         problem.setDetail("A data integrity violation occurred: "
                 + ex.getMostSpecificCause().getMessage());
         return problem;
+    }
+
+    @ExceptionHandler(ActivityNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleActivityNotFound(ActivityNotFoundException e) {
+        return e.getMessage();
+    }
+
+    @ExceptionHandler(ActivityNotOwnedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleActivityNotOwned(ActivityNotOwnedException e) {
+        return e.getMessage();
+    }
+
+    @ExceptionHandler(ActivityNotDeletableException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleActivityNotDeletable(ActivityNotDeletableException e) {
+        return e.getMessage();
+    }
+
+    @ExceptionHandler(GroupNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleGroupNotFound(GroupNotFoundException e) {
+        return e.getMessage();
     }
 }

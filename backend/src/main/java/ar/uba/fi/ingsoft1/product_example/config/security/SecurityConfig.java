@@ -55,6 +55,8 @@ public class SecurityConfig {
                         .hasRole(UserRole.ADMIN.toString())
                         .requestMatchers(HttpMethod.DELETE, "/products/**")
                         .hasRole(UserRole.ADMIN.toString())
+                        .requestMatchers("/users/**")
+                        .authenticated()
                         .requestMatchers("/brands/**")
                         .authenticated()
                         .requestMatchers("/products/**")
