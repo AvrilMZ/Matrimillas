@@ -1,8 +1,6 @@
 import { z } from "zod";
 
-const UsernameSchema = z
-    .string()
-    .min(1, "Username must not be empty");
+const UsernameSchema = z.string().min(1, "Username must not be empty");
 
 export const LoginRequestSchema = z.object({
   username: UsernameSchema,
