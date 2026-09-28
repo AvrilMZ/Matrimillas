@@ -1,5 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.groups;
 
+import ar.uba.fi.ingsoft1.product_example.groups.invitation.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.groups.invitation.InvitationDetailsDTO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 class GroupRestController {
 
     private final GroupService groupService;
+    private final GroupInvitationService groupInvitationService;
 
     @GetMapping
     public List<GroupDTO> getGroups(GroupSearchDTO filter) {
@@ -39,5 +42,23 @@ class GroupRestController {
     @GetMapping("/{id}/members")
     public List<GroupMemberDTO> getMembers(@PathVariable long id) {
         return groupService.getMembers(id);
+    }
+
+    @PostMapping("/{groupId}/invitations")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void invite(
+            @PathVariable long groupId, @Valid @RequestBody InvitationRequestDTO data, Authentication authentication) {
+        groupService.inviteMember(groupId, authentication.getName(), data.identifier());
+    }
+
+    @GetMapping("/invitations/{token}")
+    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) {
+        return groupInvitationService.getInvitationDetails(token);
+    }
+
+    @PostMapping("/invitations/{token}/accept")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void acceptInvitation(@PathVariable String token, Authentication authentication) {
+        groupInvitationService.acceptInvitation(token, authentication.getName());
     }
 }

@@ -49,6 +49,14 @@ public class UserService implements UserDetailsService {
         });
     }
 
+    public Optional<User> findByIdentifier(String identifier) {
+        String normalizedIdentifier = identifier.trim();
+        if (normalizedIdentifier.contains("@")) {
+            return userRepository.findByEmail(normalizedIdentifier);
+        }
+        return userRepository.findByUsername(normalizedIdentifier);
+    }
+
     @NotNull
     TokenDTO createUser(UserCreateDTO data) throws DuplicateEntityException {
         if (userRepository.findByUsername(data.username()).isPresent())
@@ -104,14 +112,6 @@ public class UserService implements UserDetailsService {
 
     Optional<PublicUserDTO> getPublicUser(String username) {
         return userRepository.findByUsername(username).map(PublicUserDTO::new);
-    }
-
-    public void deleteUser(String username) throws NoSuchEntityException {
-        if (userRepository.existsByUsername(username)) {
-            userRepository.deleteByUsername(username);
-        } else {
-            throw new NoSuchEntityException(username);
-        }
     }
 
     private @NotNull TokenDTO generateTokens(User user) {
