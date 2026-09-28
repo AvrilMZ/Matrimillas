@@ -1,5 +1,14 @@
+import { z } from "zod";
+
+import { UserLoginDTO } from "@/api/schemas";
 import { useAppForm } from "@/config/use-app-form";
-import { LoginRequest, LoginRequestSchema } from "@/models/Login";
+
+const LoginFormSchema = UserLoginDTO.extend({
+  username: UserLoginDTO.shape.username.min(1, "Username must not be empty"),
+  password: UserLoginDTO.shape.password.min(1, "Password must not be empty"),
+});
+
+type LoginRequest = z.infer<typeof LoginFormSchema>;
 
 type Props = {
   onSubmit: (value: LoginRequest) => void;
@@ -13,7 +22,7 @@ export function Login({ onSubmit, submitError }: Props) {
       password: "",
     },
     validators: {
-      onChange: LoginRequestSchema,
+      onChange: LoginFormSchema,
     },
     onSubmit: async ({ value }) => onSubmit(value),
   });

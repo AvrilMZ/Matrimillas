@@ -66,6 +66,8 @@ class UserRestController {
     @Operation(summary = "Get the authenticated user")
     @ApiResponse(responseCode = "200", description = "Authenticated user returned")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
+    @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
     ResponseEntity<UserDTO> getUser(Authentication authentication) {
         return userService
                 .findByUsername(authentication.getName())
@@ -87,6 +89,8 @@ class UserRestController {
                             mediaType = "application/json",
                             schema = @Schema(oneOf = {UserDTO.class, PublicUserDTO.class})))
     @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
     ResponseEntity<?> getUserByUsername(@PathVariable String username, Authentication authentication) {
         if (authentication.getName().equals(username)) {
             return userService
@@ -119,6 +123,8 @@ class UserRestController {
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = UserConflictResponse.class)))
     @ApiResponse(responseCode = "404", description = "User no longer exists")
+    @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
     ResponseEntity<Void> updateUser(Authentication authentication, @Valid @NonNull @RequestBody UserUpdateDTO data)
             throws DuplicateEntityException, NoSuchEntityException {
         userService.updateUser(authentication.getName(), data);
@@ -129,6 +135,8 @@ class UserRestController {
     @Operation(summary = "Delete the authenticated user")
     @ApiResponse(responseCode = "204", description = "User deleted")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
+    @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
     ResponseEntity<Void> deleteUser(Authentication authentication) throws NoSuchEntityException {
         userService.deleteUser(authentication.getName());
         return ResponseEntity.noContent().build();

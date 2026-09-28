@@ -7,6 +7,10 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -26,6 +30,10 @@ public class ActivityRestController {
 
     @PostMapping("/groups/{groupId}/activities")
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(
+            responseCode = "201",
+            description = "Activity created",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ActivityDTO.class)))
     public ActivityDTO create(
             @PathVariable Long groupId,
             @Valid @RequestBody ActivityCreateDTO dto,
@@ -37,6 +45,13 @@ public class ActivityRestController {
     }
 
     @GetMapping("/groups/{groupId}/activities")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Activities returned",
+            content =
+                    @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = ActivityDTO.class))))
     public List<ActivityDTO> listByGroup(@PathVariable Long groupId) {
         return activityService.listByGroup(groupId);
     }
@@ -54,6 +69,13 @@ public class ActivityRestController {
     }
 
     @GetMapping("/activities/catalog")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Activity catalog returned",
+            content =
+                    @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = ActivityDTO.class))))
     public List<ActivityDTO> getCatalog() {
         return activityService.getCatalog();
     }

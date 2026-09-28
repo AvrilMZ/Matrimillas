@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.app.json && vite build",
     "lint": "eslint .",
+    "orval": "orval --config ./orval.config.ts",
     "preview": "vite preview",
     "test": "vitest"
   },
@@ -35,6 +36,7 @@
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.4.0",
     "happy-dom": "^20.14.5",
+    "orval": "^8.38.0",
     "typescript-eslint": "^8.24.1",
     "vitest": "^5.0.2"
   }

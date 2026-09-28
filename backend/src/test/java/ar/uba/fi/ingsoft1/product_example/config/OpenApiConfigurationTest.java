@@ -23,7 +23,7 @@ class OpenApiConfigurationTest {
                 .andExpectAll(
                         status().isOk(),
                         jsonPath("$.info.title").value("Simple Product App Backend"),
-                        jsonPath("$.components.securitySchemes['Bearer Authentication']")
+                        jsonPath("$.components.securitySchemes['BearerAuthentication']")
                                 .exists());
     }
 }
