@@ -1,4 +1,4 @@
-package ar.uba.fi.ingsoft1.product_example.activities;
+package ar.uba.fi.ingsoft1.product_example.model.activity;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -6,21 +6,20 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ar.uba.fi.ingsoft1.product_example.groups.Group;
-import ar.uba.fi.ingsoft1.product_example.groups.GroupService;
-import ar.uba.fi.ingsoft1.product_example.user.User;
-import ar.uba.fi.ingsoft1.product_example.user.UserRole;
-import ar.uba.fi.ingsoft1.product_example.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * Unit Tests
- * SCRUM-49: Actividades
+ * SCRUM-49: Activities
  */
-public class ActivityServiceTest {
-    private static final Long GROUP_ID = 1L;
+class ActivityServiceTest {
     private static final Long ACTIVITY_ID = 10L;
     private static final String ACTIVITY_CREATOR = "user_1";
     private static final String GROUP_CREATOR = "user_2";
@@ -45,8 +44,6 @@ public class ActivityServiceTest {
 
         group = new Group("group-01", GROUP_CREATOR);
         activityCreator = new User(ACTIVITY_CREATOR, "user_1", "user_1@test.com", "password", UserRole.USER);
-
-        when(groupService.findById(GROUP_ID)).thenReturn(group);
     }
 
     /**
@@ -77,10 +74,45 @@ public class ActivityServiceTest {
 
         // Request must fail
         assertThrows(
-                ActivityNotDeletableException.class,
-                () -> activityService.delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR));
+                ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR));
 
         // Activity must not have been deleted
         verify(activityRepository, never()).delete(completedActivity);
+    }
+
+    /**
+     * S-56 | "Only the group's admin or the activity's creator are able
+     * to delete the activity"
+     *
+     * Test: A group member that is neither the group creator nor the activity creator tries
+     * to delete the activity and fails.
+     */
+    @Test
+    void randomGroupMemberCannotDeleteActivity() {
+        Activity currentActivity = createActivity(ActivityStatus.ACTIVE);
+        when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
+
+        // Request must fail
+        assertThrows(ActivityNotOwnedException.class, () -> activityService.delete(ACTIVITY_ID, OTHER_MEMBER));
+
+        // Activity must not have been deleted
+        verify(activityRepository, never()).delete(currentActivity);
+    }
+
+    /**
+     * S-56 | "Only the group's admin or the activity's creator are able
+     * to delete the activity"
+     *
+     * Test: The group creator deletes an activity created by someone else and succeeds.
+     */
+    @Test
+    void groupCreatorCanDeleteActivity() throws Exception {
+        Activity currentActivity = createActivity(ActivityStatus.ACTIVE);
+        when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
+
+        activityService.delete(ACTIVITY_ID, GROUP_CREATOR);
+
+        // Activity must have been deleted
+        verify(activityRepository).delete(currentActivity);
     }
 }
