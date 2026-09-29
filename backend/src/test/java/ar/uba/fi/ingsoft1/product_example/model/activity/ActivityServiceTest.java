@@ -276,4 +276,44 @@ class ActivityServiceTest {
         assertEquals(activityCreator, savedActivity.getValue().getCreatedBy());
         assertNotNull(savedActivity.getValue().getCreatedAt());
     }
+    
+    /* ====== LISTING TESTS - SCRUM-49 ====== */
+
+    /**
+     * S-49 | "The activity's status must be visible to the other group members"
+     *
+     * Test: The group activity list exposes the stored activities as DTOs, with the
+     * fields other members need to see.
+     */
+    @Test
+    void listByGroupReturnsGroupActivities() {
+        // Simulates a group with an active activity in the database
+        Activity activity = createActivity(ActivityStatus.ACTIVE);
+        when(activityRepository.findByGroupId(GROUP_ID)).thenReturn(List.of(activity));
+
+        List<ActivityDTO> activities = activityService.listByGroup(GROUP_ID);
+
+        // Every stored activity must reach the caller, with no entity lost on the way
+        assertEquals(1, activities.size());
+
+        assertEquals(ACTIVITY_NAME, activities.get(0).getName());
+        assertEquals(ActivityStatus.ACTIVE, activities.get(0).getStatus());
+        assertEquals(ACTIVITY_CREATOR, activities.get(0).getCreatedByUsername());
+    }
+
+    /**
+     * S-49 | "The activity's status must be visible to the other group members"
+     *
+     * Test: A group with no activities returns an empty list rather than null.
+     */
+    @Test
+    void listByGroupReturnsEmptyListWhenGroupHasNoActivities() {
+        // Group with no activities
+        when(activityRepository.findByGroupId(GROUP_ID)).thenReturn(List.of());
+
+        List<ActivityDTO> activities = activityService.listByGroup(GROUP_ID);
+
+        assertNotNull(activities);
+        assertTrue(activities.isEmpty());
+    }
 }
