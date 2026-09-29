@@ -276,7 +276,7 @@ class ActivityServiceTest {
         assertEquals(activityCreator, savedActivity.getValue().getCreatedBy());
         assertNotNull(savedActivity.getValue().getCreatedAt());
     }
-    
+
     /* ====== LISTING TESTS - SCRUM-49 ====== */
 
     /**
@@ -315,5 +315,39 @@ class ActivityServiceTest {
 
         assertNotNull(activities);
         assertTrue(activities.isEmpty());
+    }
+
+    /* ====== CATALOG TESTS - SCRUM-52 ====== */
+
+    /**
+     * S-52 | "The catalog activities must show at least a name and a description"
+     *
+     * Test: Every predefined activity in the catalog exposes a name and a description
+     * and is flagged as predefined.
+     */
+    @Test
+    void catalogActivitiesHaveNameAndDescription() {
+        List<ActivityDTO> catalog = activityService.getCatalog();
+
+        assertFalse(catalog.isEmpty());
+        catalog.forEach(activity -> {
+            assertNotNull(activity.getName());
+            assertNotNull(activity.getDescription());
+            assertTrue(activity.isPredefined());
+        });
+    }
+
+    /**
+     * S-52 | "A catalog of predefined activities must be available within the group"
+     *
+     * Test: Seeding a new group stores one activity per catalog entry.
+     */
+    @Test
+    void catalogStoresOneActivityPerEntry() throws Exception {
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        activityService.seedCatalogForGroup(GROUP_ID);
+
+        verify(activityRepository, times(ActivityCatalog.PREDEFINED.size())).save(any(Activity.class));
     }
 }
