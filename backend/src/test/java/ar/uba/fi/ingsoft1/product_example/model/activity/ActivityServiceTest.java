@@ -179,4 +179,101 @@ class ActivityServiceTest {
         // Activity must have been deleted
         verify(activityRepository).delete(currentActivity);
     }
+
+    /* ====== CREATION TESTS - SCRUM-48 ====== */
+
+    /**
+     * S-48 | "The user should be able to add a name to the activity, optionally a description
+     * and a deadline"
+     *
+     * Test: The user is able to create an activity without a description.
+     */
+    @Test
+    void activityCanBeCreatedWithoutDescription() throws Exception {
+        // Creation of DTO with no description
+        LocalDate deadline = LocalDate.now();
+        ActivityCreateDTO request = createRequest(ACTIVITY_NAME, null, deadline);
+        stubSuccessfulCreation();
+
+        ActivityDTO created = activityService.create(GROUP_ID, request, ACTIVITY_CREATOR);
+
+        // The missing description must stay empty and the rest must still be stored
+        assertNull(created.getDescription());
+        assertEquals(ACTIVITY_NAME, created.getName());
+        assertEquals(deadline, created.getDeadline());
+    }
+
+    /**
+     * S-48 | "The user should be able to add a name to the activity, optionally a
+     * description and a deadline"
+     *
+     * Test: The user is able to create an activity without a deadline.
+     */
+    @Test
+    void activityCanBeCreatedWithoutDeadline() throws Exception {
+        ActivityCreateDTO request = createRequest(ACTIVITY_NAME, "Pasta", null);
+        stubSuccessfulCreation();
+
+        ActivityDTO created = activityService.create(GROUP_ID, request, ACTIVITY_CREATOR);
+
+        assertNull(created.getDeadline());
+        assertEquals(ACTIVITY_NAME, created.getName());
+        assertEquals("Pasta", created.getDescription());
+    }
+
+    /**
+     * S-48 | "Any user of the group should be able to create activities"
+     *
+     * Test: A member that did not create the group is still able to create activities.
+     */
+    @Test
+    void groupMemberCanCreateActivity() throws Exception {
+        ActivityCreateDTO request = createRequest(ACTIVITY_NAME, null, null);
+        stubSuccessfulCreation();
+
+        ActivityDTO created = activityService.create(GROUP_ID, request, ACTIVITY_CREATOR);
+
+        assertEquals(ACTIVITY_CREATOR, created.getCreatedByUsername());
+        verify(activityRepository).save(any(Activity.class));
+    }
+
+    /**
+     * S-48 | "The activity's status should be updated and visible to the other
+     * group members"
+     *
+     * Test: A newly created activity starts as ACTIVE and is not marked as predefined,
+     * (was not seeded from the catalog).
+     */
+    @Test
+    void newActivityStartsAsActiveAndNotPredefined() throws Exception {
+        ActivityCreateDTO request = createRequest(ACTIVITY_NAME, null, null);
+        stubSuccessfulCreation();
+
+        ActivityDTO created = activityService.create(GROUP_ID, request, ACTIVITY_CREATOR);
+
+        assertEquals(ActivityStatus.ACTIVE, created.getStatus());
+        assertFalse(created.isPredefined());
+    }
+
+    /**
+     * S-48 | "On confirmation, the activity must be persisted and published
+     * within the group"
+     *
+     * Test: The stored activity is linked to the right group and to the user that
+     * created it.
+     */
+    @Test
+    void createdActivityIsLinkedToGroupAndCreator() throws Exception {
+        ActivityCreateDTO request = createRequest(ACTIVITY_NAME, null, null);
+        stubSuccessfulCreation();
+
+        activityService.create(GROUP_ID, request, ACTIVITY_CREATOR);
+
+        ArgumentCaptor<Activity> savedActivity = ArgumentCaptor.forClass(Activity.class);
+        verify(activityRepository).save(savedActivity.capture());
+
+        assertEquals(group, savedActivity.getValue().getGroup());
+        assertEquals(activityCreator, savedActivity.getValue().getCreatedBy());
+        assertNotNull(savedActivity.getValue().getCreatedAt());
+    }
 }
