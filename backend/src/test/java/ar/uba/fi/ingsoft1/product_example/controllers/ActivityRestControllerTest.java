@@ -40,7 +40,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * The ActivityService is mocked; only the HTTP contract is verified.
  * - routing, status codes, request validation, error mapping and authentication.
  */
-
 @WebMvcTest(controllers = ActivityRestController.class)
 @Import({SecurityConfig.class, JwtService.class})
 class ActivityRestControllerTest {
@@ -79,10 +78,7 @@ class ActivityRestControllerTest {
      * Builds a creation request with the given JSON body.
      */
     private MockHttpServletRequestBuilder createRequest(String body, String username) {
-        return post(ACTIVITIES_URL)
-                .param("username", username)
-                .content(body)
-                .contentType(MediaType.APPLICATION_JSON);
+        return post(ACTIVITIES_URL).param("username", username).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
     /* ====== CREATION TESTS - SCRUM-48 ====== */
@@ -166,8 +162,8 @@ class ActivityRestControllerTest {
     @Test
     @WithMockUser(username = ACTIVITY_CREATOR)
     void createActivityWithPastDeadlineReturnsBadRequest() throws Exception {
-        String body = "{\"name\":\"Cook dinner\",\"deadline\":\""
-                + LocalDate.now().minusDays(1) + "\"}";
+        String body =
+                "{\"name\":\"Cook dinner\",\"deadline\":\"" + LocalDate.now().minusDays(1) + "\"}";
 
         MockHttpServletRequestBuilder request = createRequest(body, ACTIVITY_CREATOR);
 
@@ -297,6 +293,7 @@ class ActivityRestControllerTest {
     void getCatalogReturnsOk() throws Exception {
         when(activityService.getCatalog()).thenReturn(List.of(createActivityDTO()));
 
-        mockMvc.perform(get(CATALOG_URL)).andExpectAll(status().isOk(), jsonPath("$.length()").value(1));
+        mockMvc.perform(get(CATALOG_URL))
+                .andExpectAll(status().isOk(), jsonPath("$.length()").value(1));
     }
 }
