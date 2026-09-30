@@ -1,0 +1,638 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Simple Product App Backend" },
+  "servers": [{ "url": "http://localhost:8080/api", "description": "Generated server url" }],
+  "tags": [{ "name": "Activities" }, { "name": "Groups" }, { "name": "Sessions" }, { "name": "Users" }],
+  "paths": {
+    "/sessions": {
+      "put": {
+        "tags": ["Sessions"],
+        "summary": "Refresh a session",
+        "operationId": "refresh",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Session refreshed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
+          },
+          "400": {
+            "description": "The request body is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "401": { "description": "Invalid refresh token supplied" }
+        }
+      },
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Log in, creating a new session",
+        "operationId": "login",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserLoginDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "201": {
+            "description": "Session created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
+          },
+          "400": {
+            "description": "The request body is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "401": { "description": "Invalid username or password supplied" }
+        }
+      }
+    },
+    "/users": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Create a new user",
+        "operationId": "signUp",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserCreateDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "The request body is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "409": {
+            "description": "User already exists",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/UserConflictResponse" } }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
+          }
+        }
+      }
+    },
+    "/groups": {
+      "get": {
+        "tags": ["Groups"],
+        "operationId": "getGroups",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/GroupSearchDTO" }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "200": {
+            "description": "Groups returned",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/GroupDTO" } }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      },
+      "post": {
+        "tags": ["Groups"],
+        "operationId": "createGroup",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupCreateDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "201": {
+            "description": "Group created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupDTO" } } }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/groups/{groupId}/activities": {
+      "get": {
+        "tags": ["Activities"],
+        "operationId": "listByGroup",
+        "parameters": [
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "200": {
+            "description": "Activities returned",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ActivityDTO" } }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      },
+      "post": {
+        "tags": ["Activities"],
+        "operationId": "create",
+        "parameters": [
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "username", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivityCreateDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "201": {
+            "description": "Activity created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivityDTO" } } }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/user": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get the authenticated user",
+        "operationId": "getUser",
+        "responses": {
+          "403": { "description": "Access forbidden", "content": {} },
+          "200": {
+            "description": "Authenticated user returned",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserDTO" } } }
+          },
+          "404": {
+            "description": "User no longer exists",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserDTO" } } }
+          },
+          "401": { "description": "Authentication required" }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Delete the authenticated user",
+        "operationId": "deleteUser",
+        "responses": {
+          "404": {
+            "description": "User no longer exists",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } }
+          },
+          "403": { "description": "Access forbidden", "content": {} },
+          "204": { "description": "User deleted" },
+          "401": { "description": "Authentication required" }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      },
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update the authenticated user",
+        "operationId": "updateUser",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserUpdateDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "User no longer exists",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } }
+          },
+          "403": { "description": "Access forbidden", "content": {} },
+          "204": { "description": "User updated" },
+          "400": {
+            "description": "The request body is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "409": {
+            "description": "Email already exists",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/UserConflictResponse" } }
+            }
+          },
+          "401": { "description": "Authentication required" }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/users/{username}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get a user by username",
+        "description": "Returns the full profile when the requested user is the authenticated user; otherwise returns only the username and display name.",
+        "operationId": "getUserByUsername",
+        "parameters": [{ "name": "username", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "403": { "description": "Access forbidden", "content": {} },
+          "200": {
+            "description": "User returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/UserDTO" },
+                    { "$ref": "#/components/schemas/PublicUserDTO" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "401": { "description": "Authentication required" }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/groups/{id}": {
+      "get": {
+        "tags": ["Groups"],
+        "operationId": "getGroupById",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "200": {
+            "description": "Group returned",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupDTO" } } }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/groups/{id}/members": {
+      "get": {
+        "tags": ["Groups"],
+        "operationId": "getMembers",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "200": {
+            "description": "Group members returned",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/GroupMemberDTO" } }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/activities/catalog": {
+      "get": {
+        "tags": ["Activities"],
+        "operationId": "getCatalog",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "200": {
+            "description": "Activity catalog returned",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ActivityDTO" } }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/groups/{groupId}/activities/{activityId}": {
+      "delete": {
+        "tags": ["Activities"],
+        "operationId": "delete",
+        "parameters": [
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "activityId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "username", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": { "*/*": { "schema": { "$ref": "#/components/schemas/ProblemDetail" } } },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": { "schema": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/ProblemDetail" }] } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException"]
+          },
+          "204": { "description": "No Content" }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "format": "uri" },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
+        }
+      },
+      "RefreshDTO": {
+        "type": "object",
+        "properties": { "refreshToken": { "type": "string" } },
+        "required": ["refreshToken"]
+      },
+      "InvalidRequestResponse": {
+        "type": "object",
+        "description": "Problem details returned when a request is invalid or malformed",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "urn:product-example:problem:validation-error": "#/components/schemas/ValidationProblemDetail",
+            "urn:product-example:problem:malformed-request": "#/components/schemas/MalformedRequestProblemDetail"
+          }
+        },
+        "oneOf": [
+          { "$ref": "#/components/schemas/ValidationProblemDetail" },
+          { "$ref": "#/components/schemas/MalformedRequestProblemDetail" }
+        ]
+      },
+      "MalformedRequestProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "enum": ["urn:product-example:problem:malformed-request"],
+            "example": "urn:product-example:problem:malformed-request"
+          },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "field": { "type": "string", "description": "Name of the invalid request field" },
+          "reason": { "type": "string", "description": "Reason why the field is invalid" }
+        }
+      },
+      "ValidationProblemDetail": {
+        "type": "object",
+        "example": {
+          "type": "urn:product-example:problem:validation-error",
+          "title": "Invalid request",
+          "status": 400,
+          "detail": "One or more request fields are invalid",
+          "errors": [
+            {
+              "field": "password",
+              "reason": "Password must contain an uppercase letter, lowercase letter, number, and one of: *, $, _"
+            }
+          ]
+        },
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "description": "Identifies the validation problem",
+            "enum": ["urn:product-example:problem:validation-error"],
+            "example": "urn:product-example:problem:validation-error"
+          },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } },
+          "errors": {
+            "type": "array",
+            "description": "Validation errors grouped by request field",
+            "items": { "$ref": "#/components/schemas/ValidationError" }
+          }
+        }
+      },
+      "TokenDTO": {
+        "type": "object",
+        "properties": { "accessToken": { "type": "string" }, "refreshToken": { "type": "string" } },
+        "required": ["accessToken"]
+      },
+      "UserCreateDTO": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Alphanumeric username between 5 and 32 characters",
+            "example": "johndoe123",
+            "maxLength": 32,
+            "minLength": 5,
+            "pattern": "^[a-zA-Z0-9 ]+$"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Alphanumeric display name between 3 and 64 characters",
+            "example": "JohnDoe",
+            "maxLength": 64,
+            "minLength": 3,
+            "pattern": "^[a-zA-Z0-9 ]+$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Valid email address",
+            "example": "john.doe@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "Must be 6-50 characters and contain at least one uppercase letter, one lowercase letter, one number, and one of: *, $, _",
+            "example": "Strong1*",
+            "maxLength": 50,
+            "minLength": 6,
+            "pattern": "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$"
+          }
+        },
+        "required": ["displayName", "email", "password", "username"]
+      },
+      "DuplicateEntityProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "enum": ["urn:product-example:problem:duplicate-entity"],
+            "example": "urn:product-example:problem:duplicate-entity"
+          },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
+        }
+      },
+      "UserConflictResponse": {
+        "type": "object",
+        "description": "Conflict returned when a user cannot be created or updated because it already exists",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "urn:product-example:problem:duplicate-entity": "#/components/schemas/DuplicateEntityProblemDetail"
+          }
+        },
+        "oneOf": [{ "$ref": "#/components/schemas/DuplicateEntityProblemDetail" }]
+      },
+      "UserLoginDTO": {
+        "type": "object",
+        "properties": { "username": { "type": "string" }, "password": { "type": "string" } },
+        "required": ["password", "username"]
+      },
+      "GroupCreateDTO": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] },
+      "GroupDTO": {
+        "type": "object",
+        "properties": { "id": { "type": "integer", "format": "int64" }, "name": { "type": "string" } }
+      },
+      "ActivityCreateDTO": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "deadline": { "type": "string", "format": "date" }
+        },
+        "required": ["name"]
+      },
+      "ActivityDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "deadline": { "type": "string", "format": "date" },
+          "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "createdByUsername": { "type": "string" },
+          "predefined": { "type": "boolean" }
+        }
+      },
+      "UserUpdateDTO": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Display name between 3 and 64 characters",
+            "example": "John Doe",
+            "maxLength": 64,
+            "minLength": 3
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Valid email address",
+            "example": "john.doe@example.com"
+          }
+        },
+        "required": ["displayName", "email"]
+      },
+      "UserDTO": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string" },
+          "displayName": { "type": "string" },
+          "email": { "type": "string" }
+        }
+      },
+      "PublicUserDTO": {
+        "type": "object",
+        "properties": { "username": { "type": "string" }, "displayName": { "type": "string" } }
+      },
+      "GroupSearchDTO": { "type": "object", "properties": { "name": { "type": "string" } } },
+      "GroupMemberDTO": {
+        "type": "object",
+        "properties": { "username": { "type": "string" }, "role": { "type": "string", "enum": ["ADMIN", "MEMBER"] } }
+      }
+    },
+    "securitySchemes": { "BearerAuthentication": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } }
+  }
+}

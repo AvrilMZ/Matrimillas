@@ -1,9 +1,9 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 
+import { useToken } from "@/TokenContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary/ErrorBoundary";
 import { useRedirectionSearchParam } from "@/components/RedirectToLogin/useRedirectionParam";
-import { useToken } from "@/services/TokenContext";
 
 import styles from "./CommonLayout.module.css";
 

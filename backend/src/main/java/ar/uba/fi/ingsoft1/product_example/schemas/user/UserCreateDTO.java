@@ -31,6 +31,7 @@ public record UserCreateDTO(
                 String displayName,
         @Schema(example = "john.doe@example.com", description = "Valid email address", format = "email")
                 @Email(message = "Email must be a valid email address")
+                @NotBlank(message = "Email is required")
                 String email,
         @Schema(
                         example = "Strong1*",

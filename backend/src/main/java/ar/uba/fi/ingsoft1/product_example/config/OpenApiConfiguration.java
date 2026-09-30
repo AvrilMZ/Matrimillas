@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class OpenApiConfiguration {
 
-    public static final String BEARER_AUTH_SCHEME_KEY = "Bearer Authentication";
+    public static final String BEARER_AUTH_SCHEME_KEY = "BearerAuthentication";
 
     @Bean
     public OpenApiCustomizer customerGlobalHeaderOpenApiCustomizer() {

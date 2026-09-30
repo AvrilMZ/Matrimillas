@@ -2,8 +2,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 import { Navigation } from "@/Navigation";
+import { TokenProvider } from "@/TokenContext";
 import { appQueryClient } from "@/config/app-query-client";
-import { TokenProvider } from "@/services/TokenContext";
 
 export function App() {
   return (

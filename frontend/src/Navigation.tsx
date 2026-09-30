@@ -1,11 +1,11 @@
 import { Route, Switch } from "wouter";
 
+import { useToken } from "@/TokenContext";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
-import { useToken } from "@/services/TokenContext";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
