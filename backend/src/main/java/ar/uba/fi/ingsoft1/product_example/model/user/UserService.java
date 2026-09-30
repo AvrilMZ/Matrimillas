@@ -54,6 +54,14 @@ public class UserService implements UserDetailsService {
         return userRepository.findByUsername(username);
     }
 
+    public Optional<User> findByIdentifier(String identifier) {
+        String normalizedIdentifier = identifier.trim();
+        if (normalizedIdentifier.contains("@")) {
+            return userRepository.findByEmail(normalizedIdentifier);
+        }
+        return userRepository.findByUsername(normalizedIdentifier);
+    }
+
     @NotNull
     public User createUser(UserCreateDTO data) throws DuplicateEntityException {
         if (userRepository.findByUsername(data.username()).isPresent())
