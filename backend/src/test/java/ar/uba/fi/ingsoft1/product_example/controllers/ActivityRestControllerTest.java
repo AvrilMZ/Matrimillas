@@ -261,4 +261,26 @@ class ActivityRestControllerTest {
 
         mockMvc.perform(request).andExpect(status().isConflict());
     }
+
+    /* ====== LISTING AND CATALOG TESTS - SCRUM-48 / SCRUM-52 ====== */
+
+    /**
+     * S-48 | "The activity's status must be visible to the other group members"
+     *
+     * Test: The group activity list is returned as a JSON array with 200 OK, carrying
+     * the fields other members need to see.
+     */
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void listGroupActivitiesReturnsOk() throws Exception {
+        when(activityService.listByGroup(GROUP_ID)).thenReturn(List.of(createActivityDTO()));
+
+        mockMvc.perform(get(ACTIVITIES_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(1),
+                        jsonPath("$[0].name").value(ACTIVITY_NAME),
+                        jsonPath("$[0].status").value("ACTIVE"));
+    }
 }
+
