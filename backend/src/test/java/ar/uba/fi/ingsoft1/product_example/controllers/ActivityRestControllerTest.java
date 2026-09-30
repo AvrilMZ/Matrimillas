@@ -188,4 +188,77 @@ class ActivityRestControllerTest {
 
         mockMvc.perform(request).andExpect(status().isBadRequest());
     }
+
+    /* ====== DELETION TESTS - SCRUM-56 ====== */
+
+    /**
+     * S-56 | "Once deleted, the activity should not be found in the group's
+     * activity list"
+     *
+     * Test: A successful deletion returns 204 and forwards the request to
+     * the service.
+     */
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void deleteActivityReturnsNoContent() throws Exception {
+        MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", ACTIVITY_CREATOR);
+
+        mockMvc.perform(request).andExpect(status().isNoContent());
+
+        verify(activityService).delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+    }
+
+    /**
+     * S-56 | "Group members should not be able to access or modify a deleted activity"
+     *
+     * Test: Deleting an activity that does not exist is mapped to 404.
+     */
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void deleteMissingActivityReturnsNotFound() throws Exception {
+        doThrow(new ActivityNotFoundException(ACTIVITY_ID))
+                .when(activityService)
+                .delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+
+        MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", ACTIVITY_CREATOR);
+
+        mockMvc.perform(request).andExpect(status().isNotFound());
+    }
+
+    /**
+     * S-56 | "Only the group's admin or the activity's creator are able to
+     * delete the activity"
+     *
+     * Test: A member without permission gets 403 Forbidden.
+     */
+    @Test
+    @WithMockUser(username = OTHER_MEMBER)
+    void deleteActivityWithoutPermissionReturnsForbidden() throws Exception {
+        doThrow(new ActivityNotOwnedException(ACTIVITY_ID, OTHER_MEMBER))
+                .when(activityService)
+                .delete(ACTIVITY_ID, OTHER_MEMBER);
+
+        MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", OTHER_MEMBER);
+
+        mockMvc.perform(request).andExpect(status().isForbidden());
+    }
+
+    /**
+     * S-56 | "A completed activity cannot be deleted, neither by its creator nor
+     * by the group's admin."
+     *
+     * Test: Deleting a completed activity is rejected and returns state
+     * conflict.
+     */
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void deleteCompletedActivityReturnsConflict() throws Exception {
+        doThrow(new ActivityNotDeletableException(ACTIVITY_ID))
+                .when(activityService)
+                .delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+
+        MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", ACTIVITY_CREATOR);
+
+        mockMvc.perform(request).andExpect(status().isConflict());
+    }
 }
