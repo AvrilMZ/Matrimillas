@@ -1,0 +1,16 @@
+package ar.uba.fi.ingsoft1.product_example.model.group;
+
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
+
+    List<GroupMember> findByGroupId(Long groupId);
+
+    List<GroupMember> findByUsername(String username);
+
+    Optional<GroupMember> findByGroupIdAndUsername(Long groupId, String username);
+
+    boolean existsByGroupIdAndUsername(Long groupId, String username);
+}

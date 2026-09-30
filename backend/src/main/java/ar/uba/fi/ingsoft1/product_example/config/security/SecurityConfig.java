@@ -1,6 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.config.security;
 
-import ar.uba.fi.ingsoft1.product_example.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
