@@ -50,7 +50,7 @@ export const getSignUpUrl = () => {
 
 
 
-  return `${window._env_.baseApiUrl}/users`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/users`
 }
 
 /**

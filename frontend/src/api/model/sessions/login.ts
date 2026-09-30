@@ -55,7 +55,7 @@ export const getLoginUrl = () => {
 
 
 
-  return `${window._env_.baseApiUrl}/sessions`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/sessions`
 }
 
 /**

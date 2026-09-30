@@ -49,7 +49,7 @@ export const getGetGroupByIdUrl = (id: number,) => {
 
 
 
-  return `${window._env_.baseApiUrl}/groups/${id}`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${id}`
 }
 
 export const getGroupById = async (id: number, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getGroupByIdResponseSuccess> => {
@@ -83,7 +83,7 @@ export const getGroupById = async (id: number, options?: RequestInit, fetchFn?: 
 
 export const getGetGroupByIdQueryKey = (id: number,) => {
     return [
-    `${window._env_.baseApiUrl}/groups/${id}`
+    `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${id}`
     ] as const;
     }
 

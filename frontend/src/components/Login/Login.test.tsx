@@ -5,7 +5,7 @@ import { Login } from "./Login";
 
 describe("Brand Detail", () => {
   test("Renders name", async () => {
-    render(<Login onSubmit={(_) => {}} submitError={null} />);
+    render(<Login onSubmit={() => {}} submitError={null} />);
 
     expect(await screen.findByText("Log In")).toBeVisible();
   });

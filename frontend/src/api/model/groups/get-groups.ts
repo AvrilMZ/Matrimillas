@@ -57,7 +57,7 @@ export const getGetGroupsUrl = (params: GetGroupsParams,) => {
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl}/groups?${stringifiedParams}` : `${window._env_.baseApiUrl}/groups`
+  return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups?${stringifiedParams}` : `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups`
 }
 
 export const getGroups = async (params: GetGroupsParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getGroupsResponseSuccess> => {
@@ -91,7 +91,7 @@ export const getGroups = async (params: GetGroupsParams, options?: RequestInit, 
 
 export const getGetGroupsQueryKey = (params?: GetGroupsParams,) => {
     return [
-    `${window._env_.baseApiUrl}/groups`, ...(params ? [params] : [])
+    `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups`, ...(params ? [params] : [])
     ] as const;
     }
 

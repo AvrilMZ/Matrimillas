@@ -53,7 +53,7 @@ export const getGetUserByUsernameUrl = (username: string,) => {
 
 
 
-  return `${window._env_.baseApiUrl}/users/${username}`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/users/${username}`
 }
 
 /**
@@ -91,7 +91,7 @@ export const getUserByUsername = async (username: string, options?: RequestInit,
 
 export const getGetUserByUsernameQueryKey = (username: string,) => {
     return [
-    `${window._env_.baseApiUrl}/users/${username}`
+    `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/users/${username}`
     ] as const;
     }
 

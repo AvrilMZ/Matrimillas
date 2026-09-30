@@ -49,7 +49,7 @@ export const getCreateGroupUrl = () => {
 
 
 
-  return `${window._env_.baseApiUrl}/groups`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups`
 }
 
 export const createGroup = async (groupCreateDTO: GroupCreateDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createGroupResponseSuccess> => {
