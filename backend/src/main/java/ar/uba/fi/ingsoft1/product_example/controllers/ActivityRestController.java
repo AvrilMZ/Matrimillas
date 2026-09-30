@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityService;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
@@ -48,7 +49,7 @@ public class ActivityRestController {
             // TODO: Reemplazar por extracción desde JWT cuando se pueda.
             //  Algo como: String username = authentication.getName();
             @RequestParam String username)
-            throws UserNotFoundException, ActivityNotFoundException {
+            throws UserNotFoundException, ActivityNotFoundException, ActivityNotOwnedException {
         activityService.delete(activityId, username);
     }
 

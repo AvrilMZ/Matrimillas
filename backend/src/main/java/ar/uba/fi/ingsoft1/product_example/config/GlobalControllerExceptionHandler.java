@@ -2,8 +2,8 @@ package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.UnauthorizedException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
-import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -113,10 +113,12 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return problem;
     }
 
-    @ExceptionHandler(ActivityNotOwnedException.class)
+    @ExceptionHandler(UnauthorizedException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
-    public String handleActivityNotOwned(ActivityNotOwnedException e) {
-        return e.getMessage();
+    public ProblemDetail handleActivityNotOwned(UnauthorizedException e) {
+        var problem = new InvalidCredentialsProblemDetail();
+        problem.setDetail(e.getMessage());
+        return problem;
     }
 
     @ExceptionHandler(ActivityNotDeletableException.class)
