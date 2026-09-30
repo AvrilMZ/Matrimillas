@@ -56,7 +56,8 @@ class GroupRestController {
     @PostMapping("/{groupId}/invitations")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void invite(
-            @PathVariable long groupId, @Valid @RequestBody InvitationRequestDTO data, Authentication authentication) {
+            @PathVariable long groupId, @Valid @RequestBody InvitationRequestDTO data, Authentication authentication)
+            throws GroupNotFoundException {
         groupService.inviteMember(groupId, authentication.getName(), data.identifier());
     }
 

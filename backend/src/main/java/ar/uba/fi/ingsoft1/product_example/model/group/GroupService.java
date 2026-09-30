@@ -1,9 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
@@ -60,7 +60,7 @@ public class GroupService {
                 .toList();
     }
 
-    public void inviteMember(long groupId, String inviterUsername, String identifier) {
+    public void inviteMember(long groupId, String inviterUsername, String identifier) throws GroupNotFoundException {
         Group group = findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         GroupMember inviter = groupMemberRepository
                 .findByGroupIdAndUsername(groupId, inviterUsername)
