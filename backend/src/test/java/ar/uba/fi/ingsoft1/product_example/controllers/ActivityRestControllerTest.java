@@ -282,5 +282,17 @@ class ActivityRestControllerTest {
                         jsonPath("$[0].name").value(ACTIVITY_NAME),
                         jsonPath("$[0].status").value("ACTIVE"));
     }
-}
 
+    /**
+     * S-52 | "A catalog of predefined activities must be available within the group"
+     *
+     * Test: The catalog endpoint answers 200 with the predefined activities.
+     */
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void getCatalogReturnsOk() throws Exception {
+        when(activityService.getCatalog()).thenReturn(List.of(createActivityDTO()));
+
+        mockMvc.perform(get(CATALOG_URL)).andExpectAll(status().isOk(), jsonPath("$.length()").value(1));
+    }
+}
