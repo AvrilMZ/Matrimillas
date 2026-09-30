@@ -53,7 +53,7 @@ export const getGetUserUrl = () => {
 
 
 
-  return `${window._env_.baseApiUrl}/user`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/user`
 }
 
 /**
@@ -90,7 +90,7 @@ export const getUser = async ( options?: RequestInit, fetchFn?: typeof globalThi
 
 export const getGetUserQueryKey = () => {
     return [
-    `${window._env_.baseApiUrl}/user`
+    `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/user`
     ] as const;
     }
 

@@ -54,7 +54,7 @@ export const getGetMembersUrl = (id: number,) => {
 
 
 
-  return `${window._env_.baseApiUrl}/groups/${id}/members`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${id}/members`
 }
 
 export const getMembers = async (id: number, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getMembersResponseSuccess> => {
@@ -88,7 +88,7 @@ export const getMembers = async (id: number, options?: RequestInit, fetchFn?: ty
 
 export const getGetMembersQueryKey = (id: number,) => {
     return [
-    `${window._env_.baseApiUrl}/groups/${id}/members`
+    `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${id}/members`
     ] as const;
     }
 

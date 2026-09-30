@@ -57,7 +57,7 @@ export const getDeleteUrl = (groupId: number,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl}/groups/${groupId}/activities/${activityId}?${stringifiedParams}` : `${window._env_.baseApiUrl}/groups/${groupId}/activities/${activityId}`
+  return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities/${activityId}?${stringifiedParams}` : `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities/${activityId}`
 }
 
 export const _delete = async (groupId: number,

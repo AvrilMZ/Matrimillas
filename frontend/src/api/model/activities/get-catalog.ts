@@ -49,7 +49,7 @@ export const getGetCatalogUrl = () => {
 
 
 
-  return `${window._env_.baseApiUrl}/activities/catalog`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/activities/catalog`
 }
 
 export const getCatalog = async ( options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getCatalogResponseSuccess> => {
@@ -83,7 +83,7 @@ export const getCatalog = async ( options?: RequestInit, fetchFn?: typeof global
 
 export const getGetCatalogQueryKey = () => {
     return [
-    `${window._env_.baseApiUrl}/activities/catalog`
+    `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/activities/catalog`
     ] as const;
     }
 

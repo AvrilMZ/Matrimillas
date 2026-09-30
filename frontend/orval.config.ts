@@ -13,7 +13,7 @@ export default defineConfig({
         type: "zod",
       },
       baseUrl: {
-        runtime: "window._env_.baseApiUrl",
+        runtime: "window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL",
       },
       override: {
         zod: {
