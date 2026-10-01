@@ -69,6 +69,8 @@ public class SecurityConfig {
                         .authenticated()
                         .requestMatchers("/users/**")
                         .authenticated()
+                        .requestMatchers("/activities/**")
+                        .authenticated()
                         .anyRequest()
                         .denyAll())
                 .sessionManagement(

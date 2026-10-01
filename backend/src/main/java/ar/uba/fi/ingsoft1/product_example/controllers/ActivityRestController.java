@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -35,13 +36,9 @@ public class ActivityRestController {
             description = "Activity created",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ActivityDTO.class)))
     public ActivityDTO create(
-            @PathVariable Long groupId,
-            @Valid @RequestBody ActivityCreateDTO dto,
-            // TODO: Reemplazar por extraccion desde JWT cuando se pueda
-            //  Algo como: String username = authentication.getName();
-            @RequestParam String username)
+            @PathVariable Long groupId, @Valid @RequestBody ActivityCreateDTO dto, Authentication authentication)
             throws UserNotFoundException, GroupNotFoundException {
-        return activityService.create(groupId, dto, username);
+        return activityService.create(groupId, dto, authentication.getName());
     }
 
     @GetMapping("/groups/{groupId}/activities")
@@ -58,14 +55,9 @@ public class ActivityRestController {
 
     @DeleteMapping("/groups/{groupId}/activities/{activityId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(
-            @PathVariable Long groupId,
-            @PathVariable Long activityId,
-            // TODO: Reemplazar por extracción desde JWT cuando se pueda.
-            //  Algo como: String username = authentication.getName();
-            @RequestParam String username)
+    public void delete(@PathVariable Long groupId, @PathVariable Long activityId, Authentication authentication)
             throws UserNotFoundException, ActivityNotFoundException, ActivityNotOwnedException {
-        activityService.delete(activityId, username);
+        activityService.delete(activityId, authentication.getName());
     }
 
     @GetMapping("/activities/catalog")
