@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -228,7 +229,7 @@ class ActivityRestControllerTest {
      *
      * Test: A member without permission gets 403 Forbidden.
      */
-    @Disabled("Bug SCRUM-56: /activities/catalog missing from SecurityConfig")
+    @Disabled("Bug SCRUM-56: access denied is answered with 401 instead of 403")
     @Test
     @WithMockUser(username = OTHER_MEMBER)
     void deleteActivityWithoutPermissionReturnsForbidden() throws Exception {
@@ -294,6 +295,7 @@ class ActivityRestControllerTest {
         when(activityService.getCatalog()).thenReturn(List.of(createActivityDTO()));
 
         mockMvc.perform(get(CATALOG_URL))
+                .andDo(print())
                 .andExpectAll(status().isOk(), jsonPath("$.length()").value(1));
     }
 }
