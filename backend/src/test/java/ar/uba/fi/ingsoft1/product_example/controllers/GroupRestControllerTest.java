@@ -148,7 +148,7 @@ class GroupRestControllerTest {
     /* ====== GROUP QUERY TESTS - SCRUM-46 ====== */
 
     /**
-     * S-46 | "There must be a 'create group' option in the app"
+     * S-46 | No acceptance criterion.
      *
      * Test: The group list is returned as a JSON array with 200 OK.
      */
@@ -165,7 +165,7 @@ class GroupRestControllerTest {
     }
 
     /**
-     * S-46 | "There must be a 'create group' option in the app"
+     * S-46 | No acceptance criterion.
      *
      * Test: An existing group is returned with 200 OK.
      */
@@ -179,7 +179,7 @@ class GroupRestControllerTest {
     }
 
     /**
-     * S-46 | "There must be a 'create group' option in the app"
+     * S-46 | No acceptance criterion.
      *
      * Test: Asking for a group that does not exist answers 404 and not an empty body.
      */
