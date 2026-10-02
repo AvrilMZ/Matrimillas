@@ -2,7 +2,6 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,9 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -189,5 +191,41 @@ class GroupRestControllerTest {
         when(groupService.getGroupById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/groups/99")).andExpect(status().isNotFound());
+    }
+
+    /* ====== MEMBER LISTING TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "The creating user must be registered as administrator/host of the group"
+     *
+     * Test: The member list exposes each member's username and role with 200 OK.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getMembersReturnsOk() throws Exception {
+        when(groupService.getMembers(GROUP_ID))
+                .thenReturn(List.of(
+                        new GroupMemberDTO(GROUP_ADMIN, GroupRole.ADMIN),
+                        new GroupMemberDTO(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        mockMvc.perform(get(MEMBERS_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].username").value(GROUP_ADMIN),
+                        jsonPath("$[0].role").value("ADMIN"));
+    }
+
+    /**
+     * S-46 | "The creating user must be registered as administrator/host of the group"
+     *
+     * Test: Listing the members of a group that does not exist is mapped to 404.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getMembersOfMissingGroupReturnsNotFound() throws Exception {
+        when(groupService.getMembers(GROUP_ID)).thenThrow(new GroupNotFoundException(GROUP_ID));
+
+        mockMvc.perform(get(MEMBERS_URL)).andExpect(status().isNotFound());
     }
 }
