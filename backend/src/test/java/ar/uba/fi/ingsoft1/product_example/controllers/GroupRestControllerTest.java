@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -227,5 +229,90 @@ class GroupRestControllerTest {
         when(groupService.getMembers(GROUP_ID)).thenThrow(new GroupNotFoundException(GROUP_ID));
 
         mockMvc.perform(get(MEMBERS_URL)).andExpect(status().isNotFound());
+    }
+
+    /* ====== INVITATION TESTS - SCRUM-50 ====== */
+
+    /**
+     * S-50 | "The system must send an invitation link by email to the selected user"
+     *
+     * Test: A valid invitation returns 202 Accepted and is issued on behalf of the
+     * authenticated user.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void inviteMemberReturnsAccepted() throws Exception {
+        MockHttpServletRequestBuilder request =
+                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+
+        mockMvc.perform(request).andExpect(status().isAccepted());
+
+        verify(groupService).inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+    }
+
+    /**
+     * S-50 | "The administrator must be able to enter the username or email of the
+     * relative they want to invite"
+     *
+     * Test: An empty identifier is rejected with 400 and no invitation is attempted.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void inviteMemberWithEmptyIdentifierReturnsBadRequest() throws Exception {
+        MockHttpServletRequestBuilder request = postRequest(INVITATIONS_URL, "{\"identifier\":\"  \"}");
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).inviteMember(any(Long.class), any(), any());
+    }
+
+    /**
+     * S-50 | "Only the group administrator can invite members"
+     *
+     * Test: A member without the ADMIN role gets 403 Forbidden.
+     */
+    @Test
+    @WithMockUser(username = GROUP_MEMBER)
+    void inviteMemberWithoutPermissionReturnsForbidden() throws Exception {
+        doThrow(new AccessDeniedException("Only a group administrator can invite members"))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER);
+
+        MockHttpServletRequestBuilder request =
+                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+
+        mockMvc.perform(request).andExpect(status().isForbidden());
+    }
+
+    /**
+     * S-50 | "There must be an 'invite member' option in the group"
+     *
+     * Test: Inviting into a group that does not exist is mapped to 404.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void inviteIntoMissingGroupReturnsNotFound() throws Exception {
+        doThrow(new GroupNotFoundException(GROUP_ID))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        MockHttpServletRequestBuilder request =
+                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+
+        mockMvc.perform(request).andExpect(status().isNotFound());
+    }
+
+    /**
+     * S-50 | "The invited user, when opening the link, must see a popup with the
+     * group name and the option to accept"
+     *
+     * Test: Reading the invitation details is public, since the invited user follows
+     * the emailed link before logging in.
+     */
+    @Test
+    void getInvitationDetailsIsPublic() throws Exception {
+        mockMvc.perform(get("/groups/invitations/some-token")).andExpect(status().isOk());
+
+        verify(groupInvitationService).getInvitationDetails("token");
     }
 }
