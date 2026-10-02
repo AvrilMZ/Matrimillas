@@ -19,6 +19,8 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import java.util.List;
 import java.util.Optional;
+
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -181,5 +183,35 @@ class GroupServiceTest {
         when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
 
         assertThrows(GroupNotFoundException.class, () -> groupService.getMembers(MISSING_GROUP_ID));
+    }
+
+    /* ====== GROUP SEARCH TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "There must be a 'create group' option within the application"
+     *
+     * Test: Searching without a name filter lists every group, since the service
+     * falls back to an empty search term.
+     */
+    @Test
+    void getGroupsWithoutFilterReturnsEveryGroup() {
+        when(groupRepository.findByNameContainingIgnoreCase("")).thenReturn(List.of(group));
+
+        List<GroupDTO> groups = groupService.getGroups(new GroupSearchDTO(Optional.empty()));
+
+        assertEquals(1, groups.size());
+        assertEquals(GROUP_NAME, groups.get(0).name());
+    }
+
+    /**
+     * S-46 | "There must be a 'create group' option within the application"
+     *
+     * Test: A group that does not exist is reported as absent rather than failing.
+     */
+    @Test
+    void getGroupByIdReturnsEmptyWhenGroupDoesNotExist() {
+        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertTrue(groupService.getGroupById(MISSING_GROUP_ID).isEmpty());
     }
 }
