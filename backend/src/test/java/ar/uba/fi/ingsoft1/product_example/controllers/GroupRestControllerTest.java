@@ -1,0 +1,143 @@
+package ar.uba.fi.ingsoft1.product_example.controllers;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
+import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
+import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Web Layer Tests
+ * SCRUM-47: Groups
+ *
+ * The GroupService is mocked; only the HTTP contract is verified.
+ * - routing, status codes, request validation, error mapping and authentication.
+ */
+@WebMvcTest(controllers = GroupRestController.class)
+@Import({SecurityConfig.class, JwtService.class})
+class GroupRestControllerTest {
+
+    private static final Long GROUP_ID = 1L;
+    private static final Long MISSING_GROUP_ID = 99L;
+    private static final String GROUP_NAME = "group_1";
+    private static final String GROUP_ADMIN = "user_1";
+    private static final String GROUP_MEMBER = "user_2";
+    private static final String INVITED_USER = "user_3";
+
+    private static final String GROUPS_URL = "/groups";
+    private static final String GROUP_URL = "/groups/1";
+    private static final String MEMBERS_URL = "/groups/1/members";
+    private static final String INVITATIONS_URL = "/groups/1/invitations";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private GroupService groupService;
+
+    @MockitoBean
+    private GroupInvitationService groupInvitationService;
+
+    /**
+     * Builds the DTO the service would return.
+     */
+    private GroupDTO createGroupDTO() {
+        return new GroupDTO(GROUP_ID, GROUP_NAME);
+    }
+
+    /**
+     * Builds a POST request with the given JSON body.
+     */
+    private MockHttpServletRequestBuilder postRequest(String url, String body) {
+        return post(url).content(body).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "On confirmation the system must create the group and link it to the
+     * creating user"
+     *
+     * Test: A valid request returns 201 Created with the group in the body, and the
+     * group's owner is the authenticated user.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void createGroupReturnsCreated() throws Exception {
+        when(groupService.createGroup(any(), eq(GROUP_ADMIN))).thenReturn(createGroupDTO());
+
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"group_1\"}");
+
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.id").value(GROUP_ID),
+                        jsonPath("$.name").value(GROUP_NAME));
+    }
+
+    /**
+     * S-46 | "The system must validate that the group name is mandatory"
+     *
+     * Test: A blank name is rejected with 400 and the service is never reached.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void createGroupWithBlankNameReturnsBadRequest() throws Exception {
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"   \"}");
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).createGroup(any(), any());
+    }
+
+    /**
+     * S-46 | "The system must validate that the group name is mandatory"
+     *
+     * Test: A request without the name field is rejected with 400.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void createGroupWithoutNameReturnsBadRequest() throws Exception {
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{}");
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).createGroup(any(), any());
+    }
+
+    /**
+     * S-46 | "On confirmation the system must create the group and link it to the
+     * creating user"
+     *
+     * Test: The creator is taken from the authentication, not from the request body.
+     */
+    @Test
+    @WithMockUser(username = GROUP_MEMBER)
+    void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
+        when(groupService.createGroup(any(), eq(GROUP_MEMBER))).thenReturn(createGroupDTO());
+
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"group_1\"}");
+
+        mockMvc.perform(request).andExpect(status().isCreated());
+
+        verify(groupService).createGroup(any(), eq(GROUP_MEMBER));
+    }
+}

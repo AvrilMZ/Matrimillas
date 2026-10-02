@@ -1,9 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -18,10 +18,9 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundExcep
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
 import java.util.List;
 import java.util.Optional;
-
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -146,8 +145,7 @@ class GroupServiceTest {
         when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.empty());
 
         assertThrows(
-                UserNotFoundException.class,
-                () -> groupService.createGroup(new GroupCreateDTO(GROUP_NAME), OUTSIDER));
+                UserNotFoundException.class, () -> groupService.createGroup(new GroupCreateDTO(GROUP_NAME), OUTSIDER));
 
         verify(groupRepository, never()).save(any(Group.class));
         verify(groupMemberRepository, never()).save(any(GroupMember.class));
@@ -165,7 +163,8 @@ class GroupServiceTest {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
         when(groupMemberRepository.findByGroupId(GROUP_ID))
                 .thenReturn(List.of(
-                        aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN), aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+                        aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN),
+                        aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
 
         List<GroupMemberDTO> members = groupService.getMembers(GROUP_ID);
 
@@ -217,7 +216,6 @@ class GroupServiceTest {
 
         assertTrue(groupService.getGroupById(MISSING_GROUP_ID).isEmpty());
     }
-
 
     /* ====== INVITATION TESTS - SCRUM-50 ====== */
 
