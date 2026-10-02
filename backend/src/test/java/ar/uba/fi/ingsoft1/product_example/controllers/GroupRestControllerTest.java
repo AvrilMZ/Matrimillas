@@ -313,6 +313,6 @@ class GroupRestControllerTest {
     void getInvitationDetailsIsPublic() throws Exception {
         mockMvc.perform(get("/groups/invitations/some-token")).andExpect(status().isOk());
 
-        verify(groupInvitationService).getInvitationDetails("token");
+        verify(groupInvitationService).getInvitationDetails("some-token");
     }
 }
