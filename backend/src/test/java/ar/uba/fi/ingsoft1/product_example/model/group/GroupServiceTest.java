@@ -1,7 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,14 +17,11 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundExcep
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Unit Tests
@@ -150,5 +146,40 @@ class GroupServiceTest {
 
         verify(groupRepository, never()).save(any(Group.class));
         verify(groupMemberRepository, never()).save(any(GroupMember.class));
+    }
+
+    /* ====== MEMBER LISTING TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "The creating user must be registered as administrator/host of the group"
+     *
+     * Test: The member list exposes each member's username and role.
+     */
+    @Test
+    void getMembersReturnsMembersWithTheirRole() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupMemberRepository.findByGroupId(GROUP_ID))
+                .thenReturn(List.of(
+                        aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN), aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        List<GroupMemberDTO> members = groupService.getMembers(GROUP_ID);
+
+        assertEquals(2, members.size());
+        assertEquals(GROUP_ADMIN, members.get(0).username());
+        assertEquals(GroupRole.ADMIN, members.get(0).role());
+        assertEquals(GroupRole.MEMBER, members.get(1).role());
+    }
+
+    /**
+     * S-46 | "On confirmation the system must create the group"
+     *
+     * Test: Listing the members of a group that does not exist fails instead of
+     * returning an empty list.
+     */
+    @Test
+    void getMembersOfMissingGroupFailsWithNotFound() {
+        when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
+
+        assertThrows(GroupNotFoundException.class, () -> groupService.getMembers(MISSING_GROUP_ID));
     }
 }
