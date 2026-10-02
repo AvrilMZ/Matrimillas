@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -63,6 +64,7 @@ class GroupServiceTest {
         admin = new User(GROUP_ADMIN, "Admin", "admin@test.com", "password", UserRole.USER);
         invitedUser = new User(INVITED_USER, "Invited", "invited@test.com", "password", UserRole.USER);
         group = new Group(GROUP_NAME, GROUP_ADMIN);
+        ReflectionTestUtils.setField(group, "id", GROUP_ID);
     }
 
     /**
@@ -70,7 +72,11 @@ class GroupServiceTest {
      */
     private void stubSuccessfulCreation() {
         when(userService.findByUsername(GROUP_ADMIN)).thenReturn(Optional.of(admin));
-        when(groupRepository.save(any(Group.class))).thenAnswer(call -> call.getArgument(0));
+        when(groupRepository.save(any(Group.class))).thenAnswer(call -> {
+            Group saved = call.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", GROUP_ID);
+            return saved;
+        });
     }
 
     /**
