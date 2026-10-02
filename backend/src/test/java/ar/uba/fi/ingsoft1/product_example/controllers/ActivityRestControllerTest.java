@@ -23,6 +23,7 @@ import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
 import java.time.LocalDate;
 import java.util.List;
+
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
