@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.model.group;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -24,6 +25,8 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Unit Tests
@@ -213,5 +216,120 @@ class GroupServiceTest {
         when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
         assertTrue(groupService.getGroupById(MISSING_GROUP_ID).isEmpty());
+    }
+
+
+    /* ====== INVITATION TESTS - SCRUM-50 ====== */
+
+    /**
+     * S-50 | "The system must send an invitation link by email to the selected user"
+     *
+     * Test: An administrator inviting an existing user that is not yet a member
+     * triggers the invitation.
+     */
+    @Test
+    void adminCanInviteUserOutsideTheGroup() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+        when(userService.findByIdentifier(INVITED_USER)).thenReturn(Optional.of(invitedUser));
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED_USER))
+                .thenReturn(false);
+
+        groupService.inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        verify(groupInvitationService).createInvite(group, GROUP_ADMIN, invitedUser);
+    }
+
+    /**
+     * S-50 | "Only the group administrator can invite members"
+     *
+     * Test: A member without the ADMIN role cannot invite, and no invitation is created.
+     */
+    @Test
+    void regularMemberCannotInvite() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        assertThrows(
+                AccessDeniedException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER));
+
+        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+    }
+
+    /**
+     * S-50 | "Only the group administrator can invite members"
+     *
+     * Test: A user that does not belong to the group cannot invite anyone.
+     */
+    @Test
+    void userOutsideTheGroupCannotInvite() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
+
+        assertThrows(AccessDeniedException.class, () -> groupService.inviteMember(GROUP_ID, OUTSIDER, INVITED_USER));
+
+        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+    }
+
+    /**
+     * S-50 | "The system must verify that the invited user exists"
+     *
+     * Test: Inviting an unknown username or email is rejected and creates no invitation.
+     */
+    @Test
+    void invitingUnknownUserIsRejected() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+        when(userService.findByIdentifier("ghost@test.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, "ghost@test.com"));
+
+        assertEquals(404, error.getStatusCode().value());
+        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+    }
+
+    /**
+     * S-50 | "The system must verify that the invited user does not already
+     * belong to the group"
+     *
+     * Test: Inviting somebody who is already a member is rejected as a conflict.
+     */
+    @Test
+    void invitingExistingMemberIsRejected() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+        when(userService.findByIdentifier(INVITED_USER)).thenReturn(Optional.of(invitedUser));
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED_USER))
+                .thenReturn(true);
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER));
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+    }
+
+    /**
+     * S-50 | "There must be an 'invite member' option within the group"
+     *
+     * Test: Inviting into a group that does not exist fails before any permission
+     * check takes place.
+     */
+    @Test
+    void invitingIntoMissingGroupFailsWithNotFound() {
+        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(
+                GroupNotFoundException.class,
+                () -> groupService.inviteMember(MISSING_GROUP_ID, GROUP_ADMIN, INVITED_USER));
+
+        assertNotNull(groupInvitationService);
+        verify(groupInvitationService, never()).createInvite(any(), any(), any());
     }
 }
