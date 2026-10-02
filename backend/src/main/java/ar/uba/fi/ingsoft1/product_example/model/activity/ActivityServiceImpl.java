@@ -49,6 +49,7 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ActivityDTO> listByGroup(Long groupId) {
         return activityRepository.findByGroupId(groupId).stream()
                 .map(ActivityDTO::fromEntity)
