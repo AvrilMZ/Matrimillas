@@ -2,9 +2,11 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +16,8 @@ import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -139,5 +143,51 @@ class GroupRestControllerTest {
         mockMvc.perform(request).andExpect(status().isCreated());
 
         verify(groupService).createGroup(any(), eq(GROUP_MEMBER));
+    }
+
+    /* ====== GROUP QUERY TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "There must be a 'create group' option in the app"
+     *
+     * Test: The group list is returned as a JSON array with 200 OK.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupsReturnsOk() throws Exception {
+        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUPS_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(1),
+                        jsonPath("$[0].name").value(GROUP_NAME));
+    }
+
+    /**
+     * S-46 | "There must be a 'create group' option in the app"
+     *
+     * Test: An existing group is returned with 200 OK.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupByIdReturnsOk() throws Exception {
+        when(groupService.getGroupById(GROUP_ID)).thenReturn(Optional.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUP_URL))
+                .andExpectAll(status().isOk(), jsonPath("$.name").value(GROUP_NAME));
+    }
+
+    /**
+     * S-46 | "There must be a 'create group' option in the app"
+     *
+     * Test: Asking for a group that does not exist answers 404 and not an empty body.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getMissingGroupByIdReturnsNotFound() throws Exception {
+        when(groupService.getGroupById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/groups/99")).andExpect(status().isNotFound());
     }
 }
