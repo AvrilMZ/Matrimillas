@@ -50,6 +50,15 @@ class UserServiceTest {
                 new RefreshTokenService(1L, 20, mock()));
     }
 
+    /* ====== LOGIN TESTS - SCRUM-45 ====== */
+
+    /**
+     * S-45 | "On entering the right credentials and pressing 'log in' ... a JWT
+     * session token must be obtained"
+     *
+     * Test: Valid credentials return a session token.
+     */
+
     @Test
     void loginUser() throws Exception {
         var response = userService.loginUser(new UserLoginDTO(USERNAME, PASSWORD));
@@ -69,6 +78,8 @@ class UserServiceTest {
                 UserNotFoundException.class,
                 () -> userService.loginUser(new UserLoginDTO(USERNAME + "_wrong", PASSWORD)));
     }
+
+    /* ====== USER REGISTRATION TESTS - SCRUM-44 ====== */
 
     @Test
     void createUserSavesNewUser() throws Exception {
