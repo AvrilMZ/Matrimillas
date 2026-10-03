@@ -16,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordEx
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserLoginDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -197,5 +198,73 @@ class UserServiceTest {
         assertThrows(UserNotFoundException.class, () -> userService.deleteUser(USERNAME + "_wrong"));
 
         verify(userRepository, never()).delete(any(User.class));
+    }
+
+    /* ====== PROFILE UPDATE TESTS - SCRUM-55 ====== */
+
+    /**
+     * S-55 | "On saving the changes, the system must update the user's information
+     * in the database"
+     *
+     * Test: Updating the display name stores the new value.
+     */
+    @Test
+    void updateUserChangesDisplayName() throws Exception {
+        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+
+        User updated = userService.updateUser(USERNAME, new UserUpdateDTO(Optional.of("New Name"), Optional.empty()));
+
+        assertEquals("New Name", updated.getDisplayName());
+        assertEquals(EMAIL, updated.getEmail());
+    }
+
+    /**
+     * S-55 | "On saving the changes, the system must update the user's information
+     * in the database"
+     *
+     * Test: Updating the email stores the new value.
+     */
+    @Test
+    void updateUserChangesEmail() throws Exception {
+        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+
+        User updated =
+                userService.updateUser(USERNAME, new UserUpdateDTO(Optional.empty(), Optional.of("new@example.com")));
+
+        assertEquals("new@example.com", updated.getEmail());
+        assertEquals(DISPLAY_NAME, updated.getDisplayName());
+    }
+
+    /**
+     * S-55 | "The new data must be validated"
+     *
+     * Test: Taking an email that already belongs to somebody else is rejected and
+     * nothing is stored.
+     */
+    @Test
+    void updateUserWithEmailTakenByAnotherUserFails() {
+        when(userRepository.existsByEmail("taken@example.com")).thenReturn(true);
+
+        assertThrows(
+                DuplicateEntityException.class,
+                () -> userService.updateUser(USERNAME, new UserUpdateDTO(Optional.empty(), Optional.of("taken@example.com"))));
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    /**
+     * S-55 | "On saving the changes, the system must update the user's information
+     * in the database"
+     *
+     * Test: Updating an account that does not exist fails and stores nothing.
+     */
+    @Test
+    void updateNonexistentUserFails() {
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userService.updateUser(USERNAME + "_wrong",
+                        new UserUpdateDTO(Optional.of("New Name"), Optional.empty())));
+
+        verify(userRepository, never()).save(any(User.class));
     }
 }
