@@ -247,7 +247,8 @@ class UserServiceTest {
 
         assertThrows(
                 DuplicateEntityException.class,
-                () -> userService.updateUser(USERNAME, new UserUpdateDTO(Optional.empty(), Optional.of("taken@example.com"))));
+                () -> userService.updateUser(
+                        USERNAME, new UserUpdateDTO(Optional.empty(), Optional.of("taken@example.com"))));
 
         verify(userRepository, never()).save(any(User.class));
     }
@@ -262,8 +263,8 @@ class UserServiceTest {
     void updateNonexistentUserFails() {
         assertThrows(
                 UserNotFoundException.class,
-                () -> userService.updateUser(USERNAME + "_wrong",
-                        new UserUpdateDTO(Optional.of("New Name"), Optional.empty())));
+                () -> userService.updateUser(
+                        USERNAME + "_wrong", new UserUpdateDTO(Optional.of("New Name"), Optional.empty())));
 
         verify(userRepository, never()).save(any(User.class));
     }
