@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
+import ar.uba.fi.ingsoft1.product_example.model.session.RefreshTokenRepository;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshTokenService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
@@ -18,6 +19,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.UserLoginDTO;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -25,6 +27,7 @@ class UserServiceTest {
 
     private UserService userService;
     private UserRepository userRepository;
+    private RefreshTokenRepository refreshTokenRepository;
 
     private static final String USERNAME = "user";
     private static final String PASSWORD = "password";
@@ -33,6 +36,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setup() {
+
         var passwordEncoder = new BCryptPasswordEncoder();
         var passwordHash = passwordEncoder.encode(PASSWORD);
 
@@ -42,12 +46,13 @@ class UserServiceTest {
         when(userRepository.findByUsername(USERNAME))
                 .thenReturn(Optional.of(new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER)));
 
+        refreshTokenRepository = mock();
         var key = "0".repeat(64);
         userService = new UserService(
                 new JwtService(key, 1L),
                 new BCryptPasswordEncoder(),
                 userRepository,
-                new RefreshTokenService(1L, 20, mock()));
+                new RefreshTokenService(1L, 20, refreshTokenRepository));
     }
 
     /* ====== LOGIN TESTS - SCRUM-45 ====== */
@@ -147,5 +152,50 @@ class UserServiceTest {
                 DuplicateEntityException.class,
                 () -> userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, EMAIL, PASSWORD)));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    /* ====== USER DELETION TESTS - SCRUM-53 ====== */
+
+    /**
+     * S-53 | "When the user confirms the action, their personal data must be
+     * removed from the database"
+     *
+     * Test: Deleting an existing account removes the user.
+     */
+    @Test
+    void deleteUserRemovesTheAccount() throws Exception {
+        userService.deleteUser(USERNAME);
+
+        ArgumentCaptor<User> deletedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).delete(deletedUser.capture());
+
+        assertEquals(USERNAME, deletedUser.getValue().getUsername());
+    }
+
+    /**
+     * S-53 | "Once the account is deleted it will not be possible to log in with
+     * those credentials without registering again"
+     *
+     * Test: Deleting an account also drops its refresh tokens, so an open session
+     * cannot be renewed afterwards.
+     */
+    @Test
+    void deleteUserDropsItsRefreshTokens() throws Exception {
+        userService.deleteUser(USERNAME);
+
+        verify(refreshTokenRepository).deleteByUser(any(User.class));
+    }
+
+    /**
+     * S-53 | "When the user confirms the action, their personal data must be
+     * removed from the database"
+     *
+     * Test: Deleting an account that does not exist fails and removes nothing.
+     */
+    @Test
+    void deleteNonexistentUserFails() {
+        assertThrows(UserNotFoundException.class, () -> userService.deleteUser(USERNAME + "_wrong"));
+
+        verify(userRepository, never()).delete(any(User.class));
     }
 }
