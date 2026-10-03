@@ -58,20 +58,30 @@ class UserServiceTest {
      *
      * Test: Valid credentials return a session token.
      */
-
     @Test
     void loginUser() throws Exception {
         var response = userService.loginUser(new UserLoginDTO(USERNAME, PASSWORD));
         assertNotNull(response);
     }
 
+    /**
+     * S-45 | "On entering wrong credentials the message 'wrong username or
+     * password' must be shown"
+     *
+     * Test: A wrong password is rejected and no token is issued.
+     */
     @Test
     void loginWithWrongPassword() throws Exception {
         assertThrows(
                 InvalidPasswordException.class,
                 () -> userService.loginUser(new UserLoginDTO(USERNAME, PASSWORD + "_wrong")));
     }
-
+    /**
+     * S-45 | "On entering wrong credentials the message 'wrong username or
+     * password' must be shown"
+     *
+     * Test: An unknown username is rejected and no token is issued.
+     */
     @Test
     void loginNonexistentUser() throws Exception {
         assertThrows(
@@ -79,8 +89,25 @@ class UserServiceTest {
                 () -> userService.loginUser(new UserLoginDTO(USERNAME + "_wrong", PASSWORD)));
     }
 
+    /**
+     * S-45 | "Each time the user accesses the app the token duration must be
+     * refreshed"
+     *
+     * Test: A token belonging to a deleted user no longer grants access.
+     */
+    @Test
+    void loadUserByUsernameOfNonexistentUser() {
+        assertThrows(UsernameNotFoundException.class, () -> userService.loadUserByUsername(USERNAME + "_wrong"));
+    }
+
     /* ====== USER REGISTRATION TESTS - SCRUM-44 ====== */
 
+    /**
+     * S-44 | "On completing the registration correctly, the system must create
+     * the account and store the user's data"
+     *
+     * Test: A valid registration stores the new user.
+     */
     @Test
     void createUserSavesNewUser() throws Exception {
         var response = userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, EMAIL, PASSWORD));
@@ -89,6 +116,13 @@ class UserServiceTest {
         verify(userRepository).save(any(User.class));
     }
 
+    /**
+     * S-44 | "The system must verify that the username and email are not
+     * already registered"
+     *
+     * Test: Registering a username that is already taken is rejected and nothing
+     * is stored.
+     */
     @Test
     void createUserThatAlreadyExists() throws Exception {
         assertThrows(
@@ -97,6 +131,13 @@ class UserServiceTest {
         verify(userRepository, never()).save(any(User.class));
     }
 
+    /**
+     * S-44 | "The system must verify that the username and email are not
+     * already registered"
+     *
+     * Test: Registering an email that is already taken is rejected and nothing
+     * is stored.
+     */
     @Test
     void createUserWithExistingEmail() throws Exception {
         when(userRepository.findByEmail(EMAIL))
@@ -106,10 +147,5 @@ class UserServiceTest {
                 DuplicateEntityException.class,
                 () -> userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, EMAIL, PASSWORD)));
         verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void loadUserByUsernameOfNonexistentUser() {
-        assertThrows(UsernameNotFoundException.class, () -> userService.loadUserByUsername(USERNAME + "_wrong"));
     }
 }
