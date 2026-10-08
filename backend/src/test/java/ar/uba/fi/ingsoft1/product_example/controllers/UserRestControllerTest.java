@@ -225,7 +225,7 @@ class UserRestControllerTest {
      * user, never to one named in the request.
      */
     @Test
-    @Disabled("Bug SCRUM-55: PATCH /user devuelve 500")
+    @Disabled("Bug SCRUM-90: PATCH /user devuelve 500")
     @WithMockUser(username = "myuser")
     void updateCurrentUserReturnsNoContent() throws Exception {
         var request = patch("/user").content("{\"displayName\":\"New Name\"}").contentType(MediaType.APPLICATION_JSON);
@@ -242,7 +242,7 @@ class UserRestControllerTest {
      * with 409 Conflict.
      */
     @Test
-    @Disabled("Bug SCRUM-55: PATCH /user devuelve 500")
+    @Disabled("Bug SCRUM-90: PATCH /user devuelve 500")
     @WithMockUser(username = "myuser")
     void updateCurrentUserWithTakenEmailReturnsConflict() throws Exception {
         when(userService.updateUser(eq("myuser"), any())).thenThrow(new DuplicateEntityException("email"));
@@ -262,7 +262,7 @@ class UserRestControllerTest {
      * Test: Updating the profile requires an authenticated session.
      */
     @Test
-    @Disabled("Bug SCRUM-55: PATCH /user sin autenticar responde 403 en lugar de 401")
+    @Disabled("Bug SCRUM-91: PATCH /user sin autenticar responde 403 en lugar de 401")
     void updateUserWithoutAuthenticationIsRejected() throws Exception {
         var request = patch("/user").content("{\"displayName\":\"New Name\"}").contentType(MediaType.APPLICATION_JSON);
 
