@@ -1,9 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,13 +12,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -166,5 +171,44 @@ class UserRestControllerTest {
         mockMvc.perform(request).andExpect(status().isBadRequest());
 
         verify(userService, never()).createUserAndLogin(any());
+    }
+
+    /* ====== CURRENT USER TESTS - SCRUM-45 ====== */
+
+    /**
+     * S-45 | "On entering the right credentials ... a JWT session token must be
+     * obtained and the user redirected to the dashboard"
+     *
+     * Test: The authenticated user's own data is returned with 200 OK, resolved from
+     * the token rather than from any parameter.
+     */
+    @Test
+    @WithMockUser(username = "myuser")
+    void getCurrentUserReturnsAuthenticatedUser() throws Exception {
+        when(userService.findByUsername("myuser"))
+                .thenReturn(
+                        Optional.of(new User("myuser", "My Real Name", "user@example.com", "password", UserRole.USER)));
+
+        mockMvc.perform(get("/user"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.username").value("myuser"),
+                        jsonPath("$.displayName").value("My Real Name"),
+                        jsonPath("$.email").value("user@example.com"));
+    }
+
+    /**
+     * S-53 | "Once the account is deleted it will not be possible to log in with those
+     * credentials without registering again"
+     *
+     * Test: A still-valid token whose account no longer exists resolves to 404 rather
+     * than to an empty user.
+     */
+    @Test
+    @WithMockUser(username = "myuser")
+    void getCurrentUserThatNoLongerExistsReturnsNotFound() throws Exception {
+        when(userService.findByUsername("myuser")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/user")).andExpect(status().isNotFound());
     }
 }
