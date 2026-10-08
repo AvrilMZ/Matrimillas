@@ -1,10 +1,12 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -210,5 +212,58 @@ class UserRestControllerTest {
         when(userService.findByUsername("myuser")).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/user")).andExpect(status().isNotFound());
+    }
+
+    /* ====== PROFILE UPDATE TESTS - SCRUM-55 ====== */
+
+    /**
+     * S-55 | "On saving the changes, the system must update the user's information
+     * in the database"
+     *
+     * Test: A valid update returns 204 No Content and is applied to the authenticated
+     * user, never to one named in the request.
+     */
+    @Test
+    @WithMockUser(username = "myuser")
+    void updateCurrentUserReturnsNoContent() throws Exception {
+        var request = patch("/user").content("{\"displayName\":\"New Name\"}").contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(request).andExpect(status().isNoContent());
+
+        verify(userService).updateUser(eq("myuser"), any());
+    }
+
+    /**
+     * S-55 | "The new data must be validated"
+     *
+     * Test: Taking an email that already belongs to somebody else is answered
+     * with 409 Conflict.
+     */
+    @Test
+    @WithMockUser(username = "myuser")
+    void updateCurrentUserWithTakenEmailReturnsConflict() throws Exception {
+        when(userService.updateUser(eq("myuser"), any())).thenThrow(new DuplicateEntityException("email"));
+
+        var request =
+                patch("/user").content("{\"email\":\"taken@example.com\"}").contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.type").value("urn:product-example:problem:duplicate-entity"));
+    }
+
+    /**
+     * S-55 | No acceptance criterion.
+     *
+     * Test: Updating the profile requires an authenticated session.
+     */
+    @Test
+    void updateUserWithoutAuthenticationIsRejected() throws Exception {
+        var request = patch("/user").content("{\"displayName\":\"New Name\"}").contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(request).andExpect(status().isUnauthorized());
+
+        verify(userService, never()).updateUser(any(), any());
     }
 }
