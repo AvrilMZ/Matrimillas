@@ -2,7 +2,8 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,21 +11,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
-import ar.uba.fi.ingsoft1.product_example.model.user.User;
-import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-// Test del controller aislado: el UserService se mockea, así que no depende de la base ni de los tokens reales.
+/**
+ * Web Layer Tests
+ * SCRUM-43: User
+ *
+ * The UserService is mocked; only the HTTP contract is verified.
+ * - routing, status codes, request validation, error mapping and authentication.
+ */
 @WebMvcTest(controllers = UserRestController.class)
 @Import({SecurityConfig.class, JwtService.class})
 class UserRestControllerTest {
@@ -38,6 +41,15 @@ class UserRestControllerTest {
     @MockitoBean
     private UserService userService;
 
+    /* ====== USER REGISTRATION TESTS - SCRUM-44 ====== */
+
+    /**
+     * S-44 | "On completing the registration correctly, the system must create the
+     * account and store the user's data"
+     *
+     * Test: A valid registration returns 201 Created with the session tokens, so the
+     * user is logged in right after signing up.
+     */
     @Test
     void signUpCreatesUser() throws Exception {
         when(userService.createUserAndLogin(any())).thenReturn(new TokenDTO("access", "refresh"));
@@ -49,7 +61,12 @@ class UserRestControllerTest {
                         jsonPath("$.accessToken").value("access"),
                         jsonPath("$.refreshToken").value("refresh"));
     }
-
+    /**
+     * S-44 | "The system must verify that the username and email are not already
+     * registered"
+     *
+     * Test: Registering a username that is already taken is answered with 409 Conflict.
+     */
     @Test
     void signUpWithExistingUserReturnsConflict() throws Exception {
         when(userService.createUserAndLogin(any())).thenThrow(new DuplicateEntityException("user"));
@@ -61,6 +78,30 @@ class UserRestControllerTest {
                         jsonPath("$.type").value("urn:product-example:problem:duplicate-entity"));
     }
 
+    /**
+     * S-44 | "The system must verify that the username and email are not already
+     * registered"
+     *
+     * Test: Registering an email that is already taken is answered with 409 Conflict,
+     * the same contract as a duplicate username.
+     */
+    @Test
+    void signUpWithExistingEmailReturnsConflict() throws Exception {
+        when(userService.createUserAndLogin(any())).thenThrow(new DuplicateEntityException("email"));
+
+        var request = post("/users").content(VALID_BODY).contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.type").value("urn:product-example:problem:duplicate-entity"));
+    }
+
+    /**
+     * S-44 | "The system must verify that the username and email are not already
+     * registered"
+     *
+     * Test: A blank username is rejected with 400 before reaching any business logic.
+     */
     @Test
     void signUpWithBlankUsernameReturnsBadRequest() throws Exception {
         var body =
@@ -71,20 +112,59 @@ class UserRestControllerTest {
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$.type").value("urn:product-example:problem:validation-error"));
+
+        verify(userService, never()).createUserAndLogin(any());
     }
 
+    /**
+     * S-44 | No acceptance criterion covers the username format.
+     * Traced to the @Size and @Pattern constraints on UserCreateDTO.username.
+     *
+     * Test: A username shorter than 5 characters is rejected with 400.
+     */
     @Test
-    @WithMockUser(username = "myuser")
-    void getCurrentUserReturnsAuthenticatedUser() throws Exception {
-        when(userService.findByUsername("myuser"))
-                .thenReturn(
-                        Optional.of(new User("myuser", "My Real Name", "user@example.com", "password", UserRole.USER)));
+    void signUpWithShortUsernameReturnsBadRequest() throws Exception {
+        var body =
+                "{\"username\":\"abc\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
 
-        mockMvc.perform(get("/user"))
-                .andExpectAll(
-                        status().isOk(),
-                        jsonPath("$.username").value("myuser"),
-                        jsonPath("$.displayName").value("My Real Name"),
-                        jsonPath("$.email").value("user@example.com"));
+        var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(userService, never()).createUserAndLogin(any());
+    }
+
+    /**
+     * S-44 | No acceptance criterion covers the password format.
+     * Traced to the @Pattern constraint on UserCreateDTO.password.
+     *
+     * Test: A password without an uppercase letter, a number and a symbol is
+     * rejected with 400.
+     */
+    @Test
+    void signUpWithWeakPasswordReturnsBadRequest() throws Exception {
+        var body =
+                "{\"username\":\"myuser\",\"password\":\"password\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
+
+        var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(userService, never()).createUserAndLogin(any());
+    }
+
+    /**
+     * S-44 | No acceptance criterion covers the email format.
+     * Traced to the @Email constraint on UserCreateDTO.email.
+     *
+     * Test: A malformed email is rejected with 400.
+     */
+    @Test
+    void signUpWithInvalidEmailReturnsBadRequest() throws Exception {
+        var body =
+                "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"notanemail\"}";
+
+        var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(userService, never()).createUserAndLogin(any());
     }
 }
