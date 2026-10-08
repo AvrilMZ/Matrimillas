@@ -2,25 +2,20 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 
 import { useToken } from "@/TokenContext";
+import { useGetUser } from "@/api/model";
 import { useDeleteUser } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { orvalFetcher } from "@/orval-fetcher";
 
-// TODO: sacar esto después de tener el endpoint para tener data de perfil (*)
-const getUsernameFromToken = (accessToken: string): string => {
-  const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  return JSON.parse(atob(payload)).sub;
-};
-
 export const ProfileScreen = () => {
+  const { data } = useGetUser({ fetcher: orvalFetcher });
   const { mutate, isPending } = useDeleteUser({ fetcher: orvalFetcher });
   const [, navigate] = useLocation();
   const [isPopUpOpen, setPopUpOpen] = useState(false);
   const [typedUsername, setTypedUsername] = useState("");
-  const [tokenState, setToken] = useToken();
+  const [, setToken] = useToken();
 
-  // TODO: cambiar esta línea después (*)
-  const username = tokenState.state === "LOGGED_IN" ? getUsernameFromToken(tokenState.tokens.accessToken) : "";
+  const user = data?.data;
 
   const handleDelete = () => {
     mutate(undefined, {
@@ -43,12 +38,16 @@ export const ProfileScreen = () => {
   return (
     <CommonLayout>
       <h1>Profile Settings</h1>
+      <h2>{user?.displayName}</h2>
+      <p>@{user?.username}</p>
+      <p>{user?.email}</p>
+      <button onClick={() => navigate("/profile/update")}>Edit profile</button>
       <button onClick={openPopUp}>Delete account</button>
       {isPopUpOpen && (
         <div>
           <p>To confirm, type your username:</p>
           <input value={typedUsername} onChange={(e) => setTypedUsername(e.target.value)} />
-          <button onClick={handleDelete} disabled={typedUsername !== username || isPending}>
+          <button onClick={handleDelete} disabled={typedUsername !== user?.username || isPending}>
             Confirm
           </button>
           <button onClick={closePopUp}>Cancel</button>
