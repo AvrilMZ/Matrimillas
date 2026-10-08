@@ -67,7 +67,8 @@ class GroupInvitationServiceTest {
 
     /** Builds a pending invitation for the group, addressed to INVITED, valid for one week. */
     private GroupInvitation aPendingInvitation() {
-        return new GroupInvitation(group, INVITER, INVITED, "token-hash", Instant.now().plus(Duration.ofDays(7)));
+        return new GroupInvitation(
+                group, INVITER, INVITED, "token-hash", Instant.now().plus(Duration.ofDays(7)));
     }
 
     /* ====== INVITATION CREATION TESTS - SCRUM-50 ====== */
@@ -134,7 +135,8 @@ class GroupInvitationServiceTest {
     @Test
     void acceptInvitationWhenAlreadyAMemberIsRejected() {
         when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(aPendingInvitation()));
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED)).thenReturn(true);
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED))
+                .thenReturn(true);
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));
