@@ -2,7 +2,7 @@ import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
 import { useCreate, useGetUser } from "@/api/model";
-import { ActivityCreateDTO } from "@/api/schemas";
+import { ActivityCreateDTO, ActivityDTO } from "@/api/schemas";
 import { Catalog } from "@/components/ActivityCatalog/ActivityCatalog";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { useAppForm } from "@/config/use-app-form";
@@ -49,11 +49,16 @@ export const ActivityCreateScreen = () => {
       }),
   });
 
+  const fillForm = (activity: ActivityDTO) => {
+    formData.setFieldValue("name", activity.name ?? "");
+    formData.setFieldValue("description", activity.description ?? "");
+  };
+
   return (
     <CommonLayout>
       <h1>Create new activity</h1>
       <h2>Predefined activities</h2>
-      <Catalog></Catalog>
+      <Catalog onSelect={fillForm}></Catalog>
       <h2>New activity</h2>
       <formData.AppForm>
         <formData.FormContainer

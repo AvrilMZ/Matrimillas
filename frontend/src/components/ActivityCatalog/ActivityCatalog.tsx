@@ -1,16 +1,19 @@
 import { useGetCatalog } from "@/api/model";
+import { ActivityDTO } from "@/api/schemas";
 import { orvalFetcher } from "@/orval-fetcher";
 
-export const Catalog = () => {
+export const Catalog = ({ onSelect }: { onSelect: (activity: ActivityDTO) => void }) => {
   const { data } = useGetCatalog({ fetcher: orvalFetcher });
   const catalog = data?.data ?? [];
 
-  const activity = catalog.map((activity) => (
+  const catalogActivity = catalog.map((activity) => (
     <li key={activity.name}>
-      <strong>{activity.name}</strong>
-      <p>{activity.description}</p>
+      <button onClick={() => onSelect(activity)}>
+        <strong>{activity.name}</strong>
+        <p>{activity.description}</p>
+      </button>
     </li>
   ));
 
-  return <ul>{activity}</ul>;
+  return <ul>{catalogActivity}</ul>;
 };
