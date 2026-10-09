@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityService;
@@ -56,7 +57,8 @@ public class ActivityRestController {
     @DeleteMapping("/groups/{groupId}/activities/{activityId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long groupId, @PathVariable Long activityId, Authentication authentication)
-            throws UserNotFoundException, ActivityNotFoundException, ActivityNotOwnedException {
+            throws UserNotFoundException, ActivityNotFoundException, ActivityNotOwnedException,
+                    ActivityNotDeletableException {
         activityService.delete(activityId, authentication.getName());
     }
 

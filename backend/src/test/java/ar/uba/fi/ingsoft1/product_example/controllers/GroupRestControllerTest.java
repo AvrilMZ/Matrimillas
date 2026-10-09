@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -166,6 +167,16 @@ class GroupRestControllerTest {
                         status().isOk(),
                         jsonPath("$.length()").value(1),
                         jsonPath("$[0].name").value(GROUP_NAME));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupsPassesNameQueryParameterToService() throws Exception {
+        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUPS_URL).queryParam("name", GROUP_NAME)).andExpect(status().isOk());
+
+        verify(groupService).getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))));
     }
 
     /**

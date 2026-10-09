@@ -1,17 +1,19 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.UnauthorizedException;
-import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
-import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
+import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +23,6 @@ import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -30,6 +31,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
 
+    @ApiResponse(
+            responseCode = "400",
+            description = "The request is invalid or malformed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -43,6 +51,13 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
+    @ApiResponse(
+            responseCode = "400",
+            description = "The request is invalid or malformed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -51,6 +66,13 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
+    @ApiResponse(
+            responseCode = "400",
+            description = "The request is invalid or malformed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -58,6 +80,13 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
+    @ApiResponse(
+            responseCode = "400",
+            description = "The request is invalid or malformed",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     @Override
     protected ResponseEntity<Object> handleMethodValidationException(
             MethodValidationException ex,
@@ -107,31 +136,44 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
     }
 
     @ExceptionHandler(NoSuchEntityException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ProblemDetail handleActivityNotFound(NoSuchEntityException e) {
+    @ApiResponse(
+            responseCode = "404",
+            description = "The requested entity was not found",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = EntityNotFoundProblemDetail.class)))
+    public ProblemDetail handleEntityNotFound(NoSuchEntityException e) {
         var problem = new EntityNotFoundProblemDetail();
         problem.setDetail(e.getMessage());
         return problem;
     }
 
     @ExceptionHandler(UnauthorizedException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ApiResponse(
+            responseCode = "401",
+            description = "The credentials provided are invalid or missing",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvalidCredentialsProblemDetail.class)))
     public ProblemDetail handleActivityNotOwned(UnauthorizedException e) {
         var problem = new InvalidCredentialsProblemDetail();
         problem.setDetail(e.getMessage());
         return problem;
     }
 
-    @ExceptionHandler(ActivityNotOwnedException.class)
-    public ProblemDetail handleActivityNotOwned(ActivityNotOwnedException e) {
-        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
-        problem.setTitle("Forbidden");
+    @ExceptionHandler(MissingPermissionsException.class)
+    @ApiResponse(
+            responseCode = "403",
+            description = "The authenticated user does not have permission to perform the requested operation",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = MissingPermissionsProblemDetail.class)))
+    public ProblemDetail handleMissingPermissions(MissingPermissionsException e) {
+        var problem = new MissingPermissionsProblemDetail();
+        problem.setDetail(e.getMessage());
         return problem;
-    }
-
-    @ExceptionHandler(ActivityNotDeletableException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public String handleActivityNotDeletable(ActivityNotDeletableException e) {
-        return e.getMessage();
     }
 }
