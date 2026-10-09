@@ -34,7 +34,7 @@ public class JwtService {
                 .compact();
     }
 
-    JwtUserDetails extractVerifiedUserDetails(String token) {
+    public JwtUserDetails extractVerifiedUserDetails(String token) {
         try {
             var claims = Jwts.parser()
                     .verifyWith(getSigningKey())
