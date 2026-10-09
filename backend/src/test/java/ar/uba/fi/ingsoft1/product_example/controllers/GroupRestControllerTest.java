@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -92,7 +93,7 @@ class GroupRestControllerTest {
     void createGroupReturnsCreated() throws Exception {
         when(groupService.createGroup(any(), eq(GROUP_ADMIN))).thenReturn(createGroupDTO());
 
-        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"group_1\"}");
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
         mockMvc.perform(request)
                 .andExpectAll(
@@ -142,7 +143,7 @@ class GroupRestControllerTest {
     void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
         when(groupService.createGroup(any(), eq(GROUP_MEMBER))).thenReturn(createGroupDTO());
 
-        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"group_1\"}");
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
         mockMvc.perform(request).andExpect(status().isCreated());
 
@@ -166,6 +167,16 @@ class GroupRestControllerTest {
                         status().isOk(),
                         jsonPath("$.length()").value(1),
                         jsonPath("$[0].name").value(GROUP_NAME));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupsPassesNameQueryParameterToService() throws Exception {
+        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUPS_URL).queryParam("name", GROUP_NAME)).andExpect(status().isOk());
+
+        verify(groupService).getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))));
     }
 
     /**
@@ -243,7 +254,7 @@ class GroupRestControllerTest {
     @WithMockUser(username = GROUP_ADMIN)
     void inviteMemberReturnsAccepted() throws Exception {
         MockHttpServletRequestBuilder request =
-                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
 
         mockMvc.perform(request).andExpect(status().isAccepted());
 
@@ -254,12 +265,12 @@ class GroupRestControllerTest {
      * S-50 | "The administrator must be able to enter the username or email of the
      * relative they want to invite"
      *
-     * Test: An empty identifier is rejected with 400 and no invitation is attempted.
+     * Test: An empty recipientName is rejected with 400 and no invitation is attempted.
      */
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void inviteMemberWithEmptyIdentifierReturnsBadRequest() throws Exception {
-        MockHttpServletRequestBuilder request = postRequest(INVITATIONS_URL, "{\"identifier\":\"  \"}");
+        MockHttpServletRequestBuilder request = postRequest(INVITATIONS_URL, "{\"recipientName\":\"  \"}");
 
         mockMvc.perform(request).andExpect(status().isBadRequest());
 
@@ -279,7 +290,7 @@ class GroupRestControllerTest {
                 .inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER);
 
         MockHttpServletRequestBuilder request =
-                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
 
         mockMvc.perform(request).andExpect(status().isForbidden());
     }
@@ -297,7 +308,7 @@ class GroupRestControllerTest {
                 .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
 
         MockHttpServletRequestBuilder request =
-                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
 
         mockMvc.perform(request).andExpect(status().isNotFound());
     }
