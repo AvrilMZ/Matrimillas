@@ -23,9 +23,7 @@ export const ActivityItem = ({
   const { mutate } = useDelete({
     fetcher: orvalFetcher,
     mutation: {
-      onSuccess: () => {
-        (dialogRef.current?.close(), queryClient.invalidateQueries({ queryKey: getListByGroupQueryKey(groupId) }));
-      },
+      onSuccess: () => (dialogRef.current?.close(), queryClient.invalidateQueries({ queryKey: getListByGroupQueryKey(groupId) })),
     },
   });
 
