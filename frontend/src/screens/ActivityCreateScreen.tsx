@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { useCreate, useGetUser } from "@/api/model";
 import { ActivityCreateDTO } from "@/api/schemas";
+import { Catalog } from "@/components/ActivityCatalog/ActivityCatalog";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -50,7 +51,10 @@ export const ActivityCreateScreen = () => {
 
   return (
     <CommonLayout>
-      <h1>New activity</h1>
+      <h1>Create new activity</h1>
+      <h2>Predefined activities</h2>
+      <Catalog></Catalog>
+      <h2>New activity</h2>
       <formData.AppForm>
         <formData.FormContainer
           extraError={error && new Error(typeof error.info === "string" ? error.info : error.info?.title)}
