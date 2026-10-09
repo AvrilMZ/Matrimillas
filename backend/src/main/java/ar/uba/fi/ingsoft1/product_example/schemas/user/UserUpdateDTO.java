@@ -12,10 +12,13 @@ public record UserUpdateDTO(
                         description = "Display name between 3 and 64 characters",
                         minLength = 3,
                         maxLength = 64)
-                @Size(min = 3, max = 64, message = "Display name must be between 3 and 64 characters")
-                @NotBlank(message = "Display name cannot be blank")
-                Optional<String> displayName,
+                Optional<
+                                @NotBlank(message = "Display name cannot be blank")
+                                @Size(min = 3, max = 64, message = "Display name must be between 3 and 64 characters")
+                                String>
+                        displayName,
         @Schema(example = "john.doe@example.com", description = "Valid email address", format = "email")
-                @Email(message = "Email must be a valid email address")
-                @NotBlank(message = "Email cannot be blank")
-                Optional<String> email) {}
+                Optional<
+                                @NotBlank(message = "Email cannot be blank")
+                                @Email(message = "Email must be a valid email address") String>
+                        email) {}

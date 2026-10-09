@@ -1,0 +1,329 @@
+package ar.uba.fi.ingsoft1.product_example.controllers;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
+import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
+import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Web Layer Tests
+ * SCRUM-47: Groups
+ *
+ * The GroupService is mocked; only the HTTP contract is verified.
+ * - routing, status codes, request validation, error mapping and authentication.
+ */
+@WebMvcTest(controllers = GroupRestController.class)
+@Import({SecurityConfig.class, JwtService.class})
+class GroupRestControllerTest {
+
+    private static final Long GROUP_ID = 1L;
+    private static final Long MISSING_GROUP_ID = 99L;
+    private static final String GROUP_NAME = "group_1";
+    private static final String GROUP_ADMIN = "user_1";
+    private static final String GROUP_MEMBER = "user_2";
+    private static final String INVITED_USER = "user_3";
+
+    private static final String GROUPS_URL = "/groups";
+    private static final String GROUP_URL = "/groups/1";
+    private static final String MEMBERS_URL = "/groups/1/members";
+    private static final String INVITATIONS_URL = "/groups/1/invitations";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private GroupService groupService;
+
+    @MockitoBean
+    private GroupInvitationService groupInvitationService;
+
+    /**
+     * Builds the DTO the service would return.
+     */
+    private GroupDTO createGroupDTO() {
+        return new GroupDTO(GROUP_ID, GROUP_NAME);
+    }
+
+    /**
+     * Builds a POST request with the given JSON body.
+     */
+    private MockHttpServletRequestBuilder postRequest(String url, String body) {
+        return post(url).content(body).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "On confirmation the system must create the group and link it to the
+     * creating user"
+     *
+     * Test: A valid request returns 201 Created with the group in the body, and the
+     * group's owner is the authenticated user.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void createGroupReturnsCreated() throws Exception {
+        when(groupService.createGroup(any(), eq(GROUP_ADMIN))).thenReturn(createGroupDTO());
+
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
+
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.id").value(GROUP_ID),
+                        jsonPath("$.name").value(GROUP_NAME));
+    }
+
+    /**
+     * S-46 | "The system must validate that the group name is mandatory"
+     *
+     * Test: A blank name is rejected with 400 and the service is never reached.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void createGroupWithBlankNameReturnsBadRequest() throws Exception {
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"   \"}");
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).createGroup(any(), any());
+    }
+
+    /**
+     * S-46 | "The system must validate that the group name is mandatory"
+     *
+     * Test: A request without the name field is rejected with 400.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void createGroupWithoutNameReturnsBadRequest() throws Exception {
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{}");
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).createGroup(any(), any());
+    }
+
+    /**
+     * S-46 | "On confirmation the system must create the group and link it to the
+     * creating user"
+     *
+     * Test: The creator is taken from the authentication, not from the request body.
+     */
+    @Test
+    @WithMockUser(username = GROUP_MEMBER)
+    void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
+        when(groupService.createGroup(any(), eq(GROUP_MEMBER))).thenReturn(createGroupDTO());
+
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
+
+        mockMvc.perform(request).andExpect(status().isCreated());
+
+        verify(groupService).createGroup(any(), eq(GROUP_MEMBER));
+    }
+
+    /* ====== GROUP QUERY TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | No acceptance criterion.
+     *
+     * Test: The group list is returned as a JSON array with 200 OK.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupsReturnsOk() throws Exception {
+        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUPS_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(1),
+                        jsonPath("$[0].name").value(GROUP_NAME));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupsPassesNameQueryParameterToService() throws Exception {
+        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUPS_URL).queryParam("name", GROUP_NAME)).andExpect(status().isOk());
+
+        verify(groupService).getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))));
+    }
+
+    /**
+     * S-46 | No acceptance criterion.
+     *
+     * Test: An existing group is returned with 200 OK.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getGroupByIdReturnsOk() throws Exception {
+        when(groupService.getGroupById(GROUP_ID)).thenReturn(Optional.of(createGroupDTO()));
+
+        mockMvc.perform(get(GROUP_URL))
+                .andExpectAll(status().isOk(), jsonPath("$.name").value(GROUP_NAME));
+    }
+
+    /**
+     * S-46 | No acceptance criterion.
+     *
+     * Test: Asking for a group that does not exist answers 404 and not an empty body.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getMissingGroupByIdReturnsNotFound() throws Exception {
+        when(groupService.getGroupById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/groups/99")).andExpect(status().isNotFound());
+    }
+
+    /* ====== MEMBER LISTING TESTS - SCRUM-46 ====== */
+
+    /**
+     * S-46 | "The creating user must be registered as administrator/host of the group"
+     *
+     * Test: The member list exposes each member's username and role with 200 OK.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getMembersReturnsOk() throws Exception {
+        when(groupService.getMembers(GROUP_ID))
+                .thenReturn(List.of(
+                        new GroupMemberDTO(GROUP_ADMIN, GroupRole.ADMIN),
+                        new GroupMemberDTO(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        mockMvc.perform(get(MEMBERS_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].username").value(GROUP_ADMIN),
+                        jsonPath("$[0].role").value("ADMIN"));
+    }
+
+    /**
+     * S-46 | "The creating user must be registered as administrator/host of the group"
+     *
+     * Test: Listing the members of a group that does not exist is mapped to 404.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void getMembersOfMissingGroupReturnsNotFound() throws Exception {
+        when(groupService.getMembers(GROUP_ID)).thenThrow(new GroupNotFoundException(GROUP_ID));
+
+        mockMvc.perform(get(MEMBERS_URL)).andExpect(status().isNotFound());
+    }
+
+    /* ====== INVITATION TESTS - SCRUM-50 ====== */
+
+    /**
+     * S-50 | "The system must send an invitation link by email to the selected user"
+     *
+     * Test: A valid invitation returns 202 Accepted and is issued on behalf of the
+     * authenticated user.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void inviteMemberReturnsAccepted() throws Exception {
+        MockHttpServletRequestBuilder request =
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
+
+        mockMvc.perform(request).andExpect(status().isAccepted());
+
+        verify(groupService).inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+    }
+
+    /**
+     * S-50 | "The administrator must be able to enter the username or email of the
+     * relative they want to invite"
+     *
+     * Test: An empty recipientName is rejected with 400 and no invitation is attempted.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void inviteMemberWithEmptyIdentifierReturnsBadRequest() throws Exception {
+        MockHttpServletRequestBuilder request = postRequest(INVITATIONS_URL, "{\"recipientName\":\"  \"}");
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).inviteMember(any(Long.class), any(), any());
+    }
+
+    /**
+     * S-50 | "Only the group administrator can invite members"
+     *
+     * Test: A member without the ADMIN role gets 403 Forbidden.
+     */
+    @Test
+    @WithMockUser(username = GROUP_MEMBER)
+    void inviteMemberWithoutPermissionReturnsForbidden() throws Exception {
+        doThrow(new AccessDeniedException("Only a group administrator can invite members"))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER);
+
+        MockHttpServletRequestBuilder request =
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
+
+        mockMvc.perform(request).andExpect(status().isForbidden());
+    }
+
+    /**
+     * S-50 | "There must be an 'invite member' option in the group"
+     *
+     * Test: Inviting into a group that does not exist is mapped to 404.
+     */
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void inviteIntoMissingGroupReturnsNotFound() throws Exception {
+        doThrow(new GroupNotFoundException(GROUP_ID))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        MockHttpServletRequestBuilder request =
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
+
+        mockMvc.perform(request).andExpect(status().isNotFound());
+    }
+
+    /**
+     * S-50 | "The invited user, when opening the link, must see a popup with the
+     * group name and the option to accept"
+     *
+     * Test: Reading the invitation details is public, since the invited user follows
+     * the emailed link before logging in.
+     */
+    @Test
+    void getInvitationDetailsIsPublic() throws Exception {
+        mockMvc.perform(get("/groups/invitations/some-token")).andExpect(status().isOk());
+
+        verify(groupInvitationService).getInvitationDetails("some-token");
+    }
+}

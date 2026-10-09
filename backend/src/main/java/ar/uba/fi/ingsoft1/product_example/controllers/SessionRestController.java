@@ -47,7 +47,6 @@ public class SessionRestController {
                     @Content(
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = InvalidRequestResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Invalid username or password supplied", content = @Content)
     public TokenDTO login(@Valid @NonNull @RequestBody UserLoginDTO data)
             throws UserNotFoundException, InvalidPasswordException {
         return userService.loginUser(data);

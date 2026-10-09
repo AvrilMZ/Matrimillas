@@ -1,8 +1,19 @@
 package ar.uba.fi.ingsoft1.product_example.schemas.group;
 
+import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-public record GroupDTO(long id, String name) {
+@Schema(name = "GroupDTO", description = "Group returned by the groups API")
+public record GroupDTO(
+        @Schema(description = "Unique identifier of the group", example = "1", minimum = "1") long id,
+        @Schema(
+                        example = "Group 1",
+                        description = "Alphanumeric display name between 3 and 64 characters",
+                        minLength = 3,
+                        maxLength = 64,
+                        pattern = ValidationPatterns.ALPHANUMERIC)
+                String name) {
     public GroupDTO(Group group) {
         this(group.getId(), group.getName());
     }

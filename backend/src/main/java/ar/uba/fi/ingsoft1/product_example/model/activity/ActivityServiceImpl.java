@@ -57,7 +57,8 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     @Override
-    public void delete(Long activityId, String username) throws ActivityNotFoundException, ActivityNotOwnedException {
+    public void delete(Long activityId, String username)
+            throws ActivityNotFoundException, ActivityNotOwnedException, ActivityNotDeletableException {
         Activity activity =
                 activityRepository.findById(activityId).orElseThrow(() -> new ActivityNotFoundException(activityId));
 

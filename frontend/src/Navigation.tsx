@@ -9,6 +9,8 @@ import { SignupScreen } from "@/screens/SignupScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import {ResetPasswordScreen} from "@/screens/ResetPasswordScreen.tsx";
 
+import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
+
 export const Navigation = () => {
   const [tokenState] = useToken();
   switch (tokenState.state) {
@@ -18,6 +20,9 @@ export const Navigation = () => {
         <Switch>
           <Route path="/profile">
             <ProfileScreen />
+          </Route>
+          <Route path="/profile/update">
+            <ProfileUpdateScreen />
           </Route>
 
           <Route path="/">
