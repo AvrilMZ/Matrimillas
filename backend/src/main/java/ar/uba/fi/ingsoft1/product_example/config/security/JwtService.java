@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.config.security;
 
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -37,20 +38,24 @@ public class JwtService {
                 .compact();
     }
 
-    Optional<JwtUserDetails> extractVerifiedUserDetails(String token) {
+    JwtUserDetails extractVerifiedUserDetails(String token) {
         try {
-            Claims claims = Jwts.parser()
+            var claims = Jwts.parser()
                     .verifyWith(getSigningKey())
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            if (claims.getSubject() instanceof String subject && claims.get("role") instanceof String role) {
-                return Optional.of(new JwtUserDetails(subject, UserRole.valueOf(role)));
+            if (!(claims.getSubject() instanceof String subject) || !(claims.get("role") instanceof String role)) {
+                throw new JwtTokenException("JWT is missing required claims");
             }
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            try {
+                return new JwtUserDetails(subject, UserRole.valueOf(role));
+            } catch (IllegalArgumentException exception) {
+                throw new JwtTokenException("JWT contains an invalid role", exception);
+            }
+        } catch (JwtException | IllegalArgumentException exception) {
+            throw new JwtTokenException("JWT could not be verified", exception);
         }
-        return Optional.empty();
     }
 
     private SecretKey getSigningKey() {
