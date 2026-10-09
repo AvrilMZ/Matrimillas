@@ -3,10 +3,13 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.DuplicateEntityProblemDetail;
 import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.ForgotPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.PublicUserDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
@@ -103,6 +106,25 @@ class UserRestController {
                 .map(PublicUserDTO::new)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping(path = "/users/forgot-password")
+    @Operation(summary = "Request password reset link")
+    @ApiResponse(responseCode = "200", description = "Password reset email sent")
+    @ApiResponse(responseCode = "400", description = "Invalid request")
+    public ResponseEntity<Void> forgotPassword(@Valid @NonNull @RequestBody ForgotPasswordDTO data) {
+        userService.requestPasswordReset(data.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping(path = "/users/reset-password", produces = "application/json")
+    @Operation(summary = "Reset password and obtain session tokens")
+    @ApiResponse(responseCode = "200", description = "Password reset successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid token or password")
+    public ResponseEntity<TokenDTO> resetPassword(@Valid @NonNull @RequestBody ResetPasswordDTO data)
+            throws InvalidTokenException {
+        TokenDTO tokenDto = userService.resetPasswordAndLogin(data.token(), data.password());
+        return ResponseEntity.ok(tokenDto);
     }
 
     @PatchMapping(path = "/user", produces = "application/json")
