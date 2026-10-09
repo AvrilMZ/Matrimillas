@@ -2,7 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.common.exception;
 
 import lombok.Getter;
 
-public class DuplicateEntityException extends Exception {
+public class DuplicateEntityException extends ConflictException {
     @Getter
     private final Object key;
 
