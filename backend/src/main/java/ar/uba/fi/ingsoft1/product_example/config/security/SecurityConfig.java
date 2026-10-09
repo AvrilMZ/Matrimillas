@@ -21,7 +21,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity(debug = false)
 public class SecurityConfig {
 
-    public static final String[] PUBLIC_ENDPOINTS = {"/users", "/sessions"};
+    public static final String[] PUBLIC_ENDPOINTS = {
+        "/users", "/sessions", "/users/forgot-password", "/users/reset-password",
+    };
 
     private final JwtAuthenticationProvider jwtAuthenticationProvider;
 

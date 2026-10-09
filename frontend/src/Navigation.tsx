@@ -6,6 +6,8 @@ import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
+import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
+import {ResetPasswordScreen} from "@/screens/ResetPasswordScreen.tsx";
 
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 
@@ -22,12 +24,15 @@ export const Navigation = () => {
           <Route path="/profile/update">
             <ProfileUpdateScreen />
           </Route>
+
           <Route path="/">
             <MainScreen />
           </Route>
+
           <Route>
             <RedirectToDefaultPage />
           </Route>
+
         </Switch>
       );
     case "LOGGED_OUT":
@@ -36,12 +41,23 @@ export const Navigation = () => {
           <Route path="/login">
             <LoginScreen />
           </Route>
+
           <Route path="/signup">
             <SignupScreen />
           </Route>
+
+          <Route path="/forgot-password">
+              <ForgotPasswordScreen />
+          </Route>
+
+          <Route path="/reset-password">
+              <ResetPasswordScreen />
+          </Route>
+
           <Route>
             <RedirectToSignup />
           </Route>
+
         </Switch>
       );
     default:

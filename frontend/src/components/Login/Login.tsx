@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Link } from "wouter";
 
 import { UserLoginDTO } from "@/api/schemas";
 import { useAppForm } from "@/config/use-app-form";
@@ -36,6 +37,12 @@ export function Login({ onSubmit, submitError }: Props) {
           <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
         </formData.FormContainer>
       </formData.AppForm>
+
+      <p>
+        <Link href="/forgot-password">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </p>
     </>
   );
 }
