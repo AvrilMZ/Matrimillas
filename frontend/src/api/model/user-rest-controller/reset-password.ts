@@ -68,7 +68,7 @@ const res = await (fetchFn ?? fetch)(getResetPasswordUrl(),
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
 
-    const err: globalThis.Error & {info?: any, status?: number} = new globalThis.Error();
+    const err: globalThis.Error & {info?: unknown, status?: number} = new globalThis.Error();
     const data  = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
