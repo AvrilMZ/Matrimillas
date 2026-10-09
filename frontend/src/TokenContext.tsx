@@ -7,14 +7,14 @@ const TOKEN_STORAGE_KEY = "tokens";
 
 export type TokenContextData =
   | { state: "LOGGED_OUT" }
-  | { state: "REFRESHING"; tokenPromise: Promise<TokenDTOOutput> }
-  | { state: "LOGGED_IN"; tokens: TokenDTOOutput };
+  | { state: "REFRESHING"; tokenPromise: Promise<TokenDTOOutput>; rememberMe: boolean }
+  | { state: "LOGGED_IN"; tokens: TokenDTOOutput; rememberMe: boolean };
 
 const getInitialTokenState = (): TokenContextData => {
   const storedData = localStorage.getItem(TOKEN_STORAGE_KEY);
   if (storedData) {
     try {
-      return { state: "LOGGED_IN", tokens: TokenDTO.parse(JSON.parse(storedData)) };
+      return { state: "LOGGED_IN", tokens: TokenDTO.parse(JSON.parse(storedData)), rememberMe: true };
     } catch (error) {
       console.error(error);
     }
@@ -27,9 +27,9 @@ const listeners = new Set<() => void>();
 
 const updateTokenState = (state: TokenContextData) => {
   currentState = state;
-  if (state.state === "LOGGED_IN") {
+  if (state.state === "LOGGED_IN" && state.rememberMe) {
     localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(state.tokens));
-  } else if (state.state === "LOGGED_OUT") {
+  } else if (state.state === "LOGGED_OUT" || (state.state === "LOGGED_IN" && !state.rememberMe)) {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
   }
   listeners.forEach((listener) => listener());
