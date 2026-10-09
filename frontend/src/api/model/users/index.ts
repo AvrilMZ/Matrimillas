@@ -1,3 +1,4 @@
+export * from './forgot-password';
 export * from './sign-up';
 export * from './get-user';
 export * from './delete-user';
