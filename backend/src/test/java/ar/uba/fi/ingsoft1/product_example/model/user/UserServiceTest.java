@@ -43,11 +43,15 @@ class UserServiceTest {
                 .thenReturn(Optional.of(new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER)));
 
         var key = "0".repeat(64);
+
+        PasswordResetMailService passwordResetMailService = mock(PasswordResetMailService.class);
+
         userService = new UserService(
                 new JwtService(key, 1L),
                 new BCryptPasswordEncoder(),
                 userRepository,
-                new RefreshTokenService(1L, 20, mock()));
+                new RefreshTokenService(1L, 20, mock()),
+                passwordResetMailService);
     }
 
     @Test
