@@ -36,11 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Tag(name = "Users")
-class UserRestController {
+public class UserRestController {
     private final UserService userService;
 
     @Autowired
-    UserRestController(UserService userService) {
+    public UserRestController(UserService userService) {
         this.userService = userService;
     }
 
