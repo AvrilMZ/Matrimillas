@@ -1,6 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.config.security;
 
-class JwtTokenException extends RuntimeException {
+public class JwtTokenException extends RuntimeException {
     JwtTokenException(String message) {
         super(message);
     }

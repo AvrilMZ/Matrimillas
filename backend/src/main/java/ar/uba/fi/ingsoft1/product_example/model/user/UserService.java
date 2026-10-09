@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.model.user;
 import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtTokenException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshTokenService;
@@ -140,8 +141,12 @@ public class UserService implements UserDetailsService {
                     String password)
             throws InvalidTokenException {
 
-        JwtUserDetails userDetails =
-                jwtService.extractVerifiedUserDetails(token).orElseThrow(InvalidTokenException::new);
+        JwtUserDetails userDetails;
+        try {
+            userDetails = jwtService.extractVerifiedUserDetails(token);
+        } catch (JwtTokenException e) {
+            throw new InvalidTokenException();
+        }
 
         User user = userRepository.findByUsername(userDetails.username()).orElseThrow(InvalidTokenException::new);
 

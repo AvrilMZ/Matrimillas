@@ -1,19 +1,15 @@
 package ar.uba.fi.ingsoft1.product_example.config.security;
 
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import java.util.Date;
-import java.util.Optional;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class JwtService {
@@ -38,7 +34,7 @@ public class JwtService {
                 .compact();
     }
 
-    JwtUserDetails extractVerifiedUserDetails(String token) {
+    public JwtUserDetails extractVerifiedUserDetails(String token) {
         try {
             var claims = Jwts.parser()
                     .verifyWith(getSigningKey())
