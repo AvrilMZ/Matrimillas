@@ -16,5 +16,4 @@ public record GroupCreateDTO(
                 @NotBlank(message = "Display name is required")
                 @Size(min = 3, max = 64, message = "Display name must be between 3 and 64 characters")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Display name must be alphanumeric")
-                @NotBlank
                 String name) {}

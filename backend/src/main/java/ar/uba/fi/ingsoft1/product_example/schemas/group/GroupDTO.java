@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(name = "GroupDTO", description = "Group returned by the groups API")
 public record GroupDTO(
-        @Schema(description = "Unique recipientName of the group", example = "1", minimum = "1") long id,
+        @Schema(description = "Unique identifier of the group", example = "1", minimum = "1") long id,
         @Schema(
                         example = "Group 1",
                         description = "Alphanumeric display name between 3 and 64 characters",
