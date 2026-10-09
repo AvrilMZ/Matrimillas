@@ -93,7 +93,7 @@ class GroupRestControllerTest {
     void createGroupReturnsCreated() throws Exception {
         when(groupService.createGroup(any(), eq(GROUP_ADMIN))).thenReturn(createGroupDTO());
 
-        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"group_1\"}");
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
         mockMvc.perform(request)
                 .andExpectAll(
@@ -143,7 +143,7 @@ class GroupRestControllerTest {
     void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
         when(groupService.createGroup(any(), eq(GROUP_MEMBER))).thenReturn(createGroupDTO());
 
-        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"group_1\"}");
+        MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
         mockMvc.perform(request).andExpect(status().isCreated());
 
