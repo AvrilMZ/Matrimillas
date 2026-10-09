@@ -1,15 +1,15 @@
 package ar.uba.fi.ingsoft1.product_example.model.user;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 
 class PasswordResetMailServiceTest {
 
@@ -19,11 +19,8 @@ class PasswordResetMailServiceTest {
     @BeforeEach
     void setUp() {
         mailSender = mock(JavaMailSender.class);
-        passwordResetMailService = new PasswordResetMailService(
-                mailSender,
-                "http://localhost:20000",
-                "no-reply@example.com"
-        );
+        passwordResetMailService =
+                new PasswordResetMailService(mailSender, "http://localhost:20000", "no-reply@example.com");
     }
 
     @Test

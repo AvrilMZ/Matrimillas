@@ -57,11 +57,7 @@ class UserServiceTest {
         refreshTokenService = mock(RefreshTokenService.class);
 
         userService = new UserService(
-                jwtService,
-                passwordEncoder,
-                userRepository,
-                refreshTokenService,
-                passwordResetMailService);
+                jwtService, passwordEncoder, userRepository, refreshTokenService, passwordResetMailService);
     }
 
     @Test
@@ -86,7 +82,8 @@ class UserServiceTest {
 
     @Test
     void createUserSavesNewUser() throws Exception {
-        var response = userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD));
+        var response =
+                userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD));
 
         assertNotNull(response);
         verify(userRepository).save(any(User.class));
@@ -96,7 +93,8 @@ class UserServiceTest {
     void createUserThatAlreadyExists() {
         assertThrows(
                 DuplicateEntityException.class,
-                () -> userService.createUser(new UserCreateDTO(USERNAME, DISPLAY_NAME, "another_email@example.com", PASSWORD)));
+                () -> userService.createUser(
+                        new UserCreateDTO(USERNAME, DISPLAY_NAME, "another_email@example.com", PASSWORD)));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -140,17 +138,15 @@ class UserServiceTest {
 
     @Test
     void resetPasswordAndLogin_invalidToken_throwsInvalidTokenException() {
-        assertThrows(InvalidTokenException.class, () ->
-                userService.resetPasswordAndLogin("invalid.token.here", "NewPassword123$")
-        );
+        assertThrows(
+                InvalidTokenException.class,
+                () -> userService.resetPasswordAndLogin("invalid.token.here", "NewPassword123$"));
     }
 
     @Test
     void resetPasswordAndLogin_userNotFoundInDb_throwsInvalidTokenException() {
         String token = jwtService.createToken(new JwtUserDetails("ghost_user", UserRole.USER));
 
-        assertThrows(InvalidTokenException.class, () ->
-                userService.resetPasswordAndLogin(token, "NewPassword123$")
-        );
+        assertThrows(InvalidTokenException.class, () -> userService.resetPasswordAndLogin(token, "NewPassword123$"));
     }
 }
