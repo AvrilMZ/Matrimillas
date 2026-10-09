@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.model.group.InvitationRequestDTO;
@@ -10,7 +11,6 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -42,13 +42,6 @@ class GroupRestController {
                     @Content(
                             mediaType = "application/json",
                             array = @ArraySchema(schema = @Schema(implementation = GroupDTO.class))))
-    @ApiResponse(
-            responseCode = "400",
-            description = "The request body is invalid or malformed",
-            content =
-                    @Content(
-                            mediaType = "application/problem+json",
-                            schema = @Schema(implementation = InvalidRequestResponse.class)))
     public List<GroupDTO> getGroups(@ParameterObject @ModelAttribute GroupSearchDTO filter) {
         return groupService.getGroups(filter);
     }
@@ -58,11 +51,11 @@ class GroupRestController {
             responseCode = "200",
             description = "Group returned",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupDTO.class)))
-    public ResponseEntity<GroupDTO> getGroupById(@PathVariable long id) {
+    public ResponseEntity<GroupDTO> getGroupById(@PathVariable long id) throws NoSuchEntityException {
         return groupService
                 .getGroupById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+                .orElseThrow(() -> new NoSuchEntityException(id));
     }
 
     @PostMapping
@@ -93,7 +86,7 @@ class GroupRestController {
     public void invite(
             @PathVariable long groupId, @Valid @RequestBody InvitationRequestDTO data, Authentication authentication)
             throws GroupNotFoundException {
-        groupService.inviteMember(groupId, authentication.getName(), data.identifier());
+        groupService.inviteMember(groupId, authentication.getName(), data.recipientName());
     }
 
     @GetMapping("/invitations/{token}")

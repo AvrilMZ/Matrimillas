@@ -254,7 +254,7 @@ class GroupRestControllerTest {
     @WithMockUser(username = GROUP_ADMIN)
     void inviteMemberReturnsAccepted() throws Exception {
         MockHttpServletRequestBuilder request =
-                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
 
         mockMvc.perform(request).andExpect(status().isAccepted());
 
@@ -265,12 +265,12 @@ class GroupRestControllerTest {
      * S-50 | "The administrator must be able to enter the username or email of the
      * relative they want to invite"
      *
-     * Test: An empty identifier is rejected with 400 and no invitation is attempted.
+     * Test: An empty recipientName is rejected with 400 and no invitation is attempted.
      */
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void inviteMemberWithEmptyIdentifierReturnsBadRequest() throws Exception {
-        MockHttpServletRequestBuilder request = postRequest(INVITATIONS_URL, "{\"identifier\":\"  \"}");
+        MockHttpServletRequestBuilder request = postRequest(INVITATIONS_URL, "{\"recipientName\":\"  \"}");
 
         mockMvc.perform(request).andExpect(status().isBadRequest());
 
@@ -290,7 +290,7 @@ class GroupRestControllerTest {
                 .inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER);
 
         MockHttpServletRequestBuilder request =
-                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
 
         mockMvc.perform(request).andExpect(status().isForbidden());
     }
@@ -308,7 +308,7 @@ class GroupRestControllerTest {
                 .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
 
         MockHttpServletRequestBuilder request =
-                postRequest(INVITATIONS_URL, "{\"identifier\":\"" + INVITED_USER + "\"}");
+                postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER + "\"}");
 
         mockMvc.perform(request).andExpect(status().isNotFound());
     }

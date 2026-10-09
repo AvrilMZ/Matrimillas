@@ -50,6 +50,7 @@ public class UserService implements UserDetailsService {
         return findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(username));
     }
 
+    // FIXME: do NOT return User
     public Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
     }

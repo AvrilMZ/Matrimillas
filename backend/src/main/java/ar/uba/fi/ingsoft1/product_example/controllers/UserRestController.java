@@ -4,8 +4,6 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.problems.DuplicateEntityProblemDetail;
-import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.PublicUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
@@ -13,7 +11,6 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -70,44 +67,28 @@ class UserRestController {
             content =
                     @Content(
                             mediaType = "application/json",
-                            schema = @Schema(oneOf = {UserDTO.class, PublicUserDTO.class})))
-    @ApiResponse(responseCode = "404", description = "User not found")
+                            schema =
+                                    @Schema(
+                                            type = "object",
+                                            oneOf = {UserDTO.class, PublicUserDTO.class})))
     @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
-    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
-    ResponseEntity<?> getUserByUsername(@PathVariable String username, Authentication authentication) {
-        if (authentication.getName().equals(username)) {
-            return userService
-                    .findByUsername(username)
-                    .map(ResponseEntity::ok)
-                    .orElse(ResponseEntity.notFound().build());
-        }
+    @ApiResponse(responseCode = "404", description = "User not found")
+    ResponseEntity<?> getUserByUsername(@PathVariable String username, Authentication authentication)
+            throws UserNotFoundException {
         return userService
                 .findByUsername(username)
-                .map(PublicUserDTO::new)
+                .map(user -> authentication.getName().equals(user.getUsername())
+                        ? new UserDTO(user)
+                        : new PublicUserDTO(user))
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new UserNotFoundException(username));
     }
 
     @PatchMapping(path = "/user", produces = "application/json")
     @Operation(summary = "Update the authenticated user")
     @ApiResponse(responseCode = "204", description = "User updated")
-    @ApiResponse(
-            responseCode = "400",
-            description = "The request body is invalid or malformed",
-            content =
-                    @Content(
-                            mediaType = "application/problem+json",
-                            schema = @Schema(implementation = InvalidRequestResponse.class)))
-    @ApiResponse(
-            responseCode = "409",
-            description = "Email already exists",
-            content =
-                    @Content(
-                            mediaType = "application/problem+json",
-                            schema = @Schema(implementation = UserConflictResponse.class)))
     @ApiResponse(responseCode = "404", description = "User no longer exists")
-    @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
-    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
+    @ApiResponse(responseCode = "409", description = "Email already exists")
     ResponseEntity<Void> updateUser(Authentication authentication, @Valid @NonNull @RequestBody UserUpdateDTO data)
             throws DuplicateEntityException, NoSuchEntityException {
         userService.updateUser(authentication.getName(), data);
@@ -118,24 +99,8 @@ class UserRestController {
     @Operation(summary = "Delete the authenticated user")
     @ApiResponse(responseCode = "204", description = "User deleted")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
-    @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
-    @ApiResponse(responseCode = "403", description = "Access forbidden", content = @Content)
     ResponseEntity<Void> deleteUser(Authentication authentication) throws NoSuchEntityException {
         userService.deleteUser(authentication.getName());
         return ResponseEntity.noContent().build();
-    }
-
-    @Schema(
-            name = "UserConflictResponse",
-            description = "Conflict returned when a user cannot be created or updated because it already exists",
-            discriminatorProperty = "type",
-            discriminatorMapping = {
-                @DiscriminatorMapping(
-                        value = "urn:product-example:problem:duplicate-entity",
-                        schema = DuplicateEntityProblemDetail.class)
-            },
-            oneOf = {DuplicateEntityProblemDetail.class})
-    static final class UserConflictResponse {
-        private UserConflictResponse() {}
     }
 }

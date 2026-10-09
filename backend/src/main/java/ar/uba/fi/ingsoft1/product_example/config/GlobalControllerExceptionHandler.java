@@ -120,6 +120,13 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return problem;
     }
 
+    @ApiResponse(
+            responseCode = "409",
+            description = "Entity already exists",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = DuplicateEntityProblemDetail.class)))
     @ExceptionHandler(DuplicateEntityException.class)
     public ProblemDetail handleDuplicateEntity(DuplicateEntityException ex) {
         var problem = new DuplicateEntityProblemDetail();
