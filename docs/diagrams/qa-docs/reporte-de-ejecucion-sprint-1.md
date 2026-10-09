@@ -31,12 +31,12 @@ mapeo de errores y autenticación.
 | ---------------------------- | ------ | ------ | -------------- |
 | `UserServiceTest`            | 14     | 14     | 0              |
 | `UserRestControllerTest`     | 12     | 9      | 3              |
-| `GroupServiceTest`           | 13     | 13     | 0              |
-| `GroupRestControllerTest`    | 15     | 15     | 0              |
+| `GroupServiceTest`           | 14     | 14     | 0              |
+| `GroupRestControllerTest`    | 14     | 14     | 0              |
 | `GroupInvitationServiceTest` | 4      | 4      | 0              |
-| `ActivityServiceTest`        | 17     | 17     | 0              |
+| `ActivityServiceTest`        | 14     | 14     | 0              |
 | `ActivityRestControllerTest` | 12     | 12     | 0              |
-| **Total**                    | **87** | **84** | **3**          |
+| **Total**                    | **84** | **81** | **3**          |
 
 Los 3 casos deshabilitados corresponden a defectos reportados en Jira. Están marcados
 con `@Disabled` referenciando el ticket correspondiente, de modo que la falla queda
@@ -103,7 +103,6 @@ puede mergearse.
 
 ## 6. Observaciones para el próximo sprint
 
-1. **Rehabilitar los tests deshabilitados** a medida que SCRUM-90 y SCRUM-91 se corrijan. Son 6 casos que hoy no se ejecutan.
+1. **Rehabilitar los tests deshabilitados** a medida que SCRUM-90 y SCRUM-91 se corrijan
 2. **El 81,96% es ahora el piso.** Toda historia que se cierre en el Sprint 2 necesita tests que la acompañen, o la cobertura para no bloquear los merges.
-3. **Escribir los tests sobre la rama del desarrollador**, antes de que la historia se mergee, acorta el ciclo de detección: tres de los cinco bugs de este sprint se encontraron después del merge a `dev`.
-4. **No existe endpoint para modificar una actividad** (`PATCH` o `PUT`), lo que impide verificar manualmente varios escenarios de SCRUM-56. Conviene evaluar si falta en el alcance.
+3. **No existe endpoint para modificar una actividad** (`PATCH` o `PUT`), lo que impide verificar manualmente varios escenarios de SCRUM-56.
