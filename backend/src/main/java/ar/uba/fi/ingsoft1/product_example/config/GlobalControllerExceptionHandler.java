@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -130,6 +131,20 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
     @ExceptionHandler(DuplicateEntityException.class)
     public ProblemDetail handleDuplicateEntity(DuplicateEntityException ex) {
         var problem = new DuplicateEntityProblemDetail();
+        problem.setDetail(ex.getMessage());
+        return problem;
+    }
+
+    @ApiResponse(
+            responseCode = "409",
+            description = "The request conflicts with the current state of the resource",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ConflictProblemDetail.class)))
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException ex) {
+        var problem = new ConflictProblemDetail();
         problem.setDetail(ex.getMessage());
         return problem;
     }

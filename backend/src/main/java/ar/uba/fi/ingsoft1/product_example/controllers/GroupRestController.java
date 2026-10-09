@@ -138,6 +138,7 @@ class GroupRestController {
     @ApiResponse(responseCode = "204", description = "Invitation accepted")
     @ApiResponse(responseCode = "404", description = "Invitation not found")
     @ApiResponse(responseCode = "403", description = "Invitation belongs to another user")
+    @ApiResponse(responseCode = "409", description = "User already belongs to the group")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
     public void acceptInvitation(@PathVariable String token, Authentication authentication) {
         groupInvitationService.acceptInvitation(token, authentication.getName());

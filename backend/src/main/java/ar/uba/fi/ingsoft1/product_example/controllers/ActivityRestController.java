@@ -8,6 +8,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -56,6 +57,11 @@ public class ActivityRestController {
 
     @DeleteMapping("/groups/{groupId}/activities/{activityId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete an activity")
+    @ApiResponse(responseCode = "204", description = "Activity deleted")
+    @ApiResponse(responseCode = "404", description = "Activity not found")
+    @ApiResponse(responseCode = "403", description = "The user does not have permission")
+    @ApiResponse(responseCode = "409", description = "The completed activity cannot be deleted")
     public void delete(@PathVariable Long groupId, @PathVariable Long activityId, Authentication authentication)
             throws UserNotFoundException, ActivityNotFoundException, ActivityNotOwnedException,
                     ActivityNotDeletableException {
