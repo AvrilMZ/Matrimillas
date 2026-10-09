@@ -23,7 +23,6 @@ import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
 import java.time.LocalDate;
 import java.util.List;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -229,7 +228,6 @@ class ActivityRestControllerTest {
      *
      * Test: A member without permission gets 403 Forbidden.
      */
-    @Disabled("Bug SCRUM-88: access denied is answered with 401 instead of 403")
     @Test
     @WithMockUser(username = OTHER_MEMBER)
     void deleteActivityWithoutPermissionReturnsForbidden() throws Exception {
@@ -249,7 +247,6 @@ class ActivityRestControllerTest {
      * Test: Deleting a completed activity is rejected and returns state
      * conflict.
      */
-    @Disabled("Bug SCRUM-89: a completed activity is a state conflict (409), not 403")
     @Test
     @WithMockUser(username = ACTIVITY_CREATOR)
     void deleteCompletedActivityReturnsConflict() throws Exception {
@@ -288,7 +285,6 @@ class ActivityRestControllerTest {
      *
      * Test: The catalog endpoint answers 200 with the predefined activities.
      */
-    @Disabled("Bug SCRUM-87: /activities/catalog missing from SecurityConfig")
     @Test
     @WithMockUser(username = ACTIVITY_CREATOR)
     void getCatalogReturnsOk() throws Exception {
