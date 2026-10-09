@@ -2,6 +2,7 @@ import { Route, Switch } from "wouter";
 
 import { useToken } from "@/TokenContext";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
+import { ActivityCreateScreen } from "@/screens/ActivityCreateScreen";
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
@@ -20,6 +21,9 @@ export const Navigation = () => {
           </Route>
           <Route path="/groups/:id">
             <GroupScreen />
+          </Route>
+          <Route path="/groups/:id/activities/new">
+            <ActivityCreateScreen />
           </Route>
           <Route path="/">
             <MainScreen />
