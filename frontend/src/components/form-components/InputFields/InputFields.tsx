@@ -13,6 +13,10 @@ export const PasswordField = ({ label }: { label: string }) => {
   return <FieldWithType type="password" label={label} />;
 };
 
+export const DateField = ({ label }: { label: string }) => {
+  return <FieldWithType type="date" label={label} />;
+};
+
 const FieldWithType = ({ label, type }: { label: string; type: string }) => {
   const id = useId();
   const field = useFieldContext<string>();

@@ -1,13 +1,17 @@
 import { Route, Switch } from "wouter";
 
+import { useToken } from "@/TokenContext";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
-import { BrandCreateScreen } from "@/screens/BrandCreateScreen";
-import { BrandDetailScreen } from "@/screens/BrandDetailScreen";
-import { BrandListScreen } from "@/screens/BrandListScreen";
+import { ActivityCreateScreen } from "@/screens/ActivityCreateScreen";
+import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
+import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
-import { useToken } from "@/services/TokenContext";
+import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
+import {ResetPasswordScreen} from "@/screens/ResetPasswordScreen.tsx";
+
+import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -16,19 +20,26 @@ export const Navigation = () => {
     case "REFRESHING":
       return (
         <Switch>
-          <Route path="/brands">
-            <BrandListScreen />
+          <Route path="/profile">
+            <ProfileScreen />
           </Route>
-          <Route path="/brands/new">
-            <BrandCreateScreen />
+          <Route path="/profile/update">
+            <ProfileUpdateScreen />
           </Route>
-          <Route path="/brands/:id">{({ id }) => <BrandDetailScreen id={id} />}</Route>
+          <Route path="/groups/:id">
+            <GroupScreen />
+          </Route>
+          <Route path="/groups/:id/activities/new">
+            <ActivityCreateScreen />
+          </Route>
           <Route path="/">
             <MainScreen />
           </Route>
+
           <Route>
             <RedirectToDefaultPage />
           </Route>
+
         </Switch>
       );
     case "LOGGED_OUT":
@@ -37,12 +48,23 @@ export const Navigation = () => {
           <Route path="/login">
             <LoginScreen />
           </Route>
+
           <Route path="/signup">
             <SignupScreen />
           </Route>
+
+          <Route path="/forgot-password">
+              <ForgotPasswordScreen />
+          </Route>
+
+          <Route path="/reset-password">
+              <ResetPasswordScreen />
+          </Route>
+
           <Route>
             <RedirectToSignup />
           </Route>
+
         </Switch>
       );
     default:

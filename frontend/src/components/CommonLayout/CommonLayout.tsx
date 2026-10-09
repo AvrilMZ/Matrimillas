@@ -1,9 +1,9 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 
+import { useToken } from "@/TokenContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary/ErrorBoundary";
 import { useRedirectionSearchParam } from "@/components/RedirectToLogin/useRedirectionParam";
-import { useToken } from "@/services/TokenContext";
 
 import styles from "./CommonLayout.module.css";
 
@@ -49,9 +49,8 @@ const LoggedInLinks = () => {
       <li>
         <Link href="/">Main Page</Link>
       </li>
-      <li>Products</li>
       <li>
-        <Link href="/brands">Brands</Link>
+        <Link href="/profile">Profile</Link>
       </li>
       <li>
         <button onClick={logOut}>Log out</button>
