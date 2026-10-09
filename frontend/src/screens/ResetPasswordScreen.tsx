@@ -49,7 +49,7 @@ export const ResetPasswordScreen = () => {
             const data = (await response.json().catch(() => null)) as unknown;
             if (data) {
                 const tokens = TokenDTO.parse(data);
-                setToken({ state: "LOGGED_IN", tokens });
+                setToken({ state: "LOGGED_IN", tokens, rememberMe: false });
                 navigate("/");
             } else {
                 navigate("/login");

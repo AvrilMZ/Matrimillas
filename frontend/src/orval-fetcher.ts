@@ -42,7 +42,7 @@ async function refreshAccessToken(): Promise<TokenDTOOutput> {
   refreshPromise = refresh({ refreshToken: tokenState.tokens.refreshToken }, undefined, fetch)
     .then((response) => {
       const tokens = TokenDTO.parse(response.data);
-      setTokenState({ state: "LOGGED_IN", tokens });
+      setTokenState({ state: "LOGGED_IN", tokens, rememberMe: tokenState.rememberMe });
       return tokens;
     })
     .catch((error) => {
@@ -53,7 +53,7 @@ async function refreshAccessToken(): Promise<TokenDTOOutput> {
       refreshPromise = null;
     });
 
-  setTokenState({ state: "REFRESHING", tokenPromise: refreshPromise });
+  setTokenState({ state: "REFRESHING", tokenPromise: refreshPromise, rememberMe: tokenState.rememberMe });
   return refreshPromise;
 }
 
