@@ -16,6 +16,7 @@ export const GroupScreen = () => {
     <CommonLayout>
       <h1>{group?.name}</h1>
       <button onClick={() => navigate(`/groups/${id}/activities/new`)}>New activity</button>
+      <h2>Activities</h2>
       <ActivityList groupId={Number(id)} />
     </CommonLayout>
   );
