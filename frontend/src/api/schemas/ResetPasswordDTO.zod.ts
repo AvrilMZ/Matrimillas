@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 export const ResetPasswordDTO = zod.object({
   "token": zod.string(),
-  "newPassword": zod.string()
+  "password": zod.string()
 });
 
 export type ResetPasswordDTO = zod.input<typeof ResetPasswordDTO>;

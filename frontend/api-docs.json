@@ -496,11 +496,11 @@
           "token": {
             "type": "string"
           },
-          "newPassword": {
+          "password": {
             "type": "string"
           }
         },
-        "required": ["token", "newPassword"]
+        "required": ["token", "password"]
       },
       "ProblemDetail": {
         "type": "object",
