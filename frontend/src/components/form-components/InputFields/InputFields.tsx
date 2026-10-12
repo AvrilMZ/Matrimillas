@@ -21,13 +21,7 @@ export const NumberField = ({ label }: { label: string }) => {
   return <FieldWithType type="number" label={label} />;
 };
 
-export const SelectField = ({
-  label,
-  options,
-}: {
-  label: string;
-  options: Array<{ value: string; label: string }>;
-}) => {
+export const SelectField = ({ label, options }: { label: string; options: Array<{ value: string; label: string }> }) => {
   const id = useId();
   const field = useFieldContext<string>();
 
