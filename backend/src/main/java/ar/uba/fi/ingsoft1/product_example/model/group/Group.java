@@ -1,6 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,6 +24,9 @@ public class Group {
     @Column(name = "created_by_username", nullable = false)
     private String usernameCreator;
 
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<GroupCategory> categories = new ArrayList<>();
+
     public Group(String name, String usernameCreator) {
         this.name = name;
         this.usernameCreator = usernameCreator;
@@ -28,5 +34,11 @@ public class Group {
 
     public boolean wasCreatedBy(String username) {
         return this.usernameCreator.equals(username);
+    }
+
+    public GroupCategory addCategory(String categoryName) {
+        var category = new GroupCategory(this, categoryName);
+        categories.add(category);
+        return category;
     }
 }
