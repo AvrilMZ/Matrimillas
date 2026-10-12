@@ -5,13 +5,11 @@ import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitation
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@NullMarked
 public class GroupService {
 
     private final GroupRepository groupRepository;
@@ -27,7 +26,13 @@ public class GroupService {
     private final UserService userService;
     private final GroupInvitationService groupInvitationService;
 
-    public List<GroupDTO> getGroups(GroupSearchDTO filter, String username) {
+    public List<GroupDTO> getGroups(GroupSearchDTO filter) {
+        return groupRepository.findByNameContainingIgnoreCase(filter.name().orElse("")).stream()
+                .map(GroupDTO::new)
+                .toList();
+    }
+
+    public List<GroupDTO> getGroupsVisibleToUser(GroupSearchDTO filter, String username) {
         return groupMemberRepository
                 .findByUsernameAndGroup_NameContainingIgnoreCase(
                         username, filter.name().orElse(""))

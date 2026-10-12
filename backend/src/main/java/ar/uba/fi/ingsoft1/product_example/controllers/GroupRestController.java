@@ -120,7 +120,7 @@ class GroupRestController {
         groupService.inviteMember(groupId, authentication.getName(), data.recipientName());
     }
 
-    @GetMapping("/invitations/{token}")
+    @GetMapping(path = "/invitations/{token}", produces = "application/json")
     @Operation(summary = "Get invitation details")
     @Parameter(
             name = "token",
