@@ -53,7 +53,7 @@ class GroupCategoryControllerTest {
     @Test
     @WithMockUser
     void getCategoriesReturnsOk() throws Exception {
-        when(groupService.getGroupCategoriesForUser(eq(GROUP_ID), any())).thenReturn(List.of(categoryDTO()));
+        when(groupService.getGroupCategories(eq(GROUP_ID), any())).thenReturn(List.of(categoryDTO()));
 
         mockMvc.perform(get(CATEGORIES_URL))
                 .andExpectAll(
@@ -67,7 +67,7 @@ class GroupCategoryControllerTest {
     @Test
     @WithMockUser
     void getCategoryReturnsOk() throws Exception {
-        when(groupService.getGroupCategoryForUser(eq(GROUP_ID), eq(CATEGORY_NAME), any()))
+        when(groupService.getGroupCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any()))
                 .thenReturn(categoryDTO());
 
         mockMvc.perform(get(CATEGORY_URL))
@@ -77,7 +77,7 @@ class GroupCategoryControllerTest {
     @Test
     @WithMockUser
     void getMissingCategoryReturnsNotFound() throws Exception {
-        when(groupService.getGroupCategoryForUser(eq(GROUP_ID), eq(CATEGORY_NAME), any()))
+        when(groupService.getGroupCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any()))
                 .thenThrow(new NoSuchEntityException(CATEGORY_NAME));
 
         mockMvc.perform(get(CATEGORY_URL)).andExpect(status().isNotFound());
@@ -86,7 +86,7 @@ class GroupCategoryControllerTest {
     @Test
     @WithMockUser
     void createCategoryReturnsCreatedAndLocation() throws Exception {
-        when(groupService.createGroupCategoryAsDTO(eq(GROUP_ID), any(), any())).thenReturn(categoryDTO());
+        when(groupService.createGroupCategory(eq(GROUP_ID), any(), any())).thenReturn(categoryDTO());
 
         mockMvc.perform(post(CATEGORIES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -105,13 +105,13 @@ class GroupCategoryControllerTest {
                         .content("{\"name\":\" \"}"))
                 .andExpect(status().isBadRequest());
 
-        verify(groupService, never()).createGroupCategoryAsDTO(any(Long.class), any(), any());
+        verify(groupService, never()).createGroupCategory(any(Long.class), any(), any());
     }
 
     @Test
     @WithMockUser
     void createDuplicateCategoryReturnsConflict() throws Exception {
-        when(groupService.createGroupCategoryAsDTO(eq(GROUP_ID), any(), any()))
+        when(groupService.createGroupCategory(eq(GROUP_ID), any(), any()))
                 .thenThrow(new DuplicateEntityException(CATEGORY_NAME));
 
         mockMvc.perform(post(CATEGORIES_URL)
@@ -123,7 +123,7 @@ class GroupCategoryControllerTest {
     @Test
     @WithMockUser
     void updateCategoryReturnsOk() throws Exception {
-        when(groupService.updateGroupCategoryAsDTO(eq(GROUP_ID), eq(CATEGORY_NAME), any(), any()))
+        when(groupService.updateGroupCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any(), any()))
                 .thenReturn(categoryDTO());
 
         mockMvc.perform(patch(CATEGORY_URL)
@@ -137,7 +137,7 @@ class GroupCategoryControllerTest {
     void updateMissingCategoryReturnsNotFound() throws Exception {
         doThrow(new NoSuchEntityException(CATEGORY_NAME))
                 .when(groupService)
-                .updateGroupCategoryAsDTO(eq(GROUP_ID), eq(CATEGORY_NAME), any(), any());
+                .updateGroupCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any(), any());
 
         mockMvc.perform(patch(CATEGORY_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -150,7 +150,7 @@ class GroupCategoryControllerTest {
     void updateCategoryWithDuplicateNameReturnsConflict() throws Exception {
         doThrow(new DuplicateEntityException(CATEGORY_NAME))
                 .when(groupService)
-                .updateGroupCategoryAsDTO(eq(GROUP_ID), eq(CATEGORY_NAME), any(), any());
+                .updateGroupCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any(), any());
 
         mockMvc.perform(patch(CATEGORY_URL)
                         .contentType(MediaType.APPLICATION_JSON)
