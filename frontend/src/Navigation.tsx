@@ -4,6 +4,8 @@ import { useToken } from "@/TokenContext";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
 import { ActivityCreateScreen } from "@/screens/ActivityCreateScreen";
 import { GroupScreen } from "@/screens/GroupScreen";
+import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
+import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
@@ -29,6 +31,15 @@ export const Navigation = () => {
           </Route>
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
+          </Route>
+          <Route path="/groups/:id/config/categories/new">
+            <CategoryFormScreen />
+          </Route>
+          <Route path="/groups/:id/config/categories/:categoryName/edit">
+            <CategoryFormScreen />
+          </Route>
+          <Route path="/groups/:id/config">
+            <GroupConfigScreen />
           </Route>
             <Route path="/groups/:id">
               <GroupScreen />
