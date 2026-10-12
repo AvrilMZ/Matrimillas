@@ -5,8 +5,8 @@ import { z } from "zod";
 import { useCreateCategory, useGetCategory, useUpdateCategory } from "@/api/model";
 import { CreateGroupCategoryDTO, ModifyGroupCategory } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
-import { useAppForm } from "@/config/use-app-form";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
+import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
 enum DurationUnit {
@@ -39,10 +39,12 @@ const categoryFormSchema = CreateGroupCategoryDTO.omit({ cooldown: true }).exten
     .string()
     .transform((value) => (value.trim() === "" ? undefined : Number(value)))
     .pipe(CreateGroupCategoryDTO.shape.maxSubmissions),
-  cooldownAmount: z.string().refine(
-    (value) => value.trim() === "" || (Number.isFinite(Number(value)) && Number(value) > 0),
-    "Cooldown must be a positive number",
-  ),
+  cooldownAmount: z
+    .string()
+    .refine(
+      (value) => value.trim() === "" || (Number.isFinite(Number(value)) && Number(value) > 0),
+      "Cooldown must be a positive number",
+    ),
   cooldownUnit: z.enum(DurationUnit),
 });
 
@@ -138,12 +140,7 @@ export const CategoryFormScreen = () => {
           />
           <formData.AppField
             name="cooldownUnit"
-            children={(field) => (
-              <field.SelectField
-                label="Cooldown unit:"
-                options={durationUnitOptions}
-              />
-            )}
+            children={(field) => <field.SelectField label="Cooldown unit:" options={durationUnitOptions} />}
           />
         </formData.FormContainer>
       </formData.AppForm>
@@ -156,11 +153,7 @@ export const CategoryFormScreen = () => {
   return (
     <CommonLayout>
       <h1>{isEditing ? "Edit category" : "Add category"}</h1>
-      {isEditing ? (
-        <QueryBoundary query={categoryQuery}>{renderForm}</QueryBoundary>
-      ) : (
-        renderForm()
-      )}
+      {isEditing ? <QueryBoundary query={categoryQuery}>{renderForm}</QueryBoundary> : renderForm()}
     </CommonLayout>
   );
 };
