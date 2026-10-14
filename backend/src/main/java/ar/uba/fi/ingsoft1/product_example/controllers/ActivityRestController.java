@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
@@ -37,9 +38,10 @@ public class ActivityRestController {
             responseCode = "201",
             description = "Activity created",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ActivityDTO.class)))
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
     public ActivityDTO create(
             @PathVariable Long groupId, @Valid @RequestBody ActivityCreateDTO dto, Authentication authentication)
-            throws UserNotFoundException, GroupNotFoundException {
+            throws UserNotFoundException, GroupNotFoundException, MissingPermissionsException {
         return activityService.create(groupId, dto, authentication.getName());
     }
 
@@ -51,8 +53,11 @@ public class ActivityRestController {
                     @Content(
                             mediaType = "application/json",
                             array = @ArraySchema(schema = @Schema(implementation = ActivityDTO.class))))
-    public List<ActivityDTO> listByGroup(@PathVariable Long groupId) {
-        return activityService.listByGroup(groupId);
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
+    @ApiResponse(responseCode = "404", description = "Group not found")
+    public List<ActivityDTO> listByGroup(@PathVariable Long groupId, Authentication authentication)
+            throws GroupNotFoundException, MissingPermissionsException {
+        return activityService.listByGroup(groupId, authentication.getName());
     }
 
     @DeleteMapping("/groups/{groupId}/activities/{activityId}")
@@ -64,8 +69,8 @@ public class ActivityRestController {
     @ApiResponse(responseCode = "409", description = "The completed activity cannot be deleted")
     public void delete(@PathVariable Long groupId, @PathVariable Long activityId, Authentication authentication)
             throws UserNotFoundException, ActivityNotFoundException, ActivityNotOwnedException,
-                    ActivityNotDeletableException {
-        activityService.delete(activityId, authentication.getName());
+                    ActivityNotDeletableException, GroupNotFoundException, MissingPermissionsException {
+        activityService.delete(groupId, activityId, authentication.getName());
     }
 
     @GetMapping("/activities/catalog")

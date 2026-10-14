@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.activity;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
@@ -20,7 +21,7 @@ public interface ActivityService {
      */
     @Transactional
     ActivityDTO create(Long groupId, ActivityCreateDTO dto, String username)
-            throws GroupNotFoundException, UserNotFoundException;
+            throws GroupNotFoundException, UserNotFoundException, MissingPermissionsException;
 
     /**
      * Devuelve todas las actividades activas de un grupo,
@@ -28,13 +29,17 @@ public interface ActivityService {
      *
      * @param groupId ID del grupo
      * @return lista de actividades del grupo
+     * @throws GroupNotFoundException si el grupo no existe
+     * @throws MissingPermissionsException si el usuario no pertenece al grupo
      */
-    List<ActivityDTO> listByGroup(Long groupId);
+    List<ActivityDTO> listByGroup(Long groupId, String username)
+            throws GroupNotFoundException, MissingPermissionsException;
 
     /**
      * Elimina una actividad. Solo puede eliminarla el creador de la actividad
-     * o el creador del grupo. Las actividades COMPLETED no pueden eliminarse.
+     * o un administrador del grupo. Las actividades COMPLETED no pueden eliminarse.
      *
+     * @param groupId    ID del grupo
      * @param activityId ID de la actividad a eliminar
      * @param username   username del usuario que solicita la eliminación
      * @throws ActivityNotFoundException    si la actividad no existe
@@ -43,9 +48,9 @@ public interface ActivityService {
      * @throws UserNotFoundException        si el usuario no existe
      */
     @Transactional
-    void delete(Long activityId, String username)
+    void delete(Long groupId, Long activityId, String username)
             throws ActivityNotFoundException, ActivityNotDeletableException, ActivityNotOwnedException,
-                    UserNotFoundException;
+                    UserNotFoundException, GroupNotFoundException, MissingPermissionsException;
 
     /**
      * Seedea las actividades predefinidas del catalogo en un grupo recién creado.

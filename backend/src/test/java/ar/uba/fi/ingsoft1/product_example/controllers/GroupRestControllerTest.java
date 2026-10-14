@@ -9,14 +9,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
+import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
@@ -50,11 +55,13 @@ class GroupRestControllerTest {
     private static final String GROUP_ADMIN = "user_1";
     private static final String GROUP_MEMBER = "user_2";
     private static final String INVITED_USER = "user_3";
+    private static final String OUTSIDER = "user_4";
 
     private static final String GROUPS_URL = "/groups";
     private static final String GROUP_URL = "/groups/1";
     private static final String MEMBERS_URL = "/groups/1/members";
     private static final String INVITATIONS_URL = "/groups/1/invitations";
+    private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER + "/role";
 
     @Autowired
     private MockMvc mockMvc;
@@ -77,6 +84,10 @@ class GroupRestControllerTest {
      */
     private MockHttpServletRequestBuilder postRequest(String url, String body) {
         return post(url).content(body).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private MockHttpServletRequestBuilder putRoleRequest(String body) {
+        return put(MEMBER_ROLE_URL).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
     /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
@@ -160,7 +171,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupsReturnsOk() throws Exception {
-        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+        when(groupService.getGroups(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUPS_URL))
                 .andExpectAll(
@@ -172,11 +183,12 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupsPassesNameQueryParameterToService() throws Exception {
-        when(groupService.getGroups(any())).thenReturn(List.of(createGroupDTO()));
+        when(groupService.getGroups(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUPS_URL).queryParam("name", GROUP_NAME)).andExpect(status().isOk());
 
-        verify(groupService).getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))));
+        verify(groupService)
+                .getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))), eq(GROUP_ADMIN));
     }
 
     /**
@@ -187,7 +199,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupByIdReturnsOk() throws Exception {
-        when(groupService.getGroupById(GROUP_ID)).thenReturn(Optional.of(createGroupDTO()));
+        when(groupService.getGroupById(GROUP_ID, GROUP_ADMIN)).thenReturn(Optional.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUP_URL))
                 .andExpectAll(status().isOk(), jsonPath("$.name").value(GROUP_NAME));
@@ -201,9 +213,18 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getMissingGroupByIdReturnsNotFound() throws Exception {
-        when(groupService.getGroupById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+        when(groupService.getGroupById(MISSING_GROUP_ID, GROUP_ADMIN)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/groups/99")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER)
+    void getGroupByIdForNonMemberReturnsForbidden() throws Exception {
+        when(groupService.getGroupById(GROUP_ID, OUTSIDER))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        mockMvc.perform(get(GROUP_URL)).andExpect(status().isForbidden());
     }
 
     /* ====== MEMBER LISTING TESTS - SCRUM-46 ====== */
@@ -216,7 +237,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getMembersReturnsOk() throws Exception {
-        when(groupService.getMembers(GROUP_ID))
+        when(groupService.getMembers(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(List.of(
                         new GroupMemberDTO(GROUP_ADMIN, GroupRole.ADMIN),
                         new GroupMemberDTO(GROUP_MEMBER, GroupRole.MEMBER)));
@@ -237,7 +258,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getMembersOfMissingGroupReturnsNotFound() throws Exception {
-        when(groupService.getMembers(GROUP_ID)).thenThrow(new GroupNotFoundException(GROUP_ID));
+        when(groupService.getMembers(GROUP_ID, GROUP_ADMIN)).thenThrow(new GroupNotFoundException(GROUP_ID));
 
         mockMvc.perform(get(MEMBERS_URL)).andExpect(status().isNotFound());
     }
@@ -325,5 +346,76 @@ class GroupRestControllerTest {
         mockMvc.perform(get("/groups/invitations/some-token")).andExpect(status().isOk());
 
         verify(groupInvitationService).getInvitationDetails("some-token");
+    }
+
+    /* ====== MEMBER ROLE TESTS ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateMemberRoleReturnsUpdatedMember() throws Exception {
+        when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.REVIEWER))
+                .thenReturn(new GroupMemberDTO(GROUP_MEMBER, GroupRole.REVIEWER));
+
+        mockMvc.perform(putRoleRequest("{\"role\":\"REVIEWER\"}"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.username").value(GROUP_MEMBER),
+                        jsonPath("$.role").value("REVIEWER"));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER)
+    void updateMemberRoleWithoutPermissionReturnsForbiddenWithDetail() throws Exception {
+        String message = "Insufficient Permissions: Only the admin of the group can do this action";
+        when(groupService.changeMemberRole(GROUP_ID, GROUP_MEMBER, GROUP_ADMIN, GroupRole.MEMBER))
+                .thenThrow(new MissingPermissionsException(message));
+
+        mockMvc.perform(put("/groups/1/members/" + GROUP_ADMIN + "/role")
+                        .content("{\"role\":\"MEMBER\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateMemberRoleWithInvalidRoleReturnsBadRequest() throws Exception {
+        mockMvc.perform(putRoleRequest("{\"role\":\"BOSS\"}")).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changeMemberRole(any(Long.class), any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateMemberRoleWithEmptyBodyReturnsBadRequest() throws Exception {
+        mockMvc.perform(putRoleRequest("")).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changeMemberRole(any(Long.class), any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateMemberRoleForMissingGroupReturnsNotFound() throws Exception {
+        when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.MEMBER))
+                .thenThrow(new GroupNotFoundException(GROUP_ID));
+
+        mockMvc.perform(putRoleRequest("{\"role\":\"MEMBER\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateMemberRoleForMissingMemberReturnsNotFound() throws Exception {
+        when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.MEMBER))
+                .thenThrow(new MemberNotFoundException(GROUP_ID, GROUP_MEMBER));
+
+        mockMvc.perform(putRoleRequest("{\"role\":\"MEMBER\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateMemberRoleWithAdminConflictReturnsConflict() throws Exception {
+        when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.ADMIN))
+                .thenThrow(new AdminRoleConflictException("The ADMIN role cannot be assigned to another member"));
+
+        mockMvc.perform(putRoleRequest("{\"role\":\"ADMIN\"}")).andExpect(status().isConflict());
     }
 }
