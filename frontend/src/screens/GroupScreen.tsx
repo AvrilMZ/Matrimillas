@@ -1,6 +1,6 @@
 import { useLocation, useParams } from "wouter";
 
-import { useGetGroupById, useGetMembers, useGetUser } from "@/api/model";
+import { useGetGroupById } from "@/api/model";
 import { ActivityList } from "@/components/ActivityList/ActivityList";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -12,10 +12,6 @@ export const GroupScreen = () => {
   const { id } = useParams();
 
   const groupQuery = useGetGroupById(Number(id), { fetcher: orvalFetcher });
-  const groupMembers = useGetMembers(Number(id), { fetcher: orvalFetcher });
-  const user = useGetUser({fetcher: orvalFetcher});
-
-  const isAdmin = groupMembers.data?.data.find(member => member.username == user.data?.data.username && member.role == "ADMIN")
 
   return (
     <CommonLayout>
@@ -30,11 +26,6 @@ export const GroupScreen = () => {
               <h1 className={styles.title}>{groupQuery.data.data.name}</h1>
             </div>
             <div className={styles.actions}>
-              { isAdmin &&  
-                <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/config`)}>
-                  Group config
-                </button>  
-              }
               <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/members`)}>
                 Group members
               </button>
