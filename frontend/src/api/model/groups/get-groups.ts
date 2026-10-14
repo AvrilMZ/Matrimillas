@@ -23,7 +23,9 @@ import type {
 import type {
   GetGroupsParams,
   GroupDTO,
-  ProblemDetail
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -33,19 +35,29 @@ export type getGroupsResponse200 = {
   status: 200
 }
 
+export type getGroupsResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type getGroupsResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type getGroupsResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
 }
 
 export type getGroupsResponseSuccess = (getGroupsResponse200) & {
   headers: Headers;
 };
-export type getGroupsResponseError = (getGroupsResponse403) & {
+export type getGroupsResponseError = (getGroupsResponse400 | getGroupsResponse401 | getGroupsResponse403) & {
   headers: Headers;
 };
 
-export const getGetGroupsUrl = (params: GetGroupsParams,) => {
+export const getGetGroupsUrl = (params?: GetGroupsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -60,7 +72,11 @@ export const getGetGroupsUrl = (params: GetGroupsParams,) => {
   return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups?${stringifiedParams}` : `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups`
 }
 
-export const getGroups = async (params: GetGroupsParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getGroupsResponseSuccess> => {
+/**
+ * Returns groups whose names contain the optional search text.
+ * @summary List groups
+ */
+export const getGroups = async (params?: GetGroupsParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getGroupsResponseSuccess> => {
 
   const res = await (fetchFn ?? fetch)(getGetGroupsUrl(params),
   {
@@ -76,7 +92,7 @@ export const getGroups = async (params: GetGroupsParams, options?: RequestInit, 
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: getGroupsResponseError['data'], status?: number} = new globalThis.Error();
-    const data : getGroupsResponseError['data'] = body !== null ? body : ''
+    const data : getGroupsResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -96,7 +112,7 @@ export const getGetGroupsQueryKey = (params?: GetGroupsParams,) => {
     }
 
 
-export const getGetGroupsQueryOptions = <TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(params: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetGroupsQueryOptions = <TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(params?: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -115,11 +131,11 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof getGroups>>>
-export type GetGroupsQueryError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
+export type GetGroupsQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }
 
 
-export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
- params: GetGroupsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>> & Pick<
+export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
+ params: undefined |  GetGroupsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getGroups>>,
           TError,
@@ -128,8 +144,8 @@ export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TErr
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
- params: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>> & Pick<
+export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
+ params?: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getGroups>>,
           TError,
@@ -138,13 +154,16 @@ export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TErr
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
- params: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
+ params?: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List groups
+ */
 
-export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
- params: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export function useGetGroups<TData = Awaited<ReturnType<typeof getGroups>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
+ params?: GetGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroups>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

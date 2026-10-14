@@ -5,10 +5,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import * as zod from 'zod';
-import { GroupSearchDTO } from './GroupSearchDTO.zod';
 
 export const GetGroupsParams = zod.object({
-  "filter": GroupSearchDTO
+  "name": zod.string().optional().describe('Text contained in the group name, matched case-insensitively')
 })
 
 export type GetGroupsParams = zod.input<typeof GetGroupsParams>;

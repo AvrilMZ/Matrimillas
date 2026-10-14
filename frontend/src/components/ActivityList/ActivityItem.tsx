@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 
-import { getListByGroupQueryKey, useDelete, useGetUser } from "@/api/model";
+import { getListByGroupQueryKey, useDelete } from "@/api/model";
 import { ActivityDTO } from "@/api/schemas";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -17,9 +17,6 @@ export const ActivityItem = ({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const queryClient = useQueryClient();
 
-  const { data: userData } = useGetUser({ fetcher: orvalFetcher });
-  const username = userData?.data.username ?? "";
-
   const { mutate } = useDelete({
     fetcher: orvalFetcher,
     mutation: {
@@ -32,7 +29,6 @@ export const ActivityItem = ({
     mutate({
       groupId: groupId,
       activityId: activity.id,
-      params: { username: username },
     });
   };
 

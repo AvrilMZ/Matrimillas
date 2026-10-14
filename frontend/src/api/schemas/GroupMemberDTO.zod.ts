@@ -7,9 +7,9 @@
 import * as zod from 'zod';
 
 export const GroupMemberDTO = zod.object({
-  "username": zod.string().optional(),
-  "role": zod.enum(['ADMIN', 'MEMBER']).optional()
-});
+  "username": zod.string().optional().describe('Username of the group member'),
+  "role": zod.enum(['ADMIN', 'REVIEWER', 'MEMBER']).optional().describe('Role assigned to the member in this group')
+}).describe('A user\'s membership and role in a group');
 
 export type GroupMemberDTO = zod.input<typeof GroupMemberDTO>;
 export type GroupMemberDTOOutput = zod.output<typeof GroupMemberDTO>;

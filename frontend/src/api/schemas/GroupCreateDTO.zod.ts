@@ -6,8 +6,15 @@
  */
 import * as zod from 'zod';
 
+export const groupCreateDTONameMin = 3;
+export const groupCreateDTONameMax = 64;
+
+
+export const groupCreateDTONameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
+
+
 export const GroupCreateDTO = zod.object({
-  "name": zod.string()
+  "name": zod.string().min(groupCreateDTONameMin).max(groupCreateDTONameMax).regex(groupCreateDTONameRegExp).describe('Alphanumeric display name between 3 and 64 characters')
 });
 
 export type GroupCreateDTO = zod.input<typeof GroupCreateDTO>;

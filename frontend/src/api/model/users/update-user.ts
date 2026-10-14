@@ -15,9 +15,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DuplicateEntityProblemDetail,
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
-  ProblemDetail,
-  UserConflictResponse,
+  MissingPermissionsProblemDetail,
   UserUpdateDTO
 } from '../../schemas';
 
@@ -34,24 +36,29 @@ export type updateUserResponse400 = {
 }
 
 export type updateUserResponse401 = {
-  data: void
+  data: InvalidCredentialsProblemDetail
   status: 401
 }
 
+export type updateUserResponse403 = {
+  data: MissingPermissionsProblemDetail
+  status: 403
+}
+
 export type updateUserResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
 export type updateUserResponse409 = {
-  data: UserConflictResponse
+  data: DuplicateEntityProblemDetail
   status: 409
 }
 
 export type updateUserResponseSuccess = (updateUserResponse204) & {
   headers: Headers;
 };
-export type updateUserResponseError = (updateUserResponse400 | updateUserResponse401 | updateUserResponse404 | updateUserResponse409) & {
+export type updateUserResponseError = (updateUserResponse400 | updateUserResponse401 | updateUserResponse403 | updateUserResponse404 | updateUserResponse409) & {
   headers: Headers;
 };
 
@@ -94,9 +101,9 @@ const res = await (fetchFn ?? fetch)(getUpdateUserUrl(),
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const errorContentType = (res.headers.get('content-type') ?? '').toLowerCase();
+
     const err: globalThis.Error & {info?: updateUserResponseError['data'], status?: number} = new globalThis.Error();
-    const data : updateUserResponseError['data'] = body ? (errorContentType.includes('json') ? JSON.parse(body) : body) : {}
+    const data : updateUserResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -111,7 +118,7 @@ const res = await (fetchFn ?? fetch)(getUpdateUserUrl(),
 
 export const getUpdateUserMutationKey = () => ['updateUser'] as const;
 
-export const getUpdateUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | void | ProblemDetail | UserConflictResponse; status?: number },
+export const getUpdateUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext> => {
 
@@ -140,13 +147,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type UpdateUserMutationResult = NonNullable<Awaited<ReturnType<typeof updateUser>>>
     export type UpdateUserMutationBody = UserUpdateDTO
-    export type UpdateUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | void | ProblemDetail | UserConflictResponse; status?: number }
+    export type UpdateUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
     export type UpdateUserMutationVariables = {data: UserUpdateDTO}
 
     /**
  * @summary Update the authenticated user
  */
-export const useUpdateUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | void | ProblemDetail | UserConflictResponse; status?: number },
+export const useUpdateUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateUser>>,

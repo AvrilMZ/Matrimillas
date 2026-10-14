@@ -22,7 +22,9 @@ import type {
 
 import type {
   ActivityDTO,
-  ProblemDetail
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -32,15 +34,25 @@ export type getCatalogResponse200 = {
   status: 200
 }
 
+export type getCatalogResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type getCatalogResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type getCatalogResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
 }
 
 export type getCatalogResponseSuccess = (getCatalogResponse200) & {
   headers: Headers;
 };
-export type getCatalogResponseError = (getCatalogResponse403) & {
+export type getCatalogResponseError = (getCatalogResponse400 | getCatalogResponse401 | getCatalogResponse403) & {
   headers: Headers;
 };
 
@@ -68,7 +80,7 @@ export const getCatalog = async ( options?: RequestInit, fetchFn?: typeof global
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: getCatalogResponseError['data'], status?: number} = new globalThis.Error();
-    const data : getCatalogResponseError['data'] = body !== null ? body : ''
+    const data : getCatalogResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -88,7 +100,7 @@ export const getGetCatalogQueryKey = () => {
     }
 
 
-export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -107,10 +119,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalog>>>
-export type GetCatalogQueryError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
+export type GetCatalogQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }
 
 
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCatalog>>,
@@ -120,7 +132,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCatalog>>,
@@ -130,12 +142,12 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
