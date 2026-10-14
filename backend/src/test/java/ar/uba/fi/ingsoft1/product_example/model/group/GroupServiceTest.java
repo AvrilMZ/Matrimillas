@@ -10,10 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
-import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
@@ -22,9 +19,6 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CreateGroupCategoryDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -218,16 +212,13 @@ class GroupServiceTest {
      */
     @Test
     void getGroupsWithoutFilterReturnsOnlyGroupsOfAuthenticatedUser() {
-        var otherGroup = new Group("group_2", GROUP_MEMBER);
-        ReflectionTestUtils.setField(otherGroup, "id", 2L);
-        when(groupMemberRepository.findByUsernameAndGroup_NameContainingIgnoreCase(GROUP_MEMBER, ""))
-                .thenReturn(List.of(new GroupMember(otherGroup, GROUP_MEMBER, GroupRole.ADMIN)));
+        when(groupMemberRepository.findByUsernameAndGroup_NameContainingIgnoreCase(GROUP_ADMIN, ""))
+                .thenReturn(List.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
 
-        List<GroupDTO> groups =
-                groupService.getGroupsVisibleToUserAsDTO(new GroupSearchDTO(Optional.empty()), GROUP_MEMBER);
+        List<GroupDTO> groups = groupService.getGroups(new GroupSearchDTO(Optional.empty()), GROUP_ADMIN);
 
         assertEquals(1, groups.size());
-        assertEquals("group_2", groups.get(0).name());
+        assertEquals(GROUP_NAME, groups.get(0).name());
     }
 
     /**
@@ -248,133 +239,6 @@ class GroupServiceTest {
         when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
 
         assertThrows(InsufficientGroupPermissionsException.class, () -> groupService.getGroupById(GROUP_ID, OUTSIDER));
-    }
-
-    /* ====== GROUP CATEGORY TESTS ====== */
-
-    private GroupCategory aCategory(String name) {
-        return group.addCategory(name);
-    }
-
-    @Test
-    void getGroupCategoryFindsCategoryIgnoringCase() throws Exception {
-        aCategory("Chores");
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
-                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        var category = groupService.getGroupCategoryForUser(GROUP_ID, "CHORES", GROUP_ADMIN);
-
-        assertEquals("Chores", category.name());
-    }
-
-    @Test
-    void getGroupCategoryOfMissingGroupFailsWithNotFound() {
-        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
-        when(groupMemberRepository.findByGroupIdAndUsername(MISSING_GROUP_ID, GROUP_ADMIN))
-                .thenReturn(Optional.empty());
-
-        assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategory(MISSING_GROUP_ID, "Chores"));
-    }
-
-    @Test
-    void getMissingGroupCategoryFailsWithNotFound() {
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategory(GROUP_ID, "Chores"));
-    }
-
-    @Test
-    void getGroupCategoriesReturnsAllCategoriesMapped() throws Exception {
-        aCategory("Chores");
-        aCategory("Shopping");
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        var categories = groupService.getGroupCategories(GROUP_ID);
-
-        assertEquals(
-                List.of("Chores", "Shopping"),
-                categories.stream().map(GroupCategory::getName).toList());
-    }
-
-    @Test
-    void getGroupCategoriesOfMissingGroupFailsWithNotFound() {
-        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
-
-        assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategories(MISSING_GROUP_ID));
-    }
-
-    @Test
-    void createGroupCategoryAddsOptionalSettingsAndReturnsMappedCategory() throws Exception {
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        CreateGroupCategoryDTO data =
-                new CreateGroupCategoryDTO("Chores", Optional.of(3), Optional.of(Duration.ofHours(1)));
-
-        var category = groupService.createGroupCategory(GROUP_ID, data);
-
-        assertEquals("Chores", category.getName());
-        assertEquals(1, group.getCategories().size());
-        assertEquals(3, group.getCategories().getFirst().getMaxSubmissions());
-        assertEquals(Duration.ofHours(1), group.getCategories().getFirst().getCooldown());
-        verify(groupRepository).save(group);
-    }
-
-    @Test
-    void createDuplicateGroupCategoryFailsWithoutSaving() {
-        aCategory("Chores");
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThrows(
-                DuplicateEntityException.class,
-                () -> groupService.createGroupCategory(
-                        GROUP_ID, new CreateGroupCategoryDTO("CHORES", Optional.empty(), Optional.empty())));
-
-        verify(groupRepository, never()).save(any(Group.class));
-    }
-
-    @Test
-    void updateGroupCategoryChangesProvidedFields() throws Exception {
-        GroupCategory category = aCategory("Chores");
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        ModifyGroupCategory data =
-                new ModifyGroupCategory(Optional.of("Errands"), Optional.of(2), Optional.of(Duration.ofMinutes(30)));
-
-        var resultingCategory = groupService.updateGroupCategory(GROUP_ID, "CHORES", data);
-
-        assertEquals("Errands", resultingCategory.getName());
-        assertEquals("Errands", resultingCategory.getName());
-        assertEquals(2, resultingCategory.getMaxSubmissions());
-        assertEquals(Duration.ofMinutes(30), resultingCategory.getCooldown());
-        verify(groupRepository).save(group);
-    }
-
-    @Test
-    void updateGroupCategoryRejectsDuplicateNameWithoutChangingCategory() {
-        GroupCategory original = aCategory("Chores");
-        aCategory("Shopping");
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThrows(
-                DuplicateEntityException.class,
-                () -> groupService.updateGroupCategory(
-                        GROUP_ID,
-                        "Chores",
-                        new ModifyGroupCategory(Optional.of("SHOPPING"), Optional.empty(), Optional.empty())));
-
-        assertEquals("Chores", original.getName());
-        verify(groupRepository, never()).save(any(Group.class));
-    }
-
-    @Test
-    void updateMissingGroupCategoryFailsWithNotFound() {
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThrows(
-                NoSuchEntityException.class,
-                () -> groupService.updateGroupCategory(
-                        GROUP_ID,
-                        "Chores",
-                        new ModifyGroupCategory(Optional.empty(), Optional.empty(), Optional.empty())));
     }
 
     /* ====== INVITATION TESTS - SCRUM-50 ====== */

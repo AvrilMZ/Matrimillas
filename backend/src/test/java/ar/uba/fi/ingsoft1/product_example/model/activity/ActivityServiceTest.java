@@ -2,22 +2,15 @@ package ar.uba.fi.ingsoft1.product_example.model.activity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
-import ar.uba.fi.ingsoft1.product_example.model.activity.evidence.EvidenceType;
-import ar.uba.fi.ingsoft1.product_example.model.activity.strategy.AllReviewersApprovalStrategy;
-import ar.uba.fi.ingsoft1.product_example.model.activity.strategy.ApprovalStrategyFactory;
-import ar.uba.fi.ingsoft1.product_example.model.activity.strategy.OneReviewerApprovalStrategy;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
@@ -26,9 +19,6 @@ import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.TaskReviewCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.TaskSubmissionCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.TaskSubmissionDTO;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -53,10 +43,6 @@ class ActivityServiceTest {
     private ActivityRepository activityRepository;
     private GroupService groupService;
     private UserService userService;
-    private TaskSubmissionRepository submissionRepository;
-    private TaskReviewRepository reviewRepository;
-    private GroupMemberRepository groupMemberRepository;
-    private ApprovalStrategyFactory approvalStrategyFactory;
 
     private ActivityService activityService;
 
@@ -68,19 +54,8 @@ class ActivityServiceTest {
         activityRepository = mock();
         groupService = mock();
         userService = mock();
-        submissionRepository = mock();
-        reviewRepository = mock();
-        groupMemberRepository = mock();
-        approvalStrategyFactory = mock();
 
-        activityService = new ActivityServiceImpl(
-                activityRepository,
-                groupService,
-                userService,
-                submissionRepository,
-                reviewRepository,
-                groupMemberRepository,
-                approvalStrategyFactory);
+        activityService = new ActivityServiceImpl(activityRepository, groupService, userService);
 
         group = new Group("group-01", GROUP_CREATOR);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -421,179 +396,5 @@ class ActivityServiceTest {
         activityService.seedCatalogForGroup(GROUP_ID);
 
         verify(activityRepository, times(ActivityCatalog.PREDEFINED.size())).save(any(Activity.class));
-    }
-
-    /* ====== SUBMISSION AND REVIEW TESTS ====== */
-
-    @Test
-    void submittingEvidenceStartsAsPending() throws Exception {
-        Activity activity = createActivity(ActivityStatus.ACTIVE);
-        activity.setApprovalMode(ApprovalMode.ONE_REVIEWER);
-        when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(activity));
-        when(userService.findByUsername(ACTIVITY_CREATOR)).thenReturn(Optional.of(activityCreator));
-        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(call -> call.getArgument(0));
-
-        TaskSubmissionDTO submission = activityService.submitTask(
-                GROUP_ID,
-                ACTIVITY_ID,
-                new TaskSubmissionCreateDTO(
-                        "Deje la evidencia en el archivo adjunto",
-                        new ar.uba.fi.ingsoft1.product_example.schemas.activity.evidence.FileEvidenceDTO(
-                                "https://example.com/evidence")),
-                ACTIVITY_CREATOR);
-
-        assertEquals(TaskSubmissionStatus.PENDING, submission.status());
-        assertEquals(ACTIVITY_CREATOR, submission.submittedByUsername());
-        assertEquals("Deje la evidencia en el archivo adjunto", submission.comment());
-        assertEquals("https://example.com/evidence", submission.evidence().url());
-        verify(submissionRepository).save(any(TaskSubmission.class));
-    }
-
-    @Test
-    void oneReviewerApprovalCompletesSubmissionAndActivity() throws Exception {
-        Activity activity = createActivity(ActivityStatus.ACTIVE);
-        activity.setApprovalMode(ApprovalMode.ONE_REVIEWER);
-        TaskSubmission submission = new TaskSubmission(activity, activityCreator, EvidenceType.FILE, "evidence", null);
-        GroupMember reviewer = new GroupMember(group, OTHER_MEMBER, GroupRole.REVIEWER);
-
-        when(groupService.requireReviewer(GROUP_ID, OTHER_MEMBER)).thenReturn(reviewer);
-        when(submissionRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(submission));
-        when(reviewRepository.existsBySubmissionIdAndReviewerUsername(ACTIVITY_ID, OTHER_MEMBER))
-                .thenReturn(false);
-        when(reviewRepository.save(any(TaskReview.class))).thenAnswer(call -> call.getArgument(0));
-        when(groupMemberRepository.findByGroupIdAndRoleIn(eq(GROUP_ID), any())).thenReturn(List.of(reviewer));
-        when(approvalStrategyFactory.getStrategy(ApprovalMode.ONE_REVIEWER))
-                .thenReturn(new OneReviewerApprovalStrategy());
-
-        activityService.reviewSubmission(
-                GROUP_ID, ACTIVITY_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), OTHER_MEMBER);
-
-        assertEquals(TaskSubmissionStatus.APPROVED, submission.getStatus());
-        assertNotNull(submission.getCompletedAt());
-        assertEquals(ActivityStatus.COMPLETED, activity.getStatus());
-        verify(submissionRepository).save(submission);
-    }
-
-    @Test
-    void allReviewersApprovalRemainsPendingUntilEveryReviewerApproves() throws Exception {
-        Activity activity = createActivity(ActivityStatus.ACTIVE);
-        activity.setApprovalMode(ApprovalMode.ALL_REVIEWERS);
-        TaskSubmission submission = new TaskSubmission(activity, activityCreator, EvidenceType.FILE, "evidence", null);
-        GroupMember firstReviewer = new GroupMember(group, OTHER_MEMBER, GroupRole.REVIEWER);
-        GroupMember secondReviewer = new GroupMember(group, "user_4", GroupRole.REVIEWER);
-        when(submissionRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(submission));
-        when(reviewRepository.save(any(TaskReview.class))).thenAnswer(call -> call.getArgument(0));
-        when(groupMemberRepository.findByGroupIdAndRoleIn(eq(GROUP_ID), any()))
-                .thenReturn(List.of(firstReviewer, secondReviewer));
-        when(approvalStrategyFactory.getStrategy(ApprovalMode.ALL_REVIEWERS))
-                .thenReturn(new AllReviewersApprovalStrategy());
-
-        when(groupService.requireReviewer(GROUP_ID, OTHER_MEMBER)).thenReturn(firstReviewer);
-        when(reviewRepository.existsBySubmissionIdAndReviewerUsername(ACTIVITY_ID, OTHER_MEMBER))
-                .thenReturn(false);
-
-        activityService.reviewSubmission(
-                GROUP_ID, ACTIVITY_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, null), OTHER_MEMBER);
-
-        assertEquals(TaskSubmissionStatus.PENDING, submission.getStatus());
-        assertNull(submission.getCompletedAt());
-        assertEquals(ActivityStatus.ACTIVE, activity.getStatus());
-
-        when(groupService.requireReviewer(GROUP_ID, "user_4")).thenReturn(secondReviewer);
-        when(reviewRepository.existsBySubmissionIdAndReviewerUsername(ACTIVITY_ID, "user_4"))
-                .thenReturn(false);
-
-        activityService.reviewSubmission(
-                GROUP_ID, ACTIVITY_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, null), "user_4");
-
-        assertEquals(TaskSubmissionStatus.APPROVED, submission.getStatus());
-        assertNotNull(submission.getCompletedAt());
-        assertEquals(ActivityStatus.COMPLETED, activity.getStatus());
-    }
-
-    @Test
-    void rejectedReviewRejectsSubmissionWithoutCompletingActivity() throws Exception {
-        Activity activity = createActivity(ActivityStatus.ACTIVE);
-        TaskSubmission submission = new TaskSubmission(activity, activityCreator, EvidenceType.FILE, "evidence", null);
-        GroupMember reviewer = new GroupMember(group, OTHER_MEMBER, GroupRole.REVIEWER);
-
-        when(groupService.requireReviewer(GROUP_ID, OTHER_MEMBER)).thenReturn(reviewer);
-        when(submissionRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(submission));
-        when(reviewRepository.existsBySubmissionIdAndReviewerUsername(ACTIVITY_ID, OTHER_MEMBER))
-                .thenReturn(false);
-        when(reviewRepository.save(any(TaskReview.class))).thenAnswer(call -> call.getArgument(0));
-        when(groupMemberRepository.findByGroupIdAndRoleIn(eq(GROUP_ID), any())).thenReturn(List.of(reviewer));
-        when(approvalStrategyFactory.getStrategy(ApprovalMode.ONE_REVIEWER))
-                .thenReturn(new OneReviewerApprovalStrategy());
-
-        activityService.reviewSubmission(
-                GROUP_ID,
-                ACTIVITY_ID,
-                new TaskReviewCreateDTO(TaskReviewResult.REJECTED, "Evidence is insufficient"),
-                OTHER_MEMBER);
-
-        assertEquals(TaskSubmissionStatus.REJECTED, submission.getStatus());
-        assertNull(submission.getCompletedAt());
-        assertEquals(ActivityStatus.ACTIVE, activity.getStatus());
-    }
-
-    @Test
-    void nonReviewerCannotReviewSubmission() throws Exception {
-        when(groupService.requireReviewer(GROUP_ID, OTHER_MEMBER))
-                .thenThrow(new InsufficientGroupPermissionsException("Reviewer role required"));
-
-        assertThrows(
-                MissingPermissionsException.class,
-                () -> activityService.reviewSubmission(
-                        GROUP_ID, ACTIVITY_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, null), OTHER_MEMBER));
-
-        verify(submissionRepository, never()).findById(ACTIVITY_ID);
-        verify(reviewRepository, never()).save(any(TaskReview.class));
-    }
-
-    @Test
-    void submitterCannotReviewOwnSubmission() throws Exception {
-        GroupMember reviewer = new GroupMember(group, ACTIVITY_CREATOR, GroupRole.REVIEWER);
-        TaskSubmission submission =
-                new TaskSubmission(groupActivity(), activityCreator, EvidenceType.FILE, "evidence", null);
-
-        when(groupService.requireReviewer(GROUP_ID, ACTIVITY_CREATOR)).thenReturn(reviewer);
-        when(submissionRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(submission));
-
-        assertThrows(
-                InsufficientGroupPermissionsException.class,
-                () -> activityService.reviewSubmission(
-                        GROUP_ID,
-                        ACTIVITY_ID,
-                        new TaskReviewCreateDTO(TaskReviewResult.APPROVED, null),
-                        ACTIVITY_CREATOR));
-
-        verify(reviewRepository, never()).existsBySubmissionIdAndReviewerUsername(any(), any());
-        verify(reviewRepository, never()).save(any(TaskReview.class));
-    }
-
-    @Test
-    void reviewerCannotReviewSameSubmissionTwice() throws Exception {
-        TaskSubmission submission = new TaskSubmission(
-                createActivity(ActivityStatus.ACTIVE), activityCreator, EvidenceType.FILE, "evidence", null);
-        GroupMember reviewer = new GroupMember(group, OTHER_MEMBER, GroupRole.REVIEWER);
-
-        when(groupService.requireReviewer(GROUP_ID, OTHER_MEMBER)).thenReturn(reviewer);
-        when(submissionRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(submission));
-        when(reviewRepository.existsBySubmissionIdAndReviewerUsername(ACTIVITY_ID, OTHER_MEMBER))
-                .thenReturn(true);
-
-        assertThrows(
-                ConflictException.class,
-                () -> activityService.reviewSubmission(
-                        GROUP_ID, ACTIVITY_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, null), OTHER_MEMBER));
-
-        verify(reviewRepository, never()).save(any(TaskReview.class));
-    }
-
-    private Activity groupActivity() {
-        Activity activity = createActivity(ActivityStatus.ACTIVE);
-        activity.setApprovalMode(ApprovalMode.ONE_REVIEWER);
-        return activity;
     }
 }

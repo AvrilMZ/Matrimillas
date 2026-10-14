@@ -7,7 +7,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -59,7 +61,7 @@ class GroupRestControllerTest {
     private static final String GROUP_URL = "/groups/1";
     private static final String MEMBERS_URL = "/groups/1/members";
     private static final String INVITATIONS_URL = "/groups/1/invitations";
-    private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER;
+    private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER + "/role";
 
     @Autowired
     private MockMvc mockMvc;
@@ -84,8 +86,8 @@ class GroupRestControllerTest {
         return post(url).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
-    private MockHttpServletRequestBuilder patchRoleRequest(String body) {
-        return patch(MEMBER_ROLE_URL).content(body).contentType(MediaType.APPLICATION_JSON);
+    private MockHttpServletRequestBuilder putRoleRequest(String body) {
+        return put(MEMBER_ROLE_URL).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
     /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
@@ -169,7 +171,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupsReturnsOk() throws Exception {
-        when(groupService.getGroupsVisibleToUserAsDTO(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
+        when(groupService.getGroups(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUPS_URL))
                 .andExpectAll(
@@ -181,13 +183,12 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupsPassesNameQueryParameterToService() throws Exception {
-        when(groupService.getGroupsVisibleToUserAsDTO(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
+        when(groupService.getGroups(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUPS_URL).queryParam("name", GROUP_NAME)).andExpect(status().isOk());
 
         verify(groupService)
-                .getGroupsVisibleToUserAsDTO(
-                        argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))), eq(GROUP_ADMIN));
+                .getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))), eq(GROUP_ADMIN));
     }
 
     /**
@@ -355,7 +356,7 @@ class GroupRestControllerTest {
         when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.REVIEWER))
                 .thenReturn(new GroupMemberDTO(GROUP_MEMBER, GroupRole.REVIEWER));
 
-        mockMvc.perform(patchRoleRequest("{\"role\":\"REVIEWER\"}"))
+        mockMvc.perform(putRoleRequest("{\"role\":\"REVIEWER\"}"))
                 .andExpectAll(
                         status().isOk(),
                         jsonPath("$.username").value(GROUP_MEMBER),
@@ -369,7 +370,7 @@ class GroupRestControllerTest {
         when(groupService.changeMemberRole(GROUP_ID, GROUP_MEMBER, GROUP_ADMIN, GroupRole.MEMBER))
                 .thenThrow(new MissingPermissionsException(message));
 
-        mockMvc.perform(patch("/groups/1/members/" + GROUP_ADMIN)
+        mockMvc.perform(put("/groups/1/members/" + GROUP_ADMIN + "/role")
                         .content("{\"role\":\"MEMBER\"}")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
@@ -378,7 +379,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void updateMemberRoleWithInvalidRoleReturnsBadRequest() throws Exception {
-        mockMvc.perform(patchRoleRequest("{\"role\":\"BOSS\"}")).andExpect(status().isBadRequest());
+        mockMvc.perform(putRoleRequest("{\"role\":\"BOSS\"}")).andExpect(status().isBadRequest());
 
         verify(groupService, never()).changeMemberRole(any(Long.class), any(), any(), any());
     }
@@ -386,7 +387,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void updateMemberRoleWithEmptyBodyReturnsBadRequest() throws Exception {
-        mockMvc.perform(patchRoleRequest("")).andExpect(status().isBadRequest());
+        mockMvc.perform(putRoleRequest("")).andExpect(status().isBadRequest());
 
         verify(groupService, never()).changeMemberRole(any(Long.class), any(), any(), any());
     }
@@ -397,7 +398,7 @@ class GroupRestControllerTest {
         when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.MEMBER))
                 .thenThrow(new GroupNotFoundException(GROUP_ID));
 
-        mockMvc.perform(patchRoleRequest("{\"role\":\"MEMBER\"}")).andExpect(status().isNotFound());
+        mockMvc.perform(putRoleRequest("{\"role\":\"MEMBER\"}")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -406,7 +407,7 @@ class GroupRestControllerTest {
         when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.MEMBER))
                 .thenThrow(new MemberNotFoundException(GROUP_ID, GROUP_MEMBER));
 
-        mockMvc.perform(patchRoleRequest("{\"role\":\"MEMBER\"}")).andExpect(status().isNotFound());
+        mockMvc.perform(putRoleRequest("{\"role\":\"MEMBER\"}")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -415,6 +416,6 @@ class GroupRestControllerTest {
         when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.ADMIN))
                 .thenThrow(new AdminRoleConflictException("The ADMIN role cannot be assigned to another member"));
 
-        mockMvc.perform(patchRoleRequest("{\"role\":\"ADMIN\"}")).andExpect(status().isConflict());
+        mockMvc.perform(putRoleRequest("{\"role\":\"ADMIN\"}")).andExpect(status().isConflict());
     }
 }
