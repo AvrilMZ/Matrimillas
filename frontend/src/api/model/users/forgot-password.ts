@@ -16,8 +16,7 @@ import type {
 
 import type {
   ForgotPasswordDTO,
-  InvalidRequestResponse,
-  ProblemDetail
+  InvalidRequestResponse
 } from '../../schemas';
 
 
@@ -32,15 +31,10 @@ export type forgotPasswordResponse400 = {
   status: 400
 }
 
-export type forgotPasswordResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
 export type forgotPasswordResponseSuccess = (forgotPasswordResponse200) & {
   headers: Headers;
 };
-export type forgotPasswordResponseError = (forgotPasswordResponse400 | forgotPasswordResponse404) & {
+export type forgotPasswordResponseError = (forgotPasswordResponse400) & {
   headers: Headers;
 };
 
@@ -53,7 +47,7 @@ export const getForgotPasswordUrl = () => {
 }
 
 /**
- * @summary Request password reset
+ * @summary Request password reset link
  */
 export const forgotPassword = async (forgotPasswordDTO: ForgotPasswordDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<forgotPasswordResponseSuccess> => {
 
@@ -83,9 +77,9 @@ const res = await (fetchFn ?? fetch)(getForgotPasswordUrl(),
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const errorContentType = (res.headers.get('content-type') ?? '').toLowerCase();
+
     const err: globalThis.Error & {info?: forgotPasswordResponseError['data'], status?: number} = new globalThis.Error();
-    const data : forgotPasswordResponseError['data'] = body ? (errorContentType.includes('json') ? JSON.parse(body) : body) : {}
+    const data : forgotPasswordResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -100,7 +94,7 @@ const res = await (fetchFn ?? fetch)(getForgotPasswordUrl(),
 
 export const getForgotPasswordMutationKey = () => ['forgotPassword'] as const;
 
-export const getForgotPasswordMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | ProblemDetail; status?: number },
+export const getForgotPasswordMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext> => {
 
@@ -129,13 +123,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type ForgotPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof forgotPassword>>>
     export type ForgotPasswordMutationBody = ForgotPasswordDTO
-    export type ForgotPasswordMutationError = globalThis.Error & { info?: InvalidRequestResponse | ProblemDetail; status?: number }
+    export type ForgotPasswordMutationError = globalThis.Error & { info?: InvalidRequestResponse; status?: number }
     export type ForgotPasswordMutationVariables = {data: ForgotPasswordDTO}
 
     /**
- * @summary Request password reset
+ * @summary Request password reset link
  */
-export const useForgotPassword = <TError = globalThis.Error & { info?: InvalidRequestResponse | ProblemDetail; status?: number },
+export const useForgotPassword = <TError = globalThis.Error & { info?: InvalidRequestResponse; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof forgotPassword>>,

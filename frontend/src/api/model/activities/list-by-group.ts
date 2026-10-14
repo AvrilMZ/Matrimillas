@@ -22,7 +22,10 @@ import type {
 
 import type {
   ActivityDTO,
-  ProblemDetail
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -32,15 +35,30 @@ export type listByGroupResponse200 = {
   status: 200
 }
 
+export type listByGroupResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type listByGroupResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type listByGroupResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
+}
+
+export type listByGroupResponse404 = {
+  data: EntityNotFoundProblemDetail
+  status: 404
 }
 
 export type listByGroupResponseSuccess = (listByGroupResponse200) & {
   headers: Headers;
 };
-export type listByGroupResponseError = (listByGroupResponse403) & {
+export type listByGroupResponseError = (listByGroupResponse400 | listByGroupResponse401 | listByGroupResponse403 | listByGroupResponse404) & {
   headers: Headers;
 };
 
@@ -68,7 +86,7 @@ export const listByGroup = async (groupId: number, options?: RequestInit, fetchF
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: listByGroupResponseError['data'], status?: number} = new globalThis.Error();
-    const data : listByGroupResponseError['data'] = body !== null ? body : ''
+    const data : listByGroupResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -88,7 +106,7 @@ export const getListByGroupQueryKey = (groupId: number,) => {
     }
 
 
-export const getListByGroupQueryOptions = <TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listByGroup>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getListByGroupQueryOptions = <TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listByGroup>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -107,10 +125,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type ListByGroupQueryResult = NonNullable<Awaited<ReturnType<typeof listByGroup>>>
-export type ListByGroupQueryError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
+export type ListByGroupQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
 
 
-export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listByGroup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listByGroup>>,
@@ -120,7 +138,7 @@ export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, 
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listByGroup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listByGroup>>,
@@ -130,12 +148,12 @@ export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, 
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listByGroup>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useListByGroup<TData = Awaited<ReturnType<typeof listByGroup>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listByGroup>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

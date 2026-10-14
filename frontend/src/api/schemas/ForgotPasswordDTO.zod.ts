@@ -7,7 +7,7 @@
 import * as zod from 'zod';
 
 export const ForgotPasswordDTO = zod.object({
-  "email": zod.email().describe('Email address of the account')
+  "email": zod.string()
 });
 
 export type ForgotPasswordDTO = zod.input<typeof ForgotPasswordDTO>;

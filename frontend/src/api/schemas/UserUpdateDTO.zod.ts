@@ -12,8 +12,8 @@ export const userUpdateDTODisplayNameMax = 64;
 
 
 export const UserUpdateDTO = zod.object({
-  "displayName": zod.string().min(userUpdateDTODisplayNameMin).max(userUpdateDTODisplayNameMax).describe('Display name between 3 and 64 characters'),
-  "email": zod.email().describe('Valid email address')
+  "displayName": zod.string().min(userUpdateDTODisplayNameMin).max(userUpdateDTODisplayNameMax).optional().describe('Display name between 3 and 64 characters'),
+  "email": zod.email().optional().describe('Valid email address')
 });
 
 export type UserUpdateDTO = zod.input<typeof UserUpdateDTO>;

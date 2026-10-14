@@ -32,15 +32,10 @@ export type refreshResponse400 = {
   status: 400
 }
 
-export type refreshResponse401 = {
-  data: void
-  status: 401
-}
-
 export type refreshResponseSuccess = (refreshResponse200) & {
   headers: Headers;
 };
-export type refreshResponseError = (refreshResponse400 | refreshResponse401) & {
+export type refreshResponseError = (refreshResponse400) & {
   headers: Headers;
 };
 
@@ -100,7 +95,7 @@ const res = await (fetchFn ?? fetch)(getRefreshUrl(),
 
 export const getRefreshMutationKey = () => ['refresh'] as const;
 
-export const getRefreshMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | void; status?: number },
+export const getRefreshMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext> => {
 
@@ -129,13 +124,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type RefreshMutationResult = NonNullable<Awaited<ReturnType<typeof refresh>>>
     export type RefreshMutationBody = RefreshDTO
-    export type RefreshMutationError = globalThis.Error & { info?: InvalidRequestResponse | void; status?: number }
+    export type RefreshMutationError = globalThis.Error & { info?: InvalidRequestResponse; status?: number }
     export type RefreshMutationVariables = {data: RefreshDTO}
 
     /**
  * @summary Refresh a session
  */
-export const useRefresh = <TError = globalThis.Error & { info?: InvalidRequestResponse | void; status?: number },
+export const useRefresh = <TError = globalThis.Error & { info?: InvalidRequestResponse; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof refresh>>,

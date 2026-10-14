@@ -15,8 +15,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ProblemDetail,
-  _DeleteParams
+  ConflictProblemDetail,
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -26,45 +29,54 @@ export type _deleteResponse204 = {
   status: 204
 }
 
+export type _deleteResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type _deleteResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type _deleteResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
 }
 
 export type _deleteResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
+}
+
+export type _deleteResponse409 = {
+  data: ConflictProblemDetail
+  status: 409
 }
 
 export type _deleteResponseSuccess = (_deleteResponse204) & {
   headers: Headers;
 };
-export type _deleteResponseError = (_deleteResponse403 | _deleteResponse404) & {
+export type _deleteResponseError = (_deleteResponse400 | _deleteResponse401 | _deleteResponse403 | _deleteResponse404 | _deleteResponse409) & {
   headers: Headers;
 };
 
 export const getDeleteUrl = (groupId: number,
-    activityId: number,
-    params: _DeleteParams,) => {
-  const normalizedParams = new URLSearchParams();
+    activityId: number,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities/${activityId}?${stringifiedParams}` : `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities/${activityId}`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities/${activityId}`
 }
 
+/**
+ * @summary Delete an activity
+ */
 export const _delete = async (groupId: number,
-    activityId: number,
-    params: _DeleteParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<_deleteResponseSuccess> => {
+    activityId: number, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<_deleteResponseSuccess> => {
 
-  const res = await (fetchFn ?? fetch)(getDeleteUrl(groupId,activityId,params),
+  const res = await (fetchFn ?? fetch)(getDeleteUrl(groupId,activityId),
   {
     ...options,
     method: 'DELETE'
@@ -78,7 +90,7 @@ export const _delete = async (groupId: number,
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: _deleteResponseError['data'], status?: number} = new globalThis.Error();
-    const data : _deleteResponseError['data'] = body !== null ? body : ''
+    const data : _deleteResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -93,7 +105,7 @@ export const _delete = async (groupId: number,
 
 export const getDeleteMutationKey = () => ['_delete'] as const;
 
-export const getDeleteMutationOptions = <TError = globalThis.Error & { info?: string | ProblemDetail; status?: number },
+export const getDeleteMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,_DeleteMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,_DeleteMutationVariables, TContext> => {
 
@@ -108,9 +120,9 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof _delete>>, _DeleteMutationVariables> = (props) => {
-          const {groupId,activityId,params} = props ?? {};
+          const {groupId,activityId} = props ?? {};
 
-          return  _delete(groupId,activityId,params,fetchOptions, fetcherFn)
+          return  _delete(groupId,activityId,fetchOptions, fetcherFn)
         }
 
 
@@ -122,10 +134,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type _DeleteMutationResult = NonNullable<Awaited<ReturnType<typeof _delete>>>
 
-    export type _DeleteMutationError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
-    export type _DeleteMutationVariables = {groupId: number;activityId: number;params: _DeleteParams}
+    export type _DeleteMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
+    export type _DeleteMutationVariables = {groupId: number;activityId: number}
 
-    export const useDelete = <TError = globalThis.Error & { info?: string | ProblemDetail; status?: number },
+    /**
+ * @summary Delete an activity
+ */
+export const useDelete = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,_DeleteMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof _delete>>,

@@ -10,6 +10,7 @@ import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import {ResetPasswordScreen} from "@/screens/ResetPasswordScreen.tsx";
+import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 
@@ -26,9 +27,12 @@ export const Navigation = () => {
           <Route path="/profile/update">
             <ProfileUpdateScreen />
           </Route>
-          <Route path="/groups/:id">
-            <GroupScreen />
+            <Route path="/groups/:id/members">
+              <GroupMembersScreen />
           </Route>
+            <Route path="/groups/:id">
+              <GroupScreen />
+            </Route>
           <Route path="/groups/:id/activities/new">
             <ActivityCreateScreen />
           </Route>

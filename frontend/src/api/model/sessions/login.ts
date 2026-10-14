@@ -15,8 +15,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
-  ProblemDetail,
   TokenDTO,
   UserLoginDTO
 } from '../../schemas';
@@ -34,12 +35,12 @@ export type loginResponse400 = {
 }
 
 export type loginResponse401 = {
-  data: void
+  data: InvalidCredentialsProblemDetail
   status: 401
 }
 
 export type loginResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
@@ -89,9 +90,9 @@ const res = await (fetchFn ?? fetch)(getLoginUrl(),
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const errorContentType = (res.headers.get('content-type') ?? '').toLowerCase();
+
     const err: globalThis.Error & {info?: loginResponseError['data'], status?: number} = new globalThis.Error();
-    const data : loginResponseError['data'] = body ? (errorContentType.includes('json') ? JSON.parse(body) : body) : {}
+    const data : loginResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -106,7 +107,7 @@ const res = await (fetchFn ?? fetch)(getLoginUrl(),
 
 export const getLoginMutationKey = () => ['login'] as const;
 
-export const getLoginMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | void | ProblemDetail; status?: number },
+export const getLoginMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext> => {
 
@@ -135,13 +136,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
     export type LoginMutationBody = UserLoginDTO
-    export type LoginMutationError = globalThis.Error & { info?: InvalidRequestResponse | void | ProblemDetail; status?: number }
+    export type LoginMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | EntityNotFoundProblemDetail; status?: number }
     export type LoginMutationVariables = {data: UserLoginDTO}
 
     /**
  * @summary Log in, creating a new session
  */
-export const useLogin = <TError = globalThis.Error & { info?: InvalidRequestResponse | void | ProblemDetail; status?: number },
+export const useLogin = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof login>>,
