@@ -2,6 +2,8 @@ import { useGetCatalog } from "@/api/model";
 import { ActivityDTO } from "@/api/schemas";
 import { orvalFetcher } from "@/orval-fetcher";
 
+import styles from "./ActivityCatalog.module.css";
+
 export const Catalog = ({ onSelect }: { onSelect: (activity: ActivityDTO) => void }) => {
   const { data } = useGetCatalog({ fetcher: orvalFetcher });
   const catalog = data?.data ?? [];
@@ -15,5 +17,5 @@ export const Catalog = ({ onSelect }: { onSelect: (activity: ActivityDTO) => voi
     </li>
   ));
 
-  return <ul>{catalogActivity}</ul>;
+  return <ul className={styles.list}>{catalogActivity}</ul>;
 };
