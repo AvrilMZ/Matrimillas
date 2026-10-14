@@ -69,7 +69,7 @@ export const getChangeMemberRoleUrl = (groupId: number,
 
 
 
-  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/members/${username}`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/members/${username}/role`
 }
 
 /**
@@ -96,7 +96,7 @@ export const changeMemberRole = async (groupId: number,
 const res = await (fetchFn ?? fetch)(getChangeMemberRoleUrl(groupId,username),
   {
     ...options,
-    method: 'PATCH',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(updateMemberRoleDTO)
   }
