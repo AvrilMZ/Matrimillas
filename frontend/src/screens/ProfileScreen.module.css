@@ -1,0 +1,143 @@
+.container {
+  width: min(100%, 52rem);
+  color: #f4f7f8;
+}
+
+.eyebrow {
+  margin: 0 0 0.25rem;
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  color: #f4f7f8;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.profileCard,
+.dialog {
+  border: 1px solid #30383c;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  background: #111111;
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 18%);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #3a4145;
+}
+
+.avatar {
+  display: grid;
+  flex: 0 0 5rem;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  border: 2px solid #62c7a9;
+  border-radius: 50%;
+  color: #62c7a9;
+  background: #202426;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.displayName {
+  margin: 0;
+  color: #f4f7f8;
+}
+
+.username {
+  margin: 0.3rem 0 0;
+  color: #aebdc3;
+}
+
+.details {
+  margin: 1.25rem 0;
+}
+
+.details dt {
+  color: #8aa3ad;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.details dd {
+  margin: 0.25rem 0 0;
+  color: #dbe5e8;
+}
+
+.actions,
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.primaryButton,
+.dangerButton,
+.cancelButton {
+  border: 1px solid #2d9b80;
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton,
+.dangerButton {
+  color: #62c7a9;
+  background: #000000;
+}
+
+.dangerButton {
+  border-color: #b85c6a;
+  color: #ef9aa7;
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible,
+.cancelButton:hover,
+.cancelButton:focus-visible {
+  border-color: #62c7a9;
+  color: #8be0c4;
+}
+
+.dangerButton:hover,
+.dangerButton:focus-visible {
+  border-color: #ef9aa7;
+  color: #ffc1ca;
+}
+
+.dialog {
+  margin-top: 1rem;
+}
+
+.dialog h2 {
+  margin-top: 0;
+}
+
+.dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+  border: 1px solid #4b595f;
+  border-radius: 0.45rem;
+  padding: 0.7rem;
+  color: #f4f7f8;
+  background: #202426;
+}
+
+.cancelButton {
+  border-color: #4b595f;
+  color: #c7d0d4;
+  background: #202426;
+}

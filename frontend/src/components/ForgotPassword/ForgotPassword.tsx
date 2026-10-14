@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { useAppForm } from "@/config/use-app-form";
 
+import styles from "./ForgotPassword.module.css";
+
 export const ForgotPasswordFormSchema = z.object({
     email: z.string().min(1, "Email must not be empty"),
 });
@@ -24,9 +26,9 @@ export const ForgotPassword = ({ onSubmit, submitError }: Props) => {
     });
 
     return (
-        <>
-            <h1>Forgot password</h1>
-            <p>
+        <main className={styles.container}>
+            <h1 className={styles.title}>Forgot password</h1>
+            <p className={styles.description}>
                 Enter your email address to request a password recovery link.
             </p>
 
@@ -38,6 +40,6 @@ export const ForgotPassword = ({ onSubmit, submitError }: Props) => {
                     />
                 </formData.FormContainer>
             </formData.AppForm>
-        </>
+        </main>
     );
 };
