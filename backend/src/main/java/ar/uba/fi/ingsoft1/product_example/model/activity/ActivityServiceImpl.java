@@ -1,6 +1,8 @@
 package ar.uba.fi.ingsoft1.product_example.model.activity;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
@@ -30,8 +32,9 @@ public class ActivityServiceImpl implements ActivityService {
     @Override
     @Transactional
     public ActivityDTO create(Long groupId, ActivityCreateDTO dto, String username)
-            throws GroupNotFoundException, UserNotFoundException {
+            throws GroupNotFoundException, UserNotFoundException, MissingPermissionsException {
         Group group = groupService.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        groupService.requireMember(groupId, username);
         User user = userService.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
 
         Activity activity = new Activity();
@@ -50,23 +53,33 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ActivityDTO> listByGroup(Long groupId) {
+    public List<ActivityDTO> listByGroup(Long groupId, String username)
+            throws GroupNotFoundException, MissingPermissionsException {
+        if (!groupService.findById(groupId).isPresent()) {
+            throw new GroupNotFoundException(groupId);
+        }
+        groupService.requireMember(groupId, username);
         return activityRepository.findByGroupId(groupId).stream()
                 .map(ActivityDTO::fromEntity)
                 .toList();
     }
 
     @Override
-    public void delete(Long activityId, String username)
-            throws ActivityNotFoundException, ActivityNotOwnedException, ActivityNotDeletableException {
+    public void delete(Long groupId, Long activityId, String username)
+            throws ActivityNotFoundException, ActivityNotOwnedException, ActivityNotDeletableException,
+                    GroupNotFoundException, MissingPermissionsException {
         Activity activity =
                 activityRepository.findById(activityId).orElseThrow(() -> new ActivityNotFoundException(activityId));
+        if (activity.getGroup().getId() == null || !activity.getGroup().getId().equals(groupId)) {
+            throw new ActivityNotFoundException(activityId);
+        }
 
         if (activity.getStatus() == ActivityStatus.COMPLETED) {
             throw new ActivityNotDeletableException(activityId);
         }
 
-        if (!activity.wasCreatedBy(username) && !activity.getGroup().wasCreatedBy(username)) {
+        GroupMember member = groupService.requireMember(groupId, username);
+        if (!activity.wasCreatedBy(username) && !member.canManageGroup()) {
             throw new ActivityNotOwnedException(activityId, username);
         }
 

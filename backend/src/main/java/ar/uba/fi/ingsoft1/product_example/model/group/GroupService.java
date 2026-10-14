@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
@@ -12,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,14 +27,23 @@ public class GroupService {
     private final UserService userService;
     private final GroupInvitationService groupInvitationService;
 
-    public List<GroupDTO> getGroups(GroupSearchDTO filter) {
-        return groupRepository.findByNameContainingIgnoreCase(filter.name().orElse("")).stream()
+    public List<GroupDTO> getGroups(GroupSearchDTO filter, String username) {
+        return groupMemberRepository
+                .findByUsernameAndGroup_NameContainingIgnoreCase(
+                        username, filter.name().orElse(""))
+                .stream()
+                .map(GroupMember::getGroup)
                 .map(GroupDTO::new)
                 .toList();
     }
 
-    public Optional<GroupDTO> getGroupById(long id) {
-        return groupRepository.findById(id).map(GroupDTO::new);
+    public Optional<GroupDTO> getGroupById(long id, String username) throws MissingPermissionsException {
+        Optional<Group> group = groupRepository.findById(id);
+        if (group.isEmpty()) {
+            return Optional.empty();
+        }
+        requireMember(id, username);
+        return group.map(GroupDTO::new);
     }
 
     public Optional<Group> findById(Long groupId) {
@@ -51,23 +60,21 @@ public class GroupService {
         return new GroupDTO(group);
     }
 
-    public List<GroupMemberDTO> getMembers(long groupId) throws GroupNotFoundException {
+    public List<GroupMemberDTO> getMembers(long groupId, String username)
+            throws GroupNotFoundException, MissingPermissionsException {
         if (!groupRepository.existsById(groupId)) {
             throw new GroupNotFoundException(groupId);
         }
+        requireMember(groupId, username);
         return groupMemberRepository.findByGroupId(groupId).stream()
                 .map(GroupMemberDTO::new)
                 .toList();
     }
 
-    public void inviteMember(long groupId, String inviterUsername, String identifier) throws GroupNotFoundException {
+    public void inviteMember(long groupId, String inviterUsername, String identifier)
+            throws GroupNotFoundException, MissingPermissionsException {
         Group group = findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
-        GroupMember inviter = groupMemberRepository
-                .findByGroupIdAndUsername(groupId, inviterUsername)
-                .orElseThrow(() -> new AccessDeniedException("Only a group administrator can invite members"));
-        if (!inviter.isAdmin()) {
-            throw new AccessDeniedException("Only a group administrator can invite members");
-        }
+        requireAdmin(groupId, inviterUsername);
 
         User invitedUser = userService
                 .findByIdentifier(identifier)
@@ -78,5 +85,55 @@ public class GroupService {
         }
 
         groupInvitationService.createInvite(group, inviterUsername, invitedUser);
+    }
+
+    public GroupMember requireMember(long groupId, String username) throws MissingPermissionsException {
+        return groupMemberRepository
+                .findByGroupIdAndUsername(groupId, username)
+                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+    }
+
+    public GroupMember requireAdmin(long groupId, String username) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, username);
+        if (!member.canManageGroup()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Insufficient Permissions: Only the admin of the group can do this action");
+        }
+        return member;
+    }
+
+    public GroupMember requireReviewer(long groupId, String username) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, username);
+        if (!member.canReview()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Insufficient Permissions: Admin or Reviewer role is required.");
+        }
+        return member;
+    }
+
+    public GroupMemberDTO changeMemberRole(
+            long groupId, String requesterUsername, String targetUsername, GroupRole newRole)
+            throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
+                    AdminRoleConflictException {
+        if (!groupRepository.existsById(groupId)) {
+            throw new GroupNotFoundException(groupId);
+        }
+
+        requireAdmin(groupId, requesterUsername);
+
+        GroupMember target = groupMemberRepository
+                .findByGroupIdAndUsername(groupId, targetUsername)
+                .orElseThrow(() -> new MemberNotFoundException(groupId, targetUsername));
+
+        if (target.isAdmin()) {
+            throw new AdminRoleConflictException("The admin role cannot be modified");
+        }
+
+        if (newRole == GroupRole.ADMIN) {
+            throw new AdminRoleConflictException("The ADMIN role cannot be assigned to another member");
+        }
+
+        target.changeRole(newRole);
+        return new GroupMemberDTO(groupMemberRepository.save(target));
     }
 }

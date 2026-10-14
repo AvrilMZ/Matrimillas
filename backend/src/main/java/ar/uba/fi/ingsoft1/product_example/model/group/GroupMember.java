@@ -40,4 +40,16 @@ public class GroupMember {
     public boolean isAdmin() {
         return role == GroupRole.ADMIN;
     }
+
+    public boolean canReview() {
+        return role.canReview();
+    }
+
+    public boolean canManageGroup() {
+        return role.canManageGroup();
+    }
+
+    public void changeRole(GroupRole newRole) {
+        this.role = newRole;
+    }
 }

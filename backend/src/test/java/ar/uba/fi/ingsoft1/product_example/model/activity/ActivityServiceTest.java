@@ -8,8 +8,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
+import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
@@ -21,6 +25,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Unit Tests
@@ -44,7 +50,7 @@ class ActivityServiceTest {
     private User activityCreator;
 
     @BeforeEach
-    void setup() {
+    void setup() throws Exception {
         activityRepository = mock();
         groupService = mock();
         userService = mock();
@@ -52,7 +58,14 @@ class ActivityServiceTest {
         activityService = new ActivityServiceImpl(activityRepository, groupService, userService);
 
         group = new Group("group-01", GROUP_CREATOR);
+        ReflectionTestUtils.setField(group, "id", GROUP_ID);
         activityCreator = new User(ACTIVITY_CREATOR, "user_1", "user_1@test.com", "password", UserRole.USER);
+        Mockito.when(groupService.requireMember(GROUP_ID, GROUP_CREATOR))
+                .thenReturn(new GroupMember(group, GROUP_CREATOR, GroupRole.ADMIN));
+        Mockito.when(groupService.requireMember(GROUP_ID, ACTIVITY_CREATOR))
+                .thenReturn(new GroupMember(group, ACTIVITY_CREATOR, GroupRole.MEMBER));
+        Mockito.when(groupService.requireMember(GROUP_ID, OTHER_MEMBER))
+                .thenReturn(new GroupMember(group, OTHER_MEMBER, GroupRole.MEMBER));
     }
 
     /**
@@ -104,7 +117,9 @@ class ActivityServiceTest {
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(completedActivity));
 
         // Request must fail
-        assertThrows(ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR));
+        assertThrows(
+                ActivityNotDeletableException.class,
+                () -> activityService.delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR));
 
         // Activity must not have been deleted
         verify(activityRepository, never()).delete(completedActivity);
@@ -122,7 +137,9 @@ class ActivityServiceTest {
         Activity completedActivity = createActivity(ActivityStatus.COMPLETED);
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(completedActivity));
 
-        assertThrows(ActivityNotDeletableException.class, () -> activityService.delete(ACTIVITY_ID, GROUP_CREATOR));
+        assertThrows(
+                ActivityNotDeletableException.class,
+                () -> activityService.delete(GROUP_ID, ACTIVITY_ID, GROUP_CREATOR));
 
         verify(activityRepository, never()).delete(completedActivity);
     }
@@ -140,7 +157,8 @@ class ActivityServiceTest {
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
 
         // Request must fail
-        assertThrows(ActivityNotOwnedException.class, () -> activityService.delete(ACTIVITY_ID, OTHER_MEMBER));
+        assertThrows(
+                ActivityNotOwnedException.class, () -> activityService.delete(GROUP_ID, ACTIVITY_ID, OTHER_MEMBER));
 
         // Activity must not have been deleted
         verify(activityRepository, never()).delete(currentActivity);
@@ -157,7 +175,7 @@ class ActivityServiceTest {
         Activity currentActivity = createActivity(ActivityStatus.ACTIVE);
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
 
-        activityService.delete(ACTIVITY_ID, GROUP_CREATOR);
+        activityService.delete(GROUP_ID, ACTIVITY_ID, GROUP_CREATOR);
 
         // Activity must have been deleted
         verify(activityRepository).delete(currentActivity);
@@ -174,7 +192,7 @@ class ActivityServiceTest {
         Activity currentActivity = createActivity(ActivityStatus.ACTIVE);
         when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
 
-        activityService.delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+        activityService.delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR);
 
         // Activity must have been deleted
         verify(activityRepository).delete(currentActivity);
@@ -237,6 +255,33 @@ class ActivityServiceTest {
         verify(activityRepository).save(any(Activity.class));
     }
 
+    @Test
+    void nonMemberCannotCreateActivity() throws Exception {
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, OTHER_MEMBER))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> activityService.create(GROUP_ID, createRequest(ACTIVITY_NAME, null, null), OTHER_MEMBER));
+
+        verify(activityRepository, never()).save(any(Activity.class));
+    }
+
+    @Test
+    void activityFromAnotherGroupCannotBeDeleted() {
+        Activity currentActivity = createActivity(ActivityStatus.ACTIVE);
+        Group otherGroup = new Group("other-group", GROUP_CREATOR);
+        ReflectionTestUtils.setField(otherGroup, "id", 2L);
+        currentActivity.setGroup(otherGroup);
+        when(activityRepository.findById(ACTIVITY_ID)).thenReturn(Optional.of(currentActivity));
+
+        assertThrows(
+                ActivityNotFoundException.class, () -> activityService.delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR));
+
+        verify(activityRepository, never()).delete(any(Activity.class));
+    }
+
     /**
      * S-48 | "The activity's status should be updated and visible to the other
      * group members"
@@ -286,12 +331,13 @@ class ActivityServiceTest {
      * fields other members need to see.
      */
     @Test
-    void listByGroupReturnsGroupActivities() {
+    void listByGroupReturnsGroupActivities() throws Exception {
         // Simulates a group with an active activity in the database
         Activity activity = createActivity(ActivityStatus.ACTIVE);
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(activityRepository.findByGroupId(GROUP_ID)).thenReturn(List.of(activity));
 
-        List<ActivityDTO> activities = activityService.listByGroup(GROUP_ID);
+        List<ActivityDTO> activities = activityService.listByGroup(GROUP_ID, ACTIVITY_CREATOR);
 
         // Every stored activity must reach the caller, with no entity lost on the way
         assertEquals(1, activities.size());
@@ -307,11 +353,12 @@ class ActivityServiceTest {
      * Test: A group with no activities returns an empty list rather than null.
      */
     @Test
-    void listByGroupReturnsEmptyListWhenGroupHasNoActivities() {
+    void listByGroupReturnsEmptyListWhenGroupHasNoActivities() throws Exception {
         // Group with no activities
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(activityRepository.findByGroupId(GROUP_ID)).thenReturn(List.of());
 
-        List<ActivityDTO> activities = activityService.listByGroup(GROUP_ID);
+        List<ActivityDTO> activities = activityService.listByGroup(GROUP_ID, ACTIVITY_CREATOR);
 
         assertNotNull(activities);
         assertTrue(activities.isEmpty());
