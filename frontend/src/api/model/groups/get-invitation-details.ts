@@ -79,14 +79,14 @@ export const getInvitationDetails = async (token: string, options?: RequestInit,
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const errorContentType = (res.headers.get('content-type') ?? '').toLowerCase();
+
     const err: globalThis.Error & {info?: getInvitationDetailsResponseError['data'], status?: number} = new globalThis.Error();
-    const data : getInvitationDetailsResponseError['data'] = body ? (errorContentType.includes('json') ? JSON.parse(body) : body) : {}
+    const data : getInvitationDetailsResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
   }
-  const data: getInvitationDetailsResponseSuccess['data'] = body !== null ? JSON.parse(body) : {}
+  const data: getInvitationDetailsResponseSuccess['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as getInvitationDetailsResponseSuccess
 }
 
@@ -162,6 +162,7 @@ export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInv
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
 
 
 
