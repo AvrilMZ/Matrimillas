@@ -17,8 +17,10 @@ import type {
 import type {
   ActivityCreateDTO,
   ActivityDTO,
-  CreateParams,
-  ProblemDetail
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -28,42 +30,43 @@ export type createResponse201 = {
   status: 201
 }
 
+export type createResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type createResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type createResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
 }
 
 export type createResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
 export type createResponseSuccess = (createResponse201) & {
   headers: Headers;
 };
-export type createResponseError = (createResponse403 | createResponse404) & {
+export type createResponseError = (createResponse400 | createResponse401 | createResponse403 | createResponse404) & {
   headers: Headers;
 };
 
-export const getCreateUrl = (groupId: number,
-    params: CreateParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getCreateUrl = (groupId: number,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities?${stringifiedParams}` : `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities`
+  return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/activities`
 }
 
 export const create = async (groupId: number,
-    activityCreateDTO: ActivityCreateDTO,
-    params: CreateParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createResponseSuccess> => {
+    activityCreateDTO: ActivityCreateDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createResponseSuccess> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -79,7 +82,7 @@ export const create = async (groupId: number,
     }
     return headers;
   };
-const res = await (fetchFn ?? fetch)(getCreateUrl(groupId,params),
+const res = await (fetchFn ?? fetch)(getCreateUrl(groupId),
   {
     ...options,
     method: 'POST',
@@ -93,7 +96,7 @@ const res = await (fetchFn ?? fetch)(getCreateUrl(groupId,params),
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: createResponseError['data'], status?: number} = new globalThis.Error();
-    const data : createResponseError['data'] = body !== null ? body : ''
+    const data : createResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -108,7 +111,7 @@ const res = await (fetchFn ?? fetch)(getCreateUrl(groupId,params),
 
 export const getCreateMutationKey = () => ['create'] as const;
 
-export const getCreateMutationOptions = <TError = globalThis.Error & { info?: string | ProblemDetail; status?: number },
+export const getCreateMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,CreateMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,CreateMutationVariables, TContext> => {
 
@@ -123,9 +126,9 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof create>>, CreateMutationVariables> = (props) => {
-          const {groupId,data,params} = props ?? {};
+          const {groupId,data} = props ?? {};
 
-          return  create(groupId,data,params,fetchOptions, fetcherFn)
+          return  create(groupId,data,fetchOptions, fetcherFn)
         }
 
 
@@ -137,10 +140,10 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type CreateMutationResult = NonNullable<Awaited<ReturnType<typeof create>>>
     export type CreateMutationBody = ActivityCreateDTO
-    export type CreateMutationError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
-    export type CreateMutationVariables = {groupId: number;data: ActivityCreateDTO;params: CreateParams}
+    export type CreateMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+    export type CreateMutationVariables = {groupId: number;data: ActivityCreateDTO}
 
-    export const useCreate = <TError = globalThis.Error & { info?: string | ProblemDetail; status?: number },
+    export const useCreate = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,CreateMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof create>>,

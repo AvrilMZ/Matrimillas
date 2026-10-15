@@ -7,7 +7,7 @@
 import * as zod from 'zod';
 
 export const DuplicateEntityProblemDetail = zod.object({
-  "type": zod.enum(['urn:product-example:problem:duplicate-entity']),
+  "type": zod.enum(['urn:product-example:problem:duplicate-entity']).optional(),
   "title": zod.string().optional(),
   "status": zod.int().optional(),
   "detail": zod.string().optional(),

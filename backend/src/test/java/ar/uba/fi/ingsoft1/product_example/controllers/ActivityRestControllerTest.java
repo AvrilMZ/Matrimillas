@@ -202,7 +202,7 @@ class ActivityRestControllerTest {
 
         mockMvc.perform(request).andExpect(status().isNoContent());
 
-        verify(activityService).delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+        verify(activityService).delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR);
     }
 
     /**
@@ -215,7 +215,7 @@ class ActivityRestControllerTest {
     void deleteMissingActivityReturnsNotFound() throws Exception {
         doThrow(new ActivityNotFoundException(ACTIVITY_ID))
                 .when(activityService)
-                .delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+                .delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR);
 
         MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", ACTIVITY_CREATOR);
 
@@ -233,7 +233,7 @@ class ActivityRestControllerTest {
     void deleteActivityWithoutPermissionReturnsForbidden() throws Exception {
         doThrow(new ActivityNotOwnedException(ACTIVITY_ID, OTHER_MEMBER))
                 .when(activityService)
-                .delete(ACTIVITY_ID, OTHER_MEMBER);
+                .delete(GROUP_ID, ACTIVITY_ID, OTHER_MEMBER);
 
         MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", OTHER_MEMBER);
 
@@ -252,7 +252,7 @@ class ActivityRestControllerTest {
     void deleteCompletedActivityReturnsConflict() throws Exception {
         doThrow(new ActivityNotDeletableException(ACTIVITY_ID))
                 .when(activityService)
-                .delete(ACTIVITY_ID, ACTIVITY_CREATOR);
+                .delete(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR);
 
         MockHttpServletRequestBuilder request = delete(ACTIVITY_URL).param("username", ACTIVITY_CREATOR);
 
@@ -270,7 +270,7 @@ class ActivityRestControllerTest {
     @Test
     @WithMockUser(username = ACTIVITY_CREATOR)
     void listGroupActivitiesReturnsOk() throws Exception {
-        when(activityService.listByGroup(GROUP_ID)).thenReturn(List.of(createActivityDTO()));
+        when(activityService.listByGroup(GROUP_ID, ACTIVITY_CREATOR)).thenReturn(List.of(createActivityDTO()));
 
         mockMvc.perform(get(ACTIVITIES_URL))
                 .andExpectAll(

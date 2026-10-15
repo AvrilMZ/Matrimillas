@@ -21,8 +21,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  EntityNotFoundProblemDetail,
   GroupMemberDTO,
-  ProblemDetail
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -32,20 +35,30 @@ export type getMembersResponse200 = {
   status: 200
 }
 
+export type getMembersResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type getMembersResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type getMembersResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
 }
 
 export type getMembersResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
 export type getMembersResponseSuccess = (getMembersResponse200) & {
   headers: Headers;
 };
-export type getMembersResponseError = (getMembersResponse403 | getMembersResponse404) & {
+export type getMembersResponseError = (getMembersResponse400 | getMembersResponse401 | getMembersResponse403 | getMembersResponse404) & {
   headers: Headers;
 };
 
@@ -57,6 +70,9 @@ export const getGetMembersUrl = (id: number,) => {
   return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${id}/members`
 }
 
+/**
+ * @summary List group members
+ */
 export const getMembers = async (id: number, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getMembersResponseSuccess> => {
 
   const res = await (fetchFn ?? fetch)(getGetMembersUrl(id),
@@ -73,7 +89,7 @@ export const getMembers = async (id: number, options?: RequestInit, fetchFn?: ty
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: getMembersResponseError['data'], status?: number} = new globalThis.Error();
-    const data : getMembersResponseError['data'] = body !== null ? body : ''
+    const data : getMembersResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -93,7 +109,7 @@ export const getGetMembersQueryKey = (id: number,) => {
     }
 
 
-export const getGetMembersQueryOptions = <TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetMembersQueryOptions = <TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -112,10 +128,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetMembersQueryResult = NonNullable<Awaited<ReturnType<typeof getMembers>>>
-export type GetMembersQueryError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
+export type GetMembersQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
 
 
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMembers>>,
@@ -125,7 +141,7 @@ export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TE
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMembers>>,
@@ -135,12 +151,15 @@ export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TE
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List group members
+ */
 
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: string | ProblemDetail; status?: number }>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

@@ -7,6 +7,8 @@ import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
+import styles from "./SignupScreen.module.css";
+
 const SignupFormSchema = UserCreateDTO.extend({
   repeatPassword: UserCreateDTO.shape.password,
   role: z.string(),
@@ -52,21 +54,22 @@ export const SignupScreen = () => {
 
   return (
     <CommonLayout>
-      <h1>Sign Up</h1>
+      <main className={styles.container}>
+      <h1 className={styles.title}>Sign Up</h1>
       <formData.AppForm>
         <formData.FormContainer extraError={error && new Error(error?.info?.title)}>
           <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
           <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
           <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
-          <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
           <formData.AppField
             name="repeatPassword"
             children={(field) => <field.PasswordField label="Repeat password" />}
           />
+          <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
           <formData.AppField
             name="role"
             children={(field) => (
-              <label>
+              <label className={styles.checkboxLabel}>
                 <input
                   type="checkbox"
                   checked={field.state.value === "ADMIN"}
@@ -78,6 +81,7 @@ export const SignupScreen = () => {
           />
         </formData.FormContainer>
       </formData.AppForm>
+      </main>
     </CommonLayout>
   );
 };

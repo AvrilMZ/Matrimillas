@@ -6,10 +6,18 @@
  */
 import * as zod from 'zod';
 
+
+export const groupDTONameMin = 3;
+export const groupDTONameMax = 64;
+
+
+export const groupDTONameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
+
+
 export const GroupDTO = zod.object({
-  "id": zod.int().optional(),
-  "name": zod.string().optional()
-});
+  "id": zod.int().min(1).optional().describe('Unique identifier of the group'),
+  "name": zod.string().min(groupDTONameMin).max(groupDTONameMax).regex(groupDTONameRegExp).optional().describe('Alphanumeric display name between 3 and 64 characters')
+}).describe('Group returned by the groups API');
 
 export type GroupDTO = zod.input<typeof GroupDTO>;
 export type GroupDTOOutput = zod.output<typeof GroupDTO>;

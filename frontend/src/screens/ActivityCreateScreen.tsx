@@ -1,12 +1,14 @@
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
-import { useCreate, useGetUser } from "@/api/model";
+import { useCreate } from "@/api/model";
 import { ActivityCreateDTO, ActivityDTO } from "@/api/schemas";
 import { Catalog } from "@/components/ActivityCatalog/ActivityCatalog";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
+
+import styles from "./ActivityCreateScreen.module.css";
 
 const ActivityFormSchema = ActivityCreateDTO.extend({
   name: z.string().min(1, "Name is required"),
@@ -17,9 +19,6 @@ const ActivityFormSchema = ActivityCreateDTO.extend({
 export const ActivityCreateScreen = () => {
   const [, navigate] = useLocation();
   const { id } = useParams();
-  const { data } = useGetUser({ fetcher: orvalFetcher });
-
-  const user = data?.data;
 
   const { mutate, error } = useCreate({
     fetcher: orvalFetcher,
@@ -45,7 +44,6 @@ export const ActivityCreateScreen = () => {
           description: value.description,
           deadline: value.deadline,
         },
-        params: { username: user?.username ?? "" },
       }),
   });
 
@@ -56,20 +54,29 @@ export const ActivityCreateScreen = () => {
 
   return (
     <CommonLayout>
-      <h1>Create new activity</h1>
-      <h2>Predefined activities</h2>
-      <Catalog onSelect={fillForm}></Catalog>
-      <h2>New activity</h2>
-      <formData.AppForm>
-        <formData.FormContainer
-          extraError={error && new Error(typeof error.info === "string" ? error.info : error.info?.title)}
-        >
-          <formData.AppField name="name" children={(field) => <field.TextField label="Name:" />} />
-          <formData.AppField name="description" children={(field) => <field.TextField label="Description:" />} />
-          <formData.AppField name="deadline" children={(field) => <field.DateField label="Deadline:" />} />
-        </formData.FormContainer>
-      </formData.AppForm>
-      <button onClick={() => navigate(`/groups/${id}`)}>Cancel</button>
+      <main className={styles.container}>
+        <p className={styles.eyebrow}>Group activity</p>
+        <h1 className={styles.title}>Create new activity</h1>
+        <section className={styles.catalogSection}>
+          <h2 className={styles.sectionTitle}>Predefined activities</h2>
+          <Catalog onSelect={fillForm}></Catalog>
+        </section>
+        <section className={styles.formSection}>
+          <h2 className={styles.sectionTitle}>New activity</h2>
+          <formData.AppForm>
+            <formData.FormContainer
+              extraError={error && new Error(typeof error.info === "string" ? error.info : error.info?.title)}
+            >
+              <formData.AppField name="name" children={(field) => <field.TextField label="Name:" />} />
+              <formData.AppField name="description" children={(field) => <field.TextField label="Description:" />} />
+              <formData.AppField name="deadline" children={(field) => <field.DateField label="Deadline:" />} />
+            </formData.FormContainer>
+          </formData.AppForm>
+          <button className={styles.cancelButton} onClick={() => navigate(`/groups/${id}`)}>
+            Cancel
+          </button>
+        </section>
+      </main>
     </CommonLayout>
   );
 };

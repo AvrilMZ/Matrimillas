@@ -4,6 +4,8 @@ import { Link } from "wouter";
 import { UserLoginDTO } from "@/api/schemas";
 import { useAppForm } from "@/config/use-app-form";
 
+import styles from "./Login.module.css";
+
 const LoginFormSchema = UserLoginDTO.extend({
   username: UserLoginDTO.shape.username.min(1, "Username must not be empty"),
   password: UserLoginDTO.shape.password.min(1, "Password must not be empty"),
@@ -31,8 +33,8 @@ export function Login({ onSubmit, submitError }: Props) {
   });
 
   return (
-    <>
-      <h1>Log In</h1>
+    <main className={styles.container}>
+      <h1 className={styles.title}>Log In</h1>
       <formData.AppForm>
         <formData.FormContainer extraError={submitError}>
           <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
@@ -58,6 +60,6 @@ export function Login({ onSubmit, submitError }: Props) {
           ¿Olvidaste tu contraseña?
         </Link>
       </p>
-    </>
+    </main>
   );
 }
