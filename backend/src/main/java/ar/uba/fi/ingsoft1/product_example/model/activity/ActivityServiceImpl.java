@@ -68,6 +68,8 @@ public class ActivityServiceImpl implements ActivityService {
     public void delete(Long groupId, Long activityId, String username)
             throws ActivityNotFoundException, ActivityNotOwnedException, ActivityNotDeletableException,
                     GroupNotFoundException, MissingPermissionsException {
+        GroupMember member = groupService.requireMember(groupId, username);
+
         Activity activity =
                 activityRepository.findById(activityId).orElseThrow(() -> new ActivityNotFoundException(activityId));
         if (activity.getGroup().getId() == null || !activity.getGroup().getId().equals(groupId)) {
@@ -77,8 +79,6 @@ public class ActivityServiceImpl implements ActivityService {
         if (activity.getStatus() == ActivityStatus.COMPLETED) {
             throw new ActivityNotDeletableException(activityId);
         }
-
-        GroupMember member = groupService.requireMember(groupId, username);
         if (!activity.wasCreatedBy(username) && !member.canManageGroup()) {
             throw new ActivityNotOwnedException(activityId, username);
         }
