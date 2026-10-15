@@ -218,13 +218,16 @@ class GroupServiceTest {
      */
     @Test
     void getGroupsWithoutFilterReturnsOnlyGroupsOfAuthenticatedUser() {
-        when(groupMemberRepository.findByUsernameAndGroup_NameContainingIgnoreCase(GROUP_ADMIN, ""))
-                .thenReturn(List.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+        var otherGroup = new Group("group_2", GROUP_MEMBER);
+        ReflectionTestUtils.setField(otherGroup, "id", 2L);
+        when(groupMemberRepository.findByUsernameAndGroup_NameContainingIgnoreCase(GROUP_MEMBER, ""))
+                .thenReturn(List.of(new GroupMember(otherGroup, GROUP_MEMBER, GroupRole.ADMIN)));
 
-        List<GroupDTO> groups = groupService.getGroups(new GroupSearchDTO(Optional.empty()), GROUP_ADMIN);
+        List<GroupDTO> groups =
+                groupService.getGroupsVisibleToUserAsDTO(new GroupSearchDTO(Optional.empty()), GROUP_MEMBER);
 
         assertEquals(1, groups.size());
-        assertEquals(GROUP_NAME, groups.get(0).name());
+        assertEquals("group_2", groups.get(0).name());
     }
 
     /**
@@ -256,29 +259,29 @@ class GroupServiceTest {
     @Test
     void getGroupCategoryFindsCategoryIgnoringCase() throws Exception {
         aCategory("Chores");
+        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        String categoryName = groupService.getGroupCategory(GROUP_ID, "CHORES", GroupCategory::getName);
+        var category = groupService.getGroupCategoryForUser(GROUP_ID, "CHORES", GROUP_ADMIN);
 
-        assertEquals("Chores", categoryName);
+        assertEquals("Chores", category.name());
     }
 
     @Test
     void getGroupCategoryOfMissingGroupFailsWithNotFound() {
         when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUsername(MISSING_GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.empty());
 
-        assertThrows(
-                NoSuchEntityException.class,
-                () -> groupService.getGroupCategory(MISSING_GROUP_ID, "Chores", GroupCategory::getName));
+        assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategory(MISSING_GROUP_ID, "Chores"));
     }
 
     @Test
     void getMissingGroupCategoryFailsWithNotFound() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        assertThrows(
-                NoSuchEntityException.class,
-                () -> groupService.getGroupCategory(GROUP_ID, "Chores", GroupCategory::getName));
+        assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategory(GROUP_ID, "Chores"));
     }
 
     @Test
@@ -287,18 +290,18 @@ class GroupServiceTest {
         aCategory("Shopping");
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        List<String> categories = groupService.getGroupCategories(GROUP_ID, GroupCategory::getName);
+        var categories = groupService.getGroupCategories(GROUP_ID);
 
-        assertEquals(List.of("Chores", "Shopping"), categories);
+        assertEquals(
+                List.of("Chores", "Shopping"),
+                categories.stream().map(GroupCategory::getName).toList());
     }
 
     @Test
     void getGroupCategoriesOfMissingGroupFailsWithNotFound() {
         when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
-        assertThrows(
-                NoSuchEntityException.class,
-                () -> groupService.getGroupCategories(MISSING_GROUP_ID, GroupCategory::getName));
+        assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategories(MISSING_GROUP_ID));
     }
 
     @Test
@@ -307,9 +310,9 @@ class GroupServiceTest {
         CreateGroupCategoryDTO data =
                 new CreateGroupCategoryDTO("Chores", Optional.of(3), Optional.of(Duration.ofHours(1)));
 
-        String categoryName = groupService.createGroupCategory(GROUP_ID, data, GroupCategory::getName);
+        var category = groupService.createGroupCategory(GROUP_ID, data);
 
-        assertEquals("Chores", categoryName);
+        assertEquals("Chores", category.getName());
         assertEquals(1, group.getCategories().size());
         assertEquals(3, group.getCategories().getFirst().getMaxSubmissions());
         assertEquals(Duration.ofHours(1), group.getCategories().getFirst().getCooldown());
@@ -324,9 +327,7 @@ class GroupServiceTest {
         assertThrows(
                 DuplicateEntityException.class,
                 () -> groupService.createGroupCategory(
-                        GROUP_ID,
-                        new CreateGroupCategoryDTO("CHORES", Optional.empty(), Optional.empty()),
-                        GroupCategory::getName));
+                        GROUP_ID, new CreateGroupCategoryDTO("CHORES", Optional.empty(), Optional.empty())));
 
         verify(groupRepository, never()).save(any(Group.class));
     }
@@ -338,12 +339,12 @@ class GroupServiceTest {
         ModifyGroupCategory data =
                 new ModifyGroupCategory(Optional.of("Errands"), Optional.of(2), Optional.of(Duration.ofMinutes(30)));
 
-        String categoryName = groupService.updateGroupCategory(GROUP_ID, "CHORES", data, GroupCategory::getName);
+        var resultingCategory = groupService.updateGroupCategory(GROUP_ID, "CHORES", data);
 
-        assertEquals("Errands", categoryName);
-        assertEquals("Errands", category.getName());
-        assertEquals(2, category.getMaxSubmissions());
-        assertEquals(Duration.ofMinutes(30), category.getCooldown());
+        assertEquals("Errands", resultingCategory.getName());
+        assertEquals("Errands", resultingCategory.getName());
+        assertEquals(2, resultingCategory.getMaxSubmissions());
+        assertEquals(Duration.ofMinutes(30), resultingCategory.getCooldown());
         verify(groupRepository).save(group);
     }
 
@@ -358,8 +359,7 @@ class GroupServiceTest {
                 () -> groupService.updateGroupCategory(
                         GROUP_ID,
                         "Chores",
-                        new ModifyGroupCategory(Optional.of("SHOPPING"), Optional.empty(), Optional.empty()),
-                        GroupCategory::getName));
+                        new ModifyGroupCategory(Optional.of("SHOPPING"), Optional.empty(), Optional.empty())));
 
         assertEquals("Chores", original.getName());
         verify(groupRepository, never()).save(any(Group.class));
@@ -374,8 +374,7 @@ class GroupServiceTest {
                 () -> groupService.updateGroupCategory(
                         GROUP_ID,
                         "Chores",
-                        new ModifyGroupCategory(Optional.empty(), Optional.empty(), Optional.empty()),
-                        GroupCategory::getName));
+                        new ModifyGroupCategory(Optional.empty(), Optional.empty(), Optional.empty())));
     }
 
     /* ====== INVITATION TESTS - SCRUM-50 ====== */

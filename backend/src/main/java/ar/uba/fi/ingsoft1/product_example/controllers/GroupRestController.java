@@ -52,7 +52,7 @@ class GroupRestController {
                             array = @ArraySchema(schema = @Schema(implementation = GroupDTO.class))))
     public List<GroupDTO> getGroups(
             @ParameterObject @ModelAttribute GroupSearchDTO filter, Authentication authentication) {
-        return groupService.getGroups(filter, authentication.getName());
+        return groupService.getGroupsVisibleToUserAsDTO(filter, authentication.getName());
     }
 
     @GetMapping("/{id}")
