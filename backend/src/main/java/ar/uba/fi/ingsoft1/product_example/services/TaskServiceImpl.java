@@ -1,0 +1,205 @@
+package ar.uba.fi.ingsoft1.product_example.services;
+
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
+import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
+import ar.uba.fi.ingsoft1.product_example.model.task.TaskMapper;
+import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class TaskServiceImpl implements TaskService {
+
+    private static final String HOUSEHOLD_TASKS_CATEGORY = "Tareas del hogar";
+    private static final List<String> PREDEFINED_TASKS = List.of(
+            "Cocinar",
+            "Lavar la ropa",
+            "Lavar los platos",
+            "Ordenar",
+            "Hacer las compras",
+            "Limpiar el baño",
+            "Pasar la aspiradora",
+            "Sacar la basura");
+
+    private final TaskRepository taskRepository;
+    private final GroupRepository groupRepository;
+    private final GroupServiceImpl groupService;
+    private final GroupCategoryRepository groupCategoryRepository;
+
+    @Autowired
+    TaskServiceImpl(
+            TaskRepository taskRepository,
+            GroupRepository groupRepository,
+            GroupServiceImpl groupService,
+            GroupCategoryRepository groupCategoryRepository) {
+        this.taskRepository = taskRepository;
+        this.groupRepository = groupRepository;
+        this.groupService = groupService;
+        this.groupCategoryRepository = groupCategoryRepository;
+    }
+
+    @Override
+    public void seedTasksForGroup(Long groupId, String creatorUsername) throws NoSuchEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+        GroupMember creator = group.getMembers().stream()
+                .filter(member -> member.getUsername().equals(creatorUsername))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchEntityException(creatorUsername));
+        GroupCategory category = group.getCategories().stream()
+                .filter(existing -> existing.getName().equals(HOUSEHOLD_TASKS_CATEGORY))
+                .findFirst()
+                .orElseGet(() -> group.addCategory(HOUSEHOLD_TASKS_CATEGORY));
+
+        Date dueDate = Date.from(Instant.now().plus(1, ChronoUnit.DAYS));
+
+        taskRepository.saveAll(PREDEFINED_TASKS.stream()
+                .map(title -> new Task(
+                        group,
+                        category,
+                        creator,
+                        title,
+                        1,
+                        dueDate,
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.MEDIUM,
+                        EvidenceType.NONE))
+                .toList());
+    }
+
+    @Override
+    public List<TaskDTO> getTasksForGroupWithUser(Long groupId, String username)
+            throws NoSuchEntityException, MissingPermissionsException {
+        return getTasksForGroupWithUser(
+                groupId, new TaskFilterDTO(null, null, null, null, null, null, null, null), username);
+    }
+
+    @Override
+    public List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, String username)
+            throws NoSuchEntityException, MissingPermissionsException {
+        groupService.requireMember(groupId, username);
+        return getTasksForGroup(groupId).stream()
+                .filter(task -> filter.title()
+                        .map(title -> task.getTitle().toLowerCase().contains(title.toLowerCase()))
+                        .orElse(true))
+                .filter(task -> filter.categoryName()
+                        .map(category -> task.getCategoryName().equalsIgnoreCase(category))
+                        .orElse(true))
+                .filter(task -> filter.creatorUsername()
+                        .map(creator -> task.getCreatorUsername().equalsIgnoreCase(creator))
+                        .orElse(true))
+                .filter(task -> filter.priority()
+                        .map(priority -> task.getPriority() == priority)
+                        .orElse(true))
+                .filter(task -> filter.approvalMethod()
+                        .map(method -> task.getApprovalMethod() == method)
+                        .orElse(true))
+                .filter(task -> filter.evidenceType()
+                        .map(type -> task.getEvidenceType() == type)
+                        .orElse(true))
+                .filter(task -> filter.dueDateFrom()
+                        .map(date -> !task.getDueDate().before(Date.from(date)))
+                        .orElse(true))
+                .filter(task -> filter.dueDateTo()
+                        .map(date -> !task.getDueDate().after(Date.from(date)))
+                        .orElse(true))
+                .map(TaskMapper::mapToDTO)
+                .toList();
+    }
+
+    List<Task> getTasksForGroup(Long groupId) throws NoSuchEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+        return taskRepository.findAllByGroupAndDeletedAtIsNull(group);
+    }
+
+    @Override
+    public TaskDTO createTaskWithUser(Long groupId, String creatorUsername, CreateTaskDTO createTaskDTO)
+            throws NoSuchEntityException, MissingPermissionsException {
+        groupService.requireMember(groupId, creatorUsername);
+        return TaskMapper.mapToDTO(createTask(groupId, creatorUsername, createTaskDTO));
+    }
+
+    Task createTask(Long groupId, String creatorUsername, CreateTaskDTO createTaskDTO) throws NoSuchEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+        var dto = createTaskDTO;
+        var category = group.getCategories().stream()
+                .filter(c -> c.getGroup().equals(group) && c.getName().equals(dto.categoryName()))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchEntityException(dto.categoryName()));
+
+        var taskCreator = group.getMembers().stream()
+                .filter(m -> m.getUsername().equals(creatorUsername))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchEntityException(creatorUsername));
+
+        var task = new Task(
+                group,
+                category,
+                taskCreator,
+                dto.title(),
+                dto.maxMembersPerSubmission(),
+                dto.dueDate(),
+                dto.approvalMethod(),
+                dto.priority(),
+                dto.evidenceType());
+        return taskRepository.save(task);
+    }
+
+    @Override
+    public TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, String username)
+            throws NoSuchEntityException, MissingPermissionsException {
+        groupService.requireAdmin(getGroupIdForTask(taskId), username);
+
+        return TaskMapper.mapToDTO(updateTask(taskId, modifyTaskDTO));
+    }
+
+    Task updateTask(Long taskId, ModifyTaskDTO modifyTaskDTO) throws NoSuchEntityException {
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+
+        var dto = modifyTaskDTO;
+        dto.title().ifPresent(task::setTitle);
+        dto.maxMembersPerSubmission().ifPresent(task::setMaxMembersPerSubmission);
+        dto.dueDate().ifPresent(task::setDueDate);
+        dto.approvalMethod().ifPresent(task::setApprovalMethod);
+        dto.priority().ifPresent(task::setPriority);
+        dto.evidenceType().ifPresent(task::setEvidenceType);
+        return taskRepository.save(task);
+    }
+
+    @Override
+    public void deleteTaskWithUser(Long taskId, String username)
+            throws NoSuchEntityException, MissingPermissionsException {
+        groupService.requireAdmin(getGroupIdForTask(taskId), username);
+        deleteTask(taskId);
+    }
+
+    void deleteTask(Long taskId) throws NoSuchEntityException {
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        task.setDeletedAt(new Date());
+        taskRepository.save(task);
+    }
+
+    @Override
+    public Long getGroupIdForTask(Long taskId) throws NoSuchEntityException {
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        return task.getGroup().getId();
+    }
+}

@@ -1,0 +1,135 @@
+package ar.uba.fi.ingsoft1.product_example.model.task;
+
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.util.Date;
+import lombok.*;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+@Entity
+@Table(
+        name = "task",
+        check = {
+            @CheckConstraint(
+                    name = "task_max_members_per_submission_at_least_1",
+                    constraint = "max_members_per_submission >= 1"),
+            @CheckConstraint(name = "task_due_date_after_posted_date", constraint = "due_date >= posted_date")
+        })
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Getter
+@EntityListeners(AuditingEntityListener.class)
+public class Task {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "group_id", nullable = false, referencedColumnName = "id", updatable = false)
+    private Group group;
+
+    @Setter
+    @Column(nullable = false, name = "category")
+    private String categoryName;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
+    @JoinColumns({
+        @JoinColumn(name = "group_id", referencedColumnName = "group_id", insertable = false, updatable = false),
+        @JoinColumn(
+                name = "category",
+                referencedColumnName = "name",
+                insertable = false,
+                updatable = false,
+                nullable = false)
+    })
+    private GroupCategory groupCategory;
+
+    @Column(nullable = false, name = "creator", updatable = false)
+    private String creatorUsername;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumns({
+        @JoinColumn(name = "group_id", referencedColumnName = "group_id", insertable = false, updatable = false),
+        @JoinColumn(
+                name = "creator",
+                referencedColumnName = "username",
+                nullable = false,
+                insertable = false,
+                updatable = false)
+    })
+    private GroupMember creator;
+
+    @Column(nullable = false)
+    @Setter
+    private String title;
+
+    @Column(nullable = false)
+    @Min(value = 1, message = "maxMembersPerSubmission must be at least 1")
+    @Setter
+    private int maxMembersPerSubmission;
+
+    @CreatedDate
+    @Column(nullable = false, updatable = false)
+    private Date postedDate = new Date();
+
+    @Column
+    @Setter
+    private Date deletedAt;
+
+    @NotNull
+    @Column(nullable = false)
+    @Setter
+    private Date dueDate;
+
+    @Column(nullable = false)
+    @Setter
+    @Enumerated(EnumType.STRING)
+    private ApprovalMethod approvalMethod;
+
+    @Column(nullable = false)
+    @Setter
+    @Enumerated(EnumType.STRING)
+    private TaskPriority priority;
+
+    @Column(nullable = false)
+    @Setter
+    @Enumerated(EnumType.STRING)
+    private EvidenceType evidenceType;
+
+    @Builder
+    public Task(
+            Group group,
+            GroupCategory groupCategory,
+            GroupMember creator,
+            String title,
+            int maxMembersPerSubmission,
+            Date dueDate,
+            ApprovalMethod approvalMethod,
+            TaskPriority priority,
+            EvidenceType evidenceType) {
+
+        if (idsMismatch(group.getId(), groupCategory.getGroup().getId())
+                || idsMismatch(group.getId(), creator.getGroup().getId()))
+            throw new IllegalArgumentException("Task, GroupCategory, and Creator must belong to the same group");
+
+        this.group = group;
+        this.categoryName = groupCategory.getName();
+        this.groupCategory = groupCategory;
+        this.creator = creator;
+        this.creatorUsername = creator.getUsername();
+        this.title = title;
+        this.maxMembersPerSubmission = maxMembersPerSubmission;
+        this.dueDate = dueDate;
+        this.approvalMethod = approvalMethod;
+        this.priority = priority;
+        this.evidenceType = evidenceType;
+    }
+
+    private boolean idsMismatch(Long id1, Long id2) {
+        return id1 != null && id2 != null && !id1.equals(id2);
+    }
+}

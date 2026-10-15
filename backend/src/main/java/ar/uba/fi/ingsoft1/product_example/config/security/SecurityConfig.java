@@ -61,6 +61,8 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/groups/**")
                         .authenticated()
+                        .requestMatchers("/tasks/**")
+                        .authenticated()
                         .requestMatchers(HttpMethod.POST, "/brands")
                         .hasRole(UserRole.ADMIN.toString())
                         .requestMatchers(HttpMethod.POST, "/products")
