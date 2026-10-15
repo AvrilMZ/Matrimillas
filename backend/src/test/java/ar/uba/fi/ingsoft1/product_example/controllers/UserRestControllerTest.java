@@ -15,11 +15,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
-import ar.uba.fi.ingsoft1.product_example.model.user.User;
-import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
-import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import java.util.Optional;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -212,9 +211,9 @@ class UserRestControllerTest {
     @Test
     @WithMockUser(username = "myuser")
     void getCurrentUserReturnsAuthenticatedUser() throws Exception {
-        when(userService.findByUsername("myuser"))
-                .thenReturn(
-                        Optional.of(new User("myuser", "My Real Name", "user@example.com", "password", UserRole.USER)));
+        when(userService.findByUsernameAsUserDTO(eq("myuser")))
+                .thenAnswer(call -> Optional.of(new UserDTO("myuser", "My Real Name", "user@example.com")));
+        ;
 
         mockMvc.perform(get("/user"))
                 .andExpectAll(
@@ -234,7 +233,7 @@ class UserRestControllerTest {
     @Test
     @WithMockUser(username = "myuser")
     void getCurrentUserThatNoLongerExistsReturnsNotFound() throws Exception {
-        when(userService.findByUsername("myuser")).thenReturn(Optional.empty());
+        when(userService.findByUsernameAsUserDTO(eq("myuser"))).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/user")).andExpect(status().isNotFound());
     }
@@ -256,7 +255,7 @@ class UserRestControllerTest {
 
         mockMvc.perform(request).andExpect(status().isNoContent());
 
-        verify(userService).updateUser(eq("myuser"), any());
+        verify(userService).updateUserAsUserDTO(eq("myuser"), any());
     }
 
     /**
@@ -269,7 +268,7 @@ class UserRestControllerTest {
     @Disabled("Bug SCRUM-90: PATCH /user devuelve 500")
     @WithMockUser(username = "myuser")
     void updateCurrentUserWithTakenEmailReturnsConflict() throws Exception {
-        when(userService.updateUser(eq("myuser"), any())).thenThrow(new DuplicateEntityException("email"));
+        when(userService.updateUserAsUserDTO(eq("myuser"), any())).thenThrow(new DuplicateEntityException("email"));
 
         var request =
                 patch("/user").content("{\"email\":\"taken@example.com\"}").contentType(MediaType.APPLICATION_JSON);
@@ -292,6 +291,6 @@ class UserRestControllerTest {
 
         mockMvc.perform(request).andExpect(status().isUnauthorized());
 
-        verify(userService, never()).updateUser(any(), any());
+        verify(userService, never()).updateUserAsUserDTO(any(), any());
     }
 }

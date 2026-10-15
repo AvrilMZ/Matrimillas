@@ -1,9 +1,12 @@
 package ar.uba.fi.ingsoft1.product_example.model.groupcategory;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.*;
 
 @Entity
@@ -39,6 +42,9 @@ public class GroupCategory {
 
     @Setter
     private Duration cooldown;
+
+    @OneToMany(mappedBy = "groupCategory", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<Task> tasks = new ArrayList<>();
 
     public GroupCategory(Group group, String name) {
         this.group = group;

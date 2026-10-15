@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,12 @@ public class Group {
 
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<GroupCategory> categories = new ArrayList<>();
+
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<Task> tasks = new ArrayList<>();
+
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<GroupMember> members = new ArrayList<>();
 
     public Group(String name, String usernameCreator) {
         this.name = name;
