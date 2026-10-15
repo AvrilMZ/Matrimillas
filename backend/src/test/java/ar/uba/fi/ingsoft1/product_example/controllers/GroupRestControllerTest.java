@@ -171,7 +171,7 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupsReturnsOk() throws Exception {
-        when(groupService.getGroups(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
+        when(groupService.getGroupsVisibleToUserAsDTO(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUPS_URL))
                 .andExpectAll(
@@ -183,12 +183,13 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN)
     void getGroupsPassesNameQueryParameterToService() throws Exception {
-        when(groupService.getGroups(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
+        when(groupService.getGroupsVisibleToUserAsDTO(any(), eq(GROUP_ADMIN))).thenReturn(List.of(createGroupDTO()));
 
         mockMvc.perform(get(GROUPS_URL).queryParam("name", GROUP_NAME)).andExpect(status().isOk());
 
         verify(groupService)
-                .getGroups(argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))), eq(GROUP_ADMIN));
+                .getGroupsVisibleToUserAsDTO(
+                        argThat(filter -> filter.name().equals(Optional.of(GROUP_NAME))), eq(GROUP_ADMIN));
     }
 
     /**
