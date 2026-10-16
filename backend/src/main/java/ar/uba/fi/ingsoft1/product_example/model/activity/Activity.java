@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "activities")
@@ -35,6 +37,12 @@ public class Activity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_user_id")
     private User createdBy;
+
+    @Enumerated(EnumType.STRING)
+    private ApprovalMode approvalMode = ApprovalMode.ONE_REVIEWER;
+
+    @OneToMany(mappedBy = "activity", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<TaskSubmission> submissions = new ArrayList<>();
 
     public boolean wasCreatedBy(String username) {
         return this.createdBy.getUsername().equals(username);
@@ -106,5 +114,26 @@ public class Activity {
 
     public void setCreatedBy(User createdBy) {
         this.createdBy = createdBy;
+    }
+
+    public ApprovalMode getApprovalMode() {
+        return approvalMode;
+    }
+
+    public void setApprovalMode(ApprovalMode approvalMode) {
+        this.approvalMode = approvalMode;
+    }
+
+    public List<TaskSubmission> getSubmissions() {
+        return submissions;
+    }
+
+    public void setSubmissions(List<TaskSubmission> submissions) {
+        this.submissions = submissions;
+    }
+
+    public void addSubmission(TaskSubmission submission) {
+        submissions.add(submission);
+        submission.setActivity(this); // Asigna la actividad actual
     }
 }
