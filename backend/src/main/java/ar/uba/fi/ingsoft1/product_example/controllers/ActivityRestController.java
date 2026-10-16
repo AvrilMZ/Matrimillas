@@ -1,14 +1,15 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityService;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -83,5 +84,50 @@ public class ActivityRestController {
                             array = @ArraySchema(schema = @Schema(implementation = ActivityDTO.class))))
     public List<ActivityDTO> getCatalog() {
         return activityService.getCatalog();
+    }
+
+    @PostMapping("/groups/{groupId}/activities/{activityId}/submissions")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Submit evidence for an activity")
+    @ApiResponse(responseCode = "201", description = "Submission created")
+    @ApiResponse(responseCode = "403", description = "User is not a member of the group")
+    @ApiResponse(responseCode = "404", description = "Activity or group not found")
+    public TaskSubmissionDTO submitTask(
+            @PathVariable Long groupId,
+            @PathVariable Long activityId,
+            @Valid @RequestBody TaskSubmissionCreateDTO dto,
+            Authentication authentication)
+            throws GroupNotFoundException, ActivityNotFoundException, UserNotFoundException,
+                    MissingPermissionsException {
+        return activityService.submitTask(groupId, activityId, dto, authentication.getName());
+    }
+
+    @GetMapping("/groups/{groupId}/activities/{activityId}/submissions")
+    @Operation(summary = "List submissions for an activity")
+    @ApiResponse(responseCode = "200", description = "Submissions returned")
+    @ApiResponse(responseCode = "403", description = "User is not a member of the group")
+    @ApiResponse(responseCode = "404", description = "Activity or group not found")
+    public List<TaskSubmissionDTO> getSubmissionsByActivity(
+            @PathVariable Long groupId, @PathVariable Long activityId, Authentication authentication)
+            throws GroupNotFoundException, ActivityNotFoundException, MissingPermissionsException {
+        return activityService.getSubmissionsByActivity(groupId, activityId, authentication.getName());
+    }
+
+    @PostMapping("/groups/{groupId}/submissions/{submissionId}/reviews")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Review a task submission (Reviewers or admins only)")
+    @ApiResponse(responseCode = "201", description = "Review submitted")
+    @ApiResponse(
+            responseCode = "403",
+            description = "User is not a reviewer/owner or tried to review their own submission")
+    @ApiResponse(responseCode = "404", description = "Submission not found")
+    @ApiResponse(responseCode = "409", description = "User has already reviewed this submission")
+    public TaskReviewDTO reviewSubmission(
+            @PathVariable Long groupId,
+            @PathVariable Long submissionId,
+            @Valid @RequestBody TaskReviewCreateDTO dto,
+            Authentication authentication)
+            throws GroupNotFoundException, NoSuchEntityException, MissingPermissionsException, ConflictException {
+        return activityService.reviewSubmission(groupId, submissionId, dto, authentication.getName());
     }
 }
