@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ar.uba.fi.ingsoft1.product_example.controllers.UserRestController;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ForgotPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
@@ -27,7 +28,7 @@ class UserRestControllerTest {
     }
 
     @Test
-    void forgotPassword_callsServiceAndReturnsOk() {
+    void forgotPassword_callsServiceAndReturnsOk() throws UserNotFoundException {
         var dto = new ForgotPasswordDTO("user@example.com");
 
         ResponseEntity<Void> response = userRestController.forgotPassword(dto);
