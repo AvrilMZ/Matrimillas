@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import java.util.Optional;
 import org.junit.jupiter.api.Disabled;
@@ -69,6 +71,7 @@ class UserRestControllerTest {
                         jsonPath("$.accessToken").value("access"),
                         jsonPath("$.refreshToken").value("refresh"));
     }
+
     /**
      * S-44 | "The system must verify that the username and email are not already
      * registered"
@@ -174,6 +177,27 @@ class UserRestControllerTest {
         mockMvc.perform(request).andExpect(status().isBadRequest());
 
         verify(userService, never()).createUserAndLogin(any());
+    }
+
+    /**
+     * S-43 | A password reset request must only succeed for an email address
+     * associated with an account.
+     *
+     * Test: Requesting a password reset for an unknown email returns 404 Not Found.
+     */
+    @Test
+    void forgotPasswordWithUnknownEmailReturnsNotFound() throws Exception {
+        doThrow(new UserNotFoundException("nonexistent@example.com"))
+                .when(userService)
+                .requestPasswordReset("nonexistent@example.com");
+
+        var request = post("/users/forgot-password")
+                .content("{\"email\":\"nonexistent@example.com\"}")
+                .contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$.type").value("urn:product-example:problem:entity-not-found"));
     }
 
     /* ====== CURRENT USER TESTS - SCRUM-45 ====== */

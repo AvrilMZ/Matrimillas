@@ -197,15 +197,15 @@ class UserServiceTest {
     /* ====== USER CHANGE PASSWORD - SCRUM-54 ====== */
 
     @Test
-    void requestPasswordReset_existingUser_sendsEmail() {
+    void requestPasswordReset_existingUser_sendsEmail() throws UserNotFoundException {
         userService.requestPasswordReset(EMAIL);
 
         verify(passwordResetMailService).sendResetPasswordMail(eq(EMAIL), anyString());
     }
 
     @Test
-    void requestPasswordReset_nonExistingUser_doesNothing() {
-        userService.requestPasswordReset("nonexistent@example.com");
+    void requestPasswordReset_nonExistingUser_throwsException() throws UserNotFoundException {
+        assertThrows(UserNotFoundException.class, () -> userService.requestPasswordReset("nonexistent@example.com"));
 
         verify(passwordResetMailService, never()).sendResetPasswordMail(anyString(), anyString());
     }
