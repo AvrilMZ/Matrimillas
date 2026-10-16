@@ -1,57 +1,61 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 
-import { getListByGroupQueryKey, useDelete } from "@/api/model";
-import { ActivityDTO } from "@/api/schemas";
+import { getGetTasksForGroupQueryKey, useDeleteTask } from "@/api/model";
+import { TaskDTO } from "@/api/schemas";
 import { orvalFetcher } from "@/orval-fetcher";
 
 export const ActivityItem = ({
   groupId,
-  activity,
+  task,
   canDelete,
 }: {
   groupId: number;
-  activity: ActivityDTO;
+  task: TaskDTO;
   canDelete: boolean;
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const queryClient = useQueryClient();
 
-  const { mutate } = useDelete({
+  const { mutate } = useDeleteTask({
     fetcher: orvalFetcher,
     mutation: {
       onSuccess: () => (
         dialogRef.current?.close(),
-        queryClient.invalidateQueries({ queryKey: getListByGroupQueryKey(groupId) })
+        queryClient.invalidateQueries({ queryKey: getGetTasksForGroupQueryKey(groupId, {}) })
       ),
     },
   });
 
   const handleDelete = () => {
-    if (activity.id === undefined) return;
     mutate({
-      groupId: groupId,
-      activityId: activity.id,
+      taskId: task.taskId,
     });
   };
 
   return (
     <li>
       <strong>
-        <u>{activity.name}</u>
+        <u>{task.title}</u>
       </strong>
       <p>
-        <strong>Description:</strong> {activity.description}
+        <strong>Due date:</strong> {new Date(task.dueDate).toLocaleDateString()}
       </p>
       <p>
-        <strong>Deadline:</strong> {activity.deadline}
+        <strong>Category:</strong> {task.categoryName}
       </p>
       <p>
-        <strong>Status:</strong> {activity.status}
+        <strong>Priority:</strong> {task.priority}
       </p>
-      {canDelete && <button onClick={() => dialogRef.current?.showModal()}>Delete activity</button>}
+      <p>
+        <strong>Approval:</strong> {task.approvalMethod}
+      </p>
+      <p>
+        <strong>Evidence:</strong> {task.evidenceType}
+      </p>
+      {canDelete && <button onClick={() => dialogRef.current?.showModal()}>Delete task</button>}
       <dialog ref={dialogRef}>
-        <p>Are you sure you want to delete "{activity.name}"?</p>
+        <p>Are you sure you want to delete "{task.title}"?</p>
         <button onClick={handleDelete}>Delete</button>
         <button onClick={() => dialogRef.current?.close()}>Cancel</button>
       </dialog>

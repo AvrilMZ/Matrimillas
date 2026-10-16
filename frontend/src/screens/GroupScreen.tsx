@@ -44,11 +44,11 @@ export const GroupScreen = () => {
                 Group members
               </button>
               <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/activities/new`)}>
-                New activity
+              New task
               </button>
             </div>
           </header>
-          <h2 className={styles.sectionTitle}>Activities</h2>
+          <h2 className={styles.sectionTitle}>Tasks</h2>
           <ActivityList groupId={Number(id)} />
         </>
       )}
