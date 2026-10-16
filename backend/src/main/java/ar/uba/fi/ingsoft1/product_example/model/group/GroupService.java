@@ -1,17 +1,22 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategoryMapper;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
+import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CreateGroupCategoryDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@NullMarked
 public class GroupService {
 
     private final GroupRepository groupRepository;
@@ -27,7 +33,13 @@ public class GroupService {
     private final UserService userService;
     private final GroupInvitationService groupInvitationService;
 
-    public List<GroupDTO> getGroups(GroupSearchDTO filter, String username) {
+    public List<GroupDTO> getGroups(GroupSearchDTO filter) {
+        return groupRepository.findByNameContainingIgnoreCase(filter.name().orElse("")).stream()
+                .map(GroupDTO::new)
+                .toList();
+    }
+
+    public List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, String username) {
         return groupMemberRepository
                 .findByUsernameAndGroup_NameContainingIgnoreCase(
                         username, filter.name().orElse(""))
@@ -135,5 +147,99 @@ public class GroupService {
 
         target.changeRole(newRole);
         return new GroupMemberDTO(groupMemberRepository.save(target));
+    }
+
+    public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, String requesterUsername)
+            throws NoSuchEntityException, MissingPermissionsException {
+        requireMember(groupId, requesterUsername);
+        GroupCategory category = getGroupCategory(groupId, categoryName);
+        return GroupCategoryMapper.mapToGroupCategoryDTO(category);
+    }
+
+    GroupCategory getGroupCategory(long groupId, String categoryName) throws NoSuchEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+        return group.getCategories().stream()
+                .filter(cat -> cat.getName().equalsIgnoreCase(categoryName))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchEntityException(categoryName));
+    }
+
+    public List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, String requesterUsername)
+            throws NoSuchEntityException, MissingPermissionsException {
+        requireMember(groupId, requesterUsername);
+        return getGroupCategories(groupId).stream()
+                .map(GroupCategoryMapper::mapToGroupCategoryDTO)
+                .toList();
+    }
+
+    List<GroupCategory> getGroupCategories(long groupId) throws NoSuchEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+        return group.getCategories();
+    }
+
+    public GroupCategoryDTO createGroupCategoryAsDTO(
+            long groupId, CreateGroupCategoryDTO groupCategoryDTO, String creatorUsername)
+            throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException {
+        requireAdmin(groupId, creatorUsername);
+        GroupCategory newCategory = createGroupCategory(groupId, groupCategoryDTO);
+        return GroupCategoryMapper.mapToGroupCategoryDTO(newCategory);
+    }
+
+    GroupCategory createGroupCategory(long groupId, CreateGroupCategoryDTO groupCategoryDTO)
+            throws NoSuchEntityException, DuplicateEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+
+        var exists = group.getCategories().stream()
+                .anyMatch(category -> category.getName().equalsIgnoreCase(groupCategoryDTO.name()));
+
+        if (exists) throw new DuplicateEntityException(groupCategoryDTO.name());
+
+        var newCategory = group.addCategory(groupCategoryDTO.name());
+        newCategory.setMaxSubmissions(groupCategoryDTO.maxSubmissions().orElse(null));
+        newCategory.setCooldown(groupCategoryDTO.cooldown().orElse(null));
+        groupRepository.save(group);
+        return newCategory;
+    }
+
+    public boolean groupMemberHasRole(long groupId, String username, GroupRole role) {
+        return groupMemberRepository
+                .findByGroupIdAndUsername(groupId, username)
+                .map(member -> member.getRole().compareTo(role) <= 0)
+                .orElse(false);
+    }
+
+    public GroupCategoryDTO updateGroupCategoryAsDTO(
+            long groupId, String categoryName, ModifyGroupCategory groupCategoryDTO, String requesterUsername)
+            throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException {
+        requireAdmin(groupId, requesterUsername);
+        GroupCategory updatedCategory = updateGroupCategory(groupId, categoryName, groupCategoryDTO);
+        return GroupCategoryMapper.mapToGroupCategoryDTO(updatedCategory);
+    }
+
+    GroupCategory updateGroupCategory(long groupId, String categoryName, ModifyGroupCategory groupCategoryDTO)
+            throws NoSuchEntityException, DuplicateEntityException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+
+        var isDuplicateName = groupCategoryDTO.name().isPresent()
+                && group.getCategories().stream()
+                        .anyMatch(cat -> cat.getName()
+                                        .equalsIgnoreCase(
+                                                groupCategoryDTO.name().get())
+                                && !cat.getName().equalsIgnoreCase(categoryName));
+
+        if (isDuplicateName)
+            throw new DuplicateEntityException(groupCategoryDTO.name().get());
+
+        var category = group.getCategories().stream()
+                .filter(cat -> cat.getName().equalsIgnoreCase(categoryName))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchEntityException(categoryName));
+
+        groupCategoryDTO.name().ifPresent(category::setName);
+        groupCategoryDTO.maxSubmissions().ifPresent(category::setMaxSubmissions);
+        groupCategoryDTO.cooldown().ifPresent(category::setCooldown);
+
+        groupRepository.save(group);
+        return category;
     }
 }

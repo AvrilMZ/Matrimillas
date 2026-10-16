@@ -3,14 +3,16 @@ import { Route, Switch } from "wouter";
 import { useToken } from "@/TokenContext";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
 import { ActivityCreateScreen } from "@/screens/ActivityCreateScreen";
+import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
+import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
+import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
-import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
-import {ResetPasswordScreen} from "@/screens/ResetPasswordScreen.tsx";
 import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
+import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
 
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 
@@ -30,6 +32,15 @@ export const Navigation = () => {
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
           </Route>
+          <Route path="/groups/:id/config/categories/new">
+            <CategoryFormScreen />
+          </Route>
+          <Route path="/groups/:id/config/categories/:categoryName/edit">
+            <CategoryFormScreen />
+          </Route>
+          <Route path="/groups/:id/config">
+            <GroupConfigScreen />
+          </Route>
             <Route path="/groups/:id">
               <GroupScreen />
             </Route>
@@ -43,7 +54,6 @@ export const Navigation = () => {
           <Route>
             <RedirectToDefaultPage />
           </Route>
-
         </Switch>
       );
     case "LOGGED_OUT":
@@ -58,17 +68,16 @@ export const Navigation = () => {
           </Route>
 
           <Route path="/forgot-password">
-              <ForgotPasswordScreen />
+            <ForgotPasswordScreen />
           </Route>
 
           <Route path="/reset-password">
-              <ResetPasswordScreen />
+            <ResetPasswordScreen />
           </Route>
 
           <Route>
             <RedirectToSignup />
           </Route>
-
         </Switch>
       );
     default:

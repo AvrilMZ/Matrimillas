@@ -52,7 +52,7 @@ class GroupRestController {
                             array = @ArraySchema(schema = @Schema(implementation = GroupDTO.class))))
     public List<GroupDTO> getGroups(
             @ParameterObject @ModelAttribute GroupSearchDTO filter, Authentication authentication) {
-        return groupService.getGroups(filter, authentication.getName());
+        return groupService.getGroupsVisibleToUserAsDTO(filter, authentication.getName());
     }
 
     @GetMapping("/{id}")
@@ -120,7 +120,7 @@ class GroupRestController {
         groupService.inviteMember(groupId, authentication.getName(), data.recipientName());
     }
 
-    @GetMapping("/invitations/{token}")
+    @GetMapping(path = "/invitations/{token}", produces = "application/json")
     @Operation(summary = "Get invitation details")
     @Parameter(
             name = "token",
@@ -156,7 +156,7 @@ class GroupRestController {
         groupInvitationService.acceptInvitation(token, authentication.getName());
     }
 
-    @PutMapping("/{groupId}/members/{username}/role")
+    @PatchMapping("/{groupId}/members/{username}")
     @Operation(summary = "Update a group member's role")
     @ApiResponse(
             responseCode = "200",
