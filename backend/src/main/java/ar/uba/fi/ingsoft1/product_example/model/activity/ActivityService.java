@@ -1,10 +1,11 @@
 package ar.uba.fi.ingsoft1.product_example.model.activity;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.*;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,4 +67,14 @@ public interface ActivityService {
      * @return lista de actividades predefinidas
      */
     List<ActivityDTO> getCatalog();
+
+    TaskSubmissionDTO submitTask(Long groupId, Long activityId, TaskSubmissionCreateDTO dto, String username)
+            throws GroupNotFoundException, ActivityNotFoundException, UserNotFoundException,
+                    MissingPermissionsException;
+
+    List<TaskSubmissionDTO> getSubmissionsByActivity(Long groupId, Long activityId, String username)
+            throws GroupNotFoundException, ActivityNotFoundException, MissingPermissionsException;
+
+    TaskReviewDTO reviewSubmission(Long groupId, Long submissionId, TaskReviewCreateDTO dto, String reviewerUsername)
+            throws GroupNotFoundException, NoSuchEntityException, MissingPermissionsException, ConflictException;
 }
