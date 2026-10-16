@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.schemas.activity;
 
+import ar.uba.fi.ingsoft1.product_example.model.activity.ApprovalMode;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
@@ -36,5 +37,15 @@ public class ActivityCreateDTO {
 
     public void setDeadline(LocalDate deadline) {
         this.deadline = deadline;
+    }
+
+    private ApprovalMode approvalMode = ApprovalMode.ONE_REVIEWER;
+
+    public ApprovalMode getApprovalMode() {
+        return approvalMode;
+    }
+
+    public void setApprovalMode(ApprovalMode approvalMode) {
+        this.approvalMode = approvalMode;
     }
 }

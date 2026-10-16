@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.schemas.activity;
 
 import ar.uba.fi.ingsoft1.product_example.model.activity.Activity;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityStatus;
+import ar.uba.fi.ingsoft1.product_example.model.activity.ApprovalMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -13,6 +14,7 @@ public class ActivityDTO {
     private final LocalDate deadline;
     private final boolean isPredefined;
     private final ActivityStatus status;
+    private final ApprovalMode approvalMode;
     private final LocalDateTime createdAt;
     private final String createdByUsername;
 
@@ -23,6 +25,7 @@ public class ActivityDTO {
         this.deadline = builder.deadline;
         this.isPredefined = builder.isPredefined;
         this.status = builder.status;
+        this.approvalMode = builder.approvalMode;
         this.createdAt = builder.createdAt;
         this.createdByUsername = builder.createdByUsername;
     }
@@ -35,8 +38,12 @@ public class ActivityDTO {
                 .deadline(activity.getDeadline())
                 .isPredefined(activity.isPredefined())
                 .status(activity.getStatus())
+                .approvalMode(activity.getApprovalMode())
                 .createdAt(activity.getCreatedAt())
-                .createdByUsername(activity.getCreatedBy().getUsername())
+                .createdByUsername(
+                        activity.getCreatedBy() != null
+                                ? activity.getCreatedBy().getUsername()
+                                : null)
                 .build();
     }
 
@@ -47,6 +54,7 @@ public class ActivityDTO {
         private LocalDate deadline;
         private boolean isPredefined = false;
         private ActivityStatus status;
+        private ApprovalMode approvalMode;
         private LocalDateTime createdAt;
         private String createdByUsername;
 
@@ -77,6 +85,11 @@ public class ActivityDTO {
 
         public Builder status(ActivityStatus status) {
             this.status = status;
+            return this;
+        }
+
+        public Builder approvalMode(ApprovalMode approvalMode) {
+            this.approvalMode = approvalMode;
             return this;
         }
 
@@ -117,6 +130,10 @@ public class ActivityDTO {
 
     public ActivityStatus getStatus() {
         return status;
+    }
+
+    public ApprovalMode getApprovalMode() {
+        return approvalMode;
     }
 
     public LocalDateTime getCreatedAt() {

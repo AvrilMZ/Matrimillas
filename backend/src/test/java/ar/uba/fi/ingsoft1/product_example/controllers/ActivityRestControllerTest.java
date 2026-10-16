@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotDeletableException;
@@ -20,8 +22,15 @@ import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotFoundExcepti
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityNotOwnedException;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityService;
 import ar.uba.fi.ingsoft1.product_example.model.activity.ActivityStatus;
+import ar.uba.fi.ingsoft1.product_example.model.activity.TaskReviewResult;
+import ar.uba.fi.ingsoft1.product_example.model.activity.TaskSubmissionNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.activity.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.activity.ActivityDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.TaskReviewDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.TaskSubmissionDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.activity.evidence.FileEvidenceDTO;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +62,8 @@ class ActivityRestControllerTest {
     private static final String ACTIVITIES_URL = "/groups/1/activities";
     private static final String ACTIVITY_URL = "/groups/1/activities/10";
     private static final String CATALOG_URL = "/activities/catalog";
+    private static final String SUBMISSIONS_URL = "/groups/1/activities/10/submissions";
+    private static final String REVIEW_URL = "/groups/1/submissions/20/reviews";
 
     @Autowired
     private MockMvc mockMvc;
@@ -293,5 +304,141 @@ class ActivityRestControllerTest {
         mockMvc.perform(get(CATALOG_URL))
                 .andDo(print())
                 .andExpectAll(status().isOk(), jsonPath("$.length()").value(1));
+    }
+
+    /* ====== SUBMISSION AND REVIEW TESTS - SCRUM-38 ====== */
+
+    private TaskSubmissionDTO createSubmissionDTO() {
+        return new TaskSubmissionDTO(
+                20L,
+                ACTIVITY_ID,
+                ACTIVITY_CREATOR,
+                "Deje la evidencia en el archivo adjunto",
+                new FileEvidenceDTO("https://example.com/evidence"),
+                TaskSubmissionStatus.PENDING,
+                LocalDateTime.now(),
+                null);
+    }
+
+    private TaskReviewDTO createReviewDTO() {
+        return new TaskReviewDTO(30L, 20L, OTHER_MEMBER, TaskReviewResult.APPROVED, "Looks good", LocalDateTime.now());
+    }
+
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void submitTaskReturnsCreated() throws Exception {
+        when(activityService.submitTask(eq(GROUP_ID), eq(ACTIVITY_ID), any(), eq(ACTIVITY_CREATOR)))
+                .thenReturn(createSubmissionDTO());
+
+        mockMvc.perform(post(SUBMISSIONS_URL)
+                        .content("{\"comment\":\"Deje la evidencia en el archivo adjunto\","
+                                + "\"evidence\":{\"type\":\"FILE\",\"url\":\"https://example.com/evidence\"}}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.id").value(20),
+                        jsonPath("$.activityId").value(ACTIVITY_ID),
+                        jsonPath("$.submittedByUsername").value(ACTIVITY_CREATOR),
+                        jsonPath("$.comment").value("Deje la evidencia en el archivo adjunto"),
+                        jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void submitTaskWithoutEvidenceReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(SUBMISSIONS_URL)
+                        .content("{\"comment\":\"No attachment\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+        verify(activityService, never()).submitTask(any(), any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void submitTaskWithOversizedCommentReturnsBadRequest() throws Exception {
+        String oversizedComment = "a".repeat(1001);
+        String body = "{\"comment\":\"" + oversizedComment
+                + "\",\"evidence\":{\"type\":\"FILE\",\"url\":\"https://example.com/evidence\"}}";
+
+        mockMvc.perform(post(SUBMISSIONS_URL).content(body).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+        verify(activityService, never()).submitTask(any(), any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = ACTIVITY_CREATOR)
+    void listTaskSubmissionsReturnsOk() throws Exception {
+        when(activityService.getSubmissionsByActivity(GROUP_ID, ACTIVITY_ID, ACTIVITY_CREATOR))
+                .thenReturn(List.of(createSubmissionDTO()));
+
+        mockMvc.perform(get(SUBMISSIONS_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(1),
+                        jsonPath("$[0].comment").value("Deje la evidencia en el archivo adjunto"),
+                        jsonPath("$[0].evidence.url").value("https://example.com/evidence"),
+                        jsonPath("$[0].status").value("PENDING"));
+    }
+
+    @Test
+    @WithMockUser(username = OTHER_MEMBER)
+    void reviewSubmissionReturnsCreated() throws Exception {
+        when(activityService.reviewSubmission(eq(GROUP_ID), eq(20L), any(), eq(OTHER_MEMBER)))
+                .thenReturn(createReviewDTO());
+
+        mockMvc.perform(post(REVIEW_URL)
+                        .content("{\"result\":\"APPROVED\",\"comment\":\"Looks good\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.submissionId").value(20),
+                        jsonPath("$.reviewerUsername").value(OTHER_MEMBER),
+                        jsonPath("$.result").value("APPROVED"));
+    }
+
+    @Test
+    @WithMockUser(username = OTHER_MEMBER)
+    void reviewSubmissionWithoutResultReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(REVIEW_URL)
+                        .content("{\"comment\":\"Missing result\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+        verify(activityService, never()).reviewSubmission(any(), any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = OTHER_MEMBER)
+    void reviewSubmissionWithoutPermissionReturnsForbidden() throws Exception {
+        doThrow(new MissingPermissionsException("Reviewer role required"))
+                .when(activityService)
+                .reviewSubmission(eq(GROUP_ID), eq(20L), any(), eq(OTHER_MEMBER));
+
+        mockMvc.perform(post(REVIEW_URL).content("{\"result\":\"APPROVED\"}").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = OTHER_MEMBER)
+    void duplicateReviewReturnsConflict() throws Exception {
+        doThrow(new ConflictException("You've already sent a review for this task submission."))
+                .when(activityService)
+                .reviewSubmission(eq(GROUP_ID), eq(20L), any(), eq(OTHER_MEMBER));
+
+        mockMvc.perform(post(REVIEW_URL).content("{\"result\":\"APPROVED\"}").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(username = OTHER_MEMBER)
+    void missingSubmissionReturnsNotFound() throws Exception {
+        doThrow(new TaskSubmissionNotFoundException(20L))
+                .when(activityService)
+                .reviewSubmission(eq(GROUP_ID), eq(20L), any(), eq(OTHER_MEMBER));
+
+        mockMvc.perform(post(REVIEW_URL).content("{\"result\":\"APPROVED\"}").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
     }
 }
