@@ -2,7 +2,6 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -11,14 +10,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.doThrow;
 
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
-import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import java.util.Optional;
 import org.junit.jupiter.api.Disabled;
@@ -187,13 +187,9 @@ class UserRestControllerTest {
      */
     @Test
     void forgotPasswordWithUnknownEmailReturnsNotFound() throws Exception {
-        doThrow(new UserNotFoundException("nonexistent@example.com"))
-                .when(userService)
-                .requestPasswordReset("nonexistent@example.com");
+        doThrow(new UserNotFoundException("nonexistent@example.com")).when(userService).requestPasswordReset("nonexistent@example.com");
 
-        var request = post("/users/forgot-password")
-                .content("{\"email\":\"nonexistent@example.com\"}")
-                .contentType(MediaType.APPLICATION_JSON);
+        var request = post("/users/forgot-password").content("{\"email\":\"nonexistent@example.com\"}").contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request)
                 .andExpectAll(
                         status().isNotFound(),

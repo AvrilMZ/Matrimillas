@@ -159,8 +159,7 @@ public class UserService implements UserDetailsService {
     }
 
     public void requestPasswordReset(
-            @NotBlank(message = "Email must not be empty") @Email(message = "Invalid email format") String email)
-            throws UserNotFoundException {
+            @NotBlank(message = "Email must not be empty") @Email(message = "Invalid email format") String email) throws UserNotFoundException {
 
         Optional<User> userOptional = userRepository.findByEmail(email.trim());
         if (userOptional.isEmpty()) {

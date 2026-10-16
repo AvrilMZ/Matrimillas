@@ -204,8 +204,11 @@ class UserServiceTest {
     }
 
     @Test
-    void requestPasswordReset_nonExistingUser_throwsException() throws UserNotFoundException {
-        assertThrows(UserNotFoundException.class, () -> userService.requestPasswordReset("nonexistent@example.com"));
+    void requestPasswordReset_nonExistingUser_doesNothing() throws UserNotFoundException {
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userService.requestPasswordReset("nonexistent@example.com")
+        );
 
         verify(passwordResetMailService, never()).sendResetPasswordMail(anyString(), anyString());
     }

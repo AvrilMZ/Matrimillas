@@ -92,8 +92,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "200", description = "Password reset email sent")
     @ApiResponse(responseCode = "400", description = "Invalid request")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
-    public ResponseEntity<Void> forgotPassword(@Valid @NonNull @RequestBody ForgotPasswordDTO data)
-            throws UserNotFoundException {
+    public ResponseEntity<Void> forgotPassword(@Valid @NonNull @RequestBody ForgotPasswordDTO data) throws UserNotFoundException {
         userService.requestPasswordReset(data.email());
         return ResponseEntity.ok().build();
     }
