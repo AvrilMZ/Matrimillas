@@ -13,8 +13,8 @@ import { ProfileScreen } from "@/screens/ProfileScreen";
 import { SignupScreen } from "@/screens/SignupScreen";
 import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
-
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
+import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -41,6 +41,9 @@ export const Navigation = () => {
           <Route path="/groups/:id/config">
             <GroupConfigScreen />
           </Route>
+            <Route path="/groups/new">
+                <GroupCreateScreen />
+            </Route>
             <Route path="/groups/:id">
               <GroupScreen />
             </Route>
