@@ -52,6 +52,9 @@ const LoggedInLinks = () => {
       <li>
         <Link href="/profile">Profile</Link>
       </li>
+        <li>
+            <Link href="/groups/new">Create group</Link>
+        </li>
       <li>
         <button onClick={logOut}>Log out</button>
       </li>
