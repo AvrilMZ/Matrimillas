@@ -199,6 +199,32 @@ class UserRestControllerTest {
                         jsonPath("$.type").value("urn:product-example:problem:entity-not-found"));
     }
 
+    @Test
+    void forgotPasswordCallsServiceAndReturnsOk() throws Exception {
+        mockMvc.perform(post("/users/forgot-password")
+                        .content("{\"email\":\"user@example.com\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+
+        verify(userService).requestPasswordReset("user@example.com");
+    }
+
+    @Test
+    void resetPasswordCallsServiceAndReturnsTokenDTO() throws Exception {
+        when(userService.resetPasswordAndLogin("sample-token", "NewPassword123$"))
+                .thenReturn(new TokenDTO("access-token-123", "refresh-token-456"));
+
+        mockMvc.perform(post("/users/reset-password")
+                        .content("{\"token\":\"sample-token\",\"password\":\"NewPassword123$\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.accessToken").value("access-token-123"),
+                        jsonPath("$.refreshToken").value("refresh-token-456"));
+
+        verify(userService).resetPasswordAndLogin("sample-token", "NewPassword123$");
+    }
+
     /* ====== CURRENT USER TESTS - SCRUM-45 ====== */
 
     /**

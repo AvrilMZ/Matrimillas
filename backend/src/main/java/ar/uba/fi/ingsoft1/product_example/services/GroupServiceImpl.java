@@ -221,11 +221,12 @@ public class GroupServiceImpl implements GroupService {
                 .findFirst()
                 .orElseThrow(() -> new NoSuchEntityException(categoryName));
 
-        groupCategoryDTO.name().ifPresent(category::setName);
+        groupCategoryDTO.name().ifPresent(newName -> {
+            category.setName(newName);
+        });
         groupCategoryDTO.maxSubmissions().ifPresent(category::setMaxSubmissions);
         groupCategoryDTO.cooldown().ifPresent(category::setCooldown);
 
-        groupRepository.save(group);
         return category;
     }
 

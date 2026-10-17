@@ -43,7 +43,7 @@ public class GroupCategory {
     @Setter
     private Duration cooldown;
 
-    @OneToMany(mappedBy = "groupCategory", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @OneToMany(mappedBy = "groupCategory", fetch = FetchType.LAZY)
     private List<Task> tasks = new ArrayList<>();
 
     public GroupCategory(Group group, String name) {
