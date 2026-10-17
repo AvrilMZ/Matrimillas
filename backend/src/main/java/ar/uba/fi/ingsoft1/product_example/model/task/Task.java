@@ -41,15 +41,21 @@ public class Task {
     private String categoryName;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
-    @JoinColumns({
-        @JoinColumn(name = "group_id", referencedColumnName = "group_id", insertable = false, updatable = false),
-        @JoinColumn(
-                name = "category",
-                referencedColumnName = "name",
-                insertable = false,
-                updatable = false,
-                nullable = false)
-    })
+    @JoinColumns(
+            value = {
+                @JoinColumn(
+                        name = "group_id",
+                        referencedColumnName = "group_id",
+                        insertable = false,
+                        updatable = false),
+                @JoinColumn(
+                        name = "category",
+                        referencedColumnName = "name",
+                        insertable = false,
+                        updatable = false,
+                        nullable = false)
+            },
+            foreignKey = @ForeignKey(name = "fk_task_group_category"))
     private GroupCategory groupCategory;
 
     @Column(nullable = false, name = "creator", updatable = false)

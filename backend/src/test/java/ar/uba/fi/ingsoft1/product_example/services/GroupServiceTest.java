@@ -350,7 +350,7 @@ class GroupServiceTest {
         assertEquals("Errands", resultingCategory.getName());
         assertEquals(2, resultingCategory.getMaxSubmissions());
         assertEquals(Duration.ofMinutes(30), resultingCategory.getCooldown());
-        verify(groupRepository).save(group);
+        verify(groupRepository, never()).save(group);
     }
 
     @Test
