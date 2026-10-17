@@ -19,6 +19,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
+import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,9 @@ class GroupRestControllerTest {
 
     @MockitoBean
     private GroupInvitationService groupInvitationService;
+
+    @MockitoBean
+    private TaskService taskService;
 
     /**
      * Builds the DTO the service would return.

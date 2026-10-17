@@ -1,22 +1,32 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
-import ar.uba.fi.ingsoft1.product_example.model.group.Group;
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskMapper;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -44,17 +54,26 @@ public class TaskServiceImpl implements TaskService {
     private final GroupRepository groupRepository;
     private final GroupServiceImpl groupService;
     private final GroupCategoryRepository groupCategoryRepository;
+    private final TaskSubmissionRepository submissionRepository;
+    private final TaskReviewRepository reviewRepository;
+    private final GroupMemberRepository groupMemberRepository;
 
     @Autowired
     TaskServiceImpl(
             TaskRepository taskRepository,
             GroupRepository groupRepository,
             GroupServiceImpl groupService,
-            GroupCategoryRepository groupCategoryRepository) {
+            GroupCategoryRepository groupCategoryRepository,
+            TaskSubmissionRepository submissionRepository,
+            TaskReviewRepository reviewRepository,
+            GroupMemberRepository groupMemberRepository) {
         this.taskRepository = taskRepository;
         this.groupRepository = groupRepository;
         this.groupService = groupService;
         this.groupCategoryRepository = groupCategoryRepository;
+        this.submissionRepository = submissionRepository;
+        this.reviewRepository = reviewRepository;
+        this.groupMemberRepository = groupMemberRepository;
     }
 
     @Override
@@ -201,5 +220,73 @@ public class TaskServiceImpl implements TaskService {
     public Long getGroupIdForTask(Long taskId) throws NoSuchEntityException {
         Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         return task.getGroup().getId();
+    }
+
+    @Override
+    public TaskSubmissionDTO submitTask(Long taskId, TaskSubmissionCreateDTO dto, String username)
+            throws NoSuchEntityException, MissingPermissionsException {
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        Long groupId = task.getGroup().getId();
+        GroupMember submitter = groupService.requireMember(groupId, username);
+        TaskSubmission submission = new TaskSubmission(
+                task, submitter, dto.evidence().type(), dto.evidence().url(), dto.comment());
+        return TaskSubmissionDTO.fromEntity(submissionRepository.save(submission));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, String username)
+            throws NoSuchEntityException, MissingPermissionsException {
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        Long groupId = task.getGroup().getId();
+        groupService.requireMember(groupId, username);
+        return submissionRepository.findByTaskId(taskId).stream()
+                .map(TaskSubmissionDTO::fromEntity)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, String reviewerUsername)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        TaskSubmission submission = submissionRepository
+                .findById(submissionId)
+                .orElseThrow(() -> new TaskSubmissionNotFoundException(submissionId));
+        Long groupId = submission.getTask().getGroup().getId();
+        GroupMember reviewerMember = groupService.requireReviewer(groupId, reviewerUsername);
+
+        // Validar la regla de negocio de no auto-aprobacion
+        if (submission.getSubmittedBy().getUsername().equals(reviewerUsername)) {
+            throw new InsufficientGroupPermissionsException(
+                    "A member cannot review nor approve their own task submission");
+        }
+
+        // Validar que no se haga una review por la misma persona mas de una vez
+        if (reviewRepository.existsBySubmissionIdAndReviewer_Username(submissionId, reviewerUsername)) {
+            throw new ConflictException("You've already sent a review for this task submission.");
+        }
+
+        TaskReview review = new TaskReview(submission, reviewerMember, dto.result(), dto.comment());
+        submission.getReviews().add(review);
+        TaskReview savedReview = reviewRepository.save(review);
+
+        // Obtener los reviewers elegibles (excluyendo al creador de la task submission)
+        List<GroupMember> eligibleReviewers =
+                groupMemberRepository
+                        .findByGroupIdAndRoleIn(groupId, List.of(GroupRole.ADMIN, GroupRole.REVIEWER))
+                        .stream()
+                        .filter(member -> !member.getUsername()
+                                .equals(submission.getSubmittedBy().getUsername()))
+                        .toList();
+
+        // Patron Strategy
+        submissionRepository.save(submission);
+        return TaskReviewDTO.fromEntity(savedReview);
+    }
+
+    private void requireTaskBelongsToGroup(Task task, Long groupId) throws NoSuchEntityException {
+        if (task.getGroup().getId() == null || !task.getGroup().getId().equals(groupId)) {
+            throw new NoSuchEntityException(task.getId());
+        }
     }
 }

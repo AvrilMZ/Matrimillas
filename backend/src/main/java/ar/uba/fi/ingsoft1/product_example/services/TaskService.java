@@ -1,11 +1,16 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import java.util.List;
 
 public interface TaskService {
@@ -26,4 +31,13 @@ public interface TaskService {
             throws NoSuchEntityException, MissingPermissionsException;
 
     void deleteTaskWithUser(Long taskId, String username) throws NoSuchEntityException, MissingPermissionsException;
+
+    TaskSubmissionDTO submitTask(Long taskId, TaskSubmissionCreateDTO dto, String username)
+            throws NoSuchEntityException, MissingPermissionsException;
+
+    List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, String username)
+            throws NoSuchEntityException, MissingPermissionsException;
+
+    TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, String reviewerUsername)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 }

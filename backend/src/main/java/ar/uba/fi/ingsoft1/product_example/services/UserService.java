@@ -34,5 +34,5 @@ public interface UserService extends UserDetailsService {
 
     TokenDTO resetPasswordAndLogin(String token, String password) throws InvalidTokenException;
 
-    void requestPasswordReset(String email);
+    void requestPasswordReset(String email) throws UserNotFoundException;
 }

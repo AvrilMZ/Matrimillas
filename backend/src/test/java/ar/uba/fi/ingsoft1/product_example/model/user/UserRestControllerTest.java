@@ -11,6 +11,7 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundExcep
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ForgotPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;

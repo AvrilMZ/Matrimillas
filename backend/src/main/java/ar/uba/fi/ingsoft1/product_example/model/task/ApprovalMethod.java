@@ -1,45 +1,28 @@
 package ar.uba.fi.ingsoft1.product_example.model.task;
 
-import java.util.Date;
-import java.util.Optional;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 
-public enum ApprovalMethod implements CompletionVerifier {
+public enum ApprovalMethod implements ApprovalStrategy {
     NO_APPROVAL_NEEDED {
         @Override
-        public boolean meetsConditionsForCompletion(Task task) {
+        public boolean meetsConditionsForApproval(TaskSubmission submission) {
             return true;
-        }
-
-        @Override
-        public Optional<Date> completedOnDate(Task task) {
-            // TODO fetch first submission creation date
-            return Optional.empty();
         }
     },
     ONE_REVIEWER_APPROVED {
         @Override
-        public boolean meetsConditionsForCompletion(Task task) {
-            // TODO
-            return false;
-        }
-
-        @Override
-        public Optional<Date> completedOnDate(Task task) {
-            // TODO fetch first approval creation date
-            return Optional.empty();
+        public boolean meetsConditionsForApproval(TaskSubmission task) {
+            return task.getReviews().stream().anyMatch(review -> review.getResult() == TaskReviewResult.APPROVED);
         }
     },
     ALL_REVIEWERS_APPROVED {
         @Override
-        public boolean meetsConditionsForCompletion(Task task) {
-            // TODO
-            return false;
-        }
-
-        @Override
-        public Optional<Date> completedOnDate(Task task) {
-            // TODO fetch last approval creation date
-            return Optional.empty();
+        public boolean meetsConditionsForApproval(TaskSubmission submission) {
+            return submission.getTask().getGroup().getMembers().stream()
+                    .allMatch(member -> submission.getReviews().stream()
+                            .anyMatch(review -> review.getReviewer().equals(member)
+                                    && review.getResult() == TaskReviewResult.APPROVED));
         }
     }
 }

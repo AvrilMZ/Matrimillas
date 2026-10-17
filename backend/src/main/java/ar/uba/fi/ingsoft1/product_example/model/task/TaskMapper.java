@@ -6,6 +6,7 @@ public class TaskMapper {
     public static TaskDTO mapToDTO(Task task) {
         return new TaskDTO(
                 task.getId(),
+                task.getStatus(),
                 task.getTitle(),
                 task.getMaxMembersPerSubmission(),
                 task.getDueDate(),

@@ -1,19 +1,18 @@
-package ar.uba.fi.ingsoft1.product_example.model.activity;
+package ar.uba.fi.ingsoft1.product_example.model.task.submission;
 
-import ar.uba.fi.ingsoft1.product_example.model.activity.evidence.Evidence;
-import ar.uba.fi.ingsoft1.product_example.model.activity.evidence.EvidenceFactory;
-import ar.uba.fi.ingsoft1.product_example.model.activity.evidence.EvidenceType;
-import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Getter
-@Setter
 @Entity
 @Table(name = "task_submissions")
 @NoArgsConstructor
@@ -23,14 +22,16 @@ public class TaskSubmission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Relación bidireccional con Activity
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "activity_id", nullable = false)
-    private Activity activity;
+    @JoinColumn(name = "task_id", nullable = false, updatable = false)
+    private Task task;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User submittedBy;
+    @JoinColumns({
+        @JoinColumn(name = "group_id", referencedColumnName = "group_id", nullable = false),
+        @JoinColumn(name = "submitted_by", referencedColumnName = "username", nullable = false)
+    })
+    private GroupMember submittedBy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "evidence_type", nullable = false)
@@ -42,10 +43,6 @@ public class TaskSubmission {
     @Column(length = 1000)
     private String comment;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private TaskSubmissionStatus status = TaskSubmissionStatus.PENDING;
-
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -56,20 +53,20 @@ public class TaskSubmission {
     private List<TaskReview> reviews = new ArrayList<>();
 
     public TaskSubmission(
-            Activity activity, User submittedBy, EvidenceType evidenceType, String evidenceUrl, String comment) {
-        this.activity = activity;
+            Task task, GroupMember submittedBy, EvidenceType evidenceType, String evidenceUrl, String comment) {
+        this.task = task;
         this.submittedBy = submittedBy;
         this.evidenceType = evidenceType;
         this.evidenceUrl = evidenceUrl;
         this.comment = comment;
     }
 
-    public Evidence getEvidence() {
-        return EvidenceFactory.create(evidenceType, evidenceUrl);
-    }
+    public TaskSubmissionStatus getStatus() {
+        for (TaskReview review : reviews)
+            if (review.getResult() == TaskReviewResult.REJECTED) return TaskSubmissionStatus.REJECTED;
 
-    public void addReview(TaskReview review) {
-        reviews.add(review);
-        review.setSubmission(this);
+        if (getTask().getApprovalMethod().meetsConditionsForApproval(this)) return TaskSubmissionStatus.APPROVED;
+
+        return TaskSubmissionStatus.PENDING;
     }
 }

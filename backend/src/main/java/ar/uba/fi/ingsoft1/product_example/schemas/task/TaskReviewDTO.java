@@ -1,7 +1,7 @@
-package ar.uba.fi.ingsoft1.product_example.schemas.activity;
+package ar.uba.fi.ingsoft1.product_example.schemas.task;
 
-import ar.uba.fi.ingsoft1.product_example.model.activity.TaskReview;
-import ar.uba.fi.ingsoft1.product_example.model.activity.TaskReviewResult;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import java.time.LocalDateTime;
 
 public record TaskReviewDTO(

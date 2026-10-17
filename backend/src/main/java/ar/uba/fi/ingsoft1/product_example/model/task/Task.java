@@ -3,10 +3,14 @@ package ar.uba.fi.ingsoft1.product_example.model.task;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -62,6 +66,9 @@ public class Task {
                 updatable = false)
     })
     private GroupMember creator;
+
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<TaskSubmission> submissions = new ArrayList<>();
 
     @Column(nullable = false)
     @Setter
@@ -131,5 +138,19 @@ public class Task {
 
     private boolean idsMismatch(Long id1, Long id2) {
         return id1 != null && id2 != null && !id1.equals(id2);
+    }
+
+    TaskStatus getStatus() {
+        if (deletedAt != null) {
+            return TaskStatus.DELETED;
+        } else if (new Date().after(dueDate)) {
+            return TaskStatus.EXPIRED;
+        } else if (submissions != null
+                && submissions.stream()
+                        .anyMatch(submission -> submission.getStatus() == TaskSubmissionStatus.APPROVED)) {
+            return TaskStatus.COMPLETED;
+        } else {
+            return TaskStatus.ACTIVE;
+        }
     }
 }
