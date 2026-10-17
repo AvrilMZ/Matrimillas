@@ -15,6 +15,7 @@ export const taskDTOCategoryNameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
 
 export const TaskDTO = zod.object({
   "taskId": zod.int().describe('Unique identifier of the task'),
+  "status": zod.enum(['DELETED', 'EXPIRED', 'COMPLETED', 'ACTIVE']).describe('Current task status'),
   "title": zod.string().min(taskDTOTitleMin).max(taskDTOTitleMax).describe('Task title between 3 and 64 characters'),
   "maxMembersPerSubmission": zod.int().min(1).optional().describe('Maximum number of members per submission'),
   "dueDate": zod.iso.datetime({"offset":true}).describe('Date by which the task must be completed'),
