@@ -1,6 +1,7 @@
-package ar.uba.fi.ingsoft1.product_example.model.activity;
+package ar.uba.fi.ingsoft1.product_example.model.task.review;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Getter;

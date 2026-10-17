@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
 import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.util.Date;
@@ -11,6 +12,8 @@ import java.util.Date;
 public record TaskDTO(
         @Schema(example = "1", description = "Unique identifier of the task") @NotBlank(message = "Task ID is required")
                 long taskId,
+        @Schema(example = "ACTIVE", description = "Current task status") @NotNull(message = "Status is required")
+                TaskStatus status,
         @Schema(
                         example = "Clean the kitchen",
                         description = "Task title between 3 and 64 characters",

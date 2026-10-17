@@ -1,0 +1,191 @@
+package ar.uba.fi.ingsoft1.product_example.services;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
+import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
+import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.test.util.ReflectionTestUtils;
+
+class TaskServiceTest {
+    private static final Long GROUP_ID = 1L;
+    private static final Long TASK_ID = 10L;
+    private static final Long SUBMISSION_ID = 20L;
+    private static final String CREATOR = "user_1";
+    private static final String REVIEWER = "user_3";
+
+    private TaskRepository taskRepository;
+    private GroupRepository groupRepository;
+    private GroupServiceImpl groupService;
+    private GroupCategoryRepository categoryRepository;
+    private TaskSubmissionRepository submissionRepository;
+    private ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository reviewRepository;
+    private GroupMemberRepository groupMemberRepository;
+    private Group group;
+    private GroupMember creator;
+    private GroupMember reviewer;
+    private GroupCategory category;
+    private Task task;
+    private TaskServiceImpl taskService;
+
+    @BeforeEach
+    void setUp() {
+        taskRepository = mock();
+        groupRepository = mock();
+        groupService = mock();
+        categoryRepository = mock();
+        submissionRepository = mock();
+        reviewRepository = mock();
+        groupMemberRepository = mock();
+        taskService = new TaskServiceImpl(
+                taskRepository,
+                groupRepository,
+                groupService,
+                categoryRepository,
+                submissionRepository,
+                reviewRepository,
+                groupMemberRepository);
+
+        group = new Group("group-01", "admin");
+        ReflectionTestUtils.setField(group, "id", GROUP_ID);
+        creator = new GroupMember(group, CREATOR, GroupRole.MEMBER);
+        reviewer = new GroupMember(group, REVIEWER, GroupRole.REVIEWER);
+        group.getMembers().addAll(List.of(creator, reviewer));
+        category = group.addCategory("Household");
+        task = new Task(
+                group,
+                category,
+                creator,
+                "Cook dinner",
+                1,
+                new Date(System.currentTimeMillis() + 86_400_000),
+                ApprovalMethod.ONE_REVIEWER_APPROVED,
+                TaskPriority.MEDIUM,
+                EvidenceType.IMAGE);
+        ReflectionTestUtils.setField(task, "id", TASK_ID);
+    }
+
+    @Test
+    void createsTaskForGroupMember() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                CREATOR,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.LOW,
+                        EvidenceType.NONE,
+                        "Household"));
+
+        assertEquals("Clean kitchen", result.title());
+        verify(taskRepository).save(any(Task.class));
+    }
+
+    @Test
+    void deletesTaskUsingSoftDelete() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.save(task)).thenReturn(task);
+
+        taskService.deleteTask(TASK_ID);
+
+        assertNotNull(task.getDeletedAt());
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void nonAdminCannotDeleteTask() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        Mockito.doThrow(new MissingPermissionsException("Administrator role required"))
+                .when(groupService)
+                .requireAdmin(GROUP_ID, CREATOR);
+
+        assertThrows(MissingPermissionsException.class, () -> taskService.deleteTaskWithUser(TASK_ID, CREATOR));
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void submissionIsAssociatedWithTaskAndGroupMember() throws Exception {
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = taskService.submitTask(
+                TASK_ID,
+                new TaskSubmissionCreateDTO(
+                        "Done", new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence")),
+                CREATOR);
+
+        assertEquals(TASK_ID, result.taskId());
+        assertEquals(CREATOR, result.submittedByUsername());
+        verify(submissionRepository).save(any(TaskSubmission.class));
+    }
+
+    @Test
+    void listsSubmissionsUsingTaskGroupForAuthorization() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.findByTaskId(TASK_ID)).thenReturn(List.of());
+
+        var result = taskService.getSubmissionsByTask(TASK_ID, CREATOR);
+
+        assertEquals(List.of(), result);
+        verify(groupService).requireMember(GROUP_ID, CREATOR);
+    }
+
+    @Test
+    void reviewRejectsSubmissionByItsOwnCreator() throws Exception {
+        when(groupService.requireReviewer(GROUP_ID, CREATOR)).thenReturn(creator);
+        TaskSubmission submission =
+                new TaskSubmission(task, creator, EvidenceType.IMAGE, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID,
+                        new TaskReviewCreateDTO(
+                                ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult.APPROVED,
+                                "Looks good"),
+                        CREATOR));
+    }
+}

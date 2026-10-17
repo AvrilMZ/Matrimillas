@@ -1,11 +1,16 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -86,5 +91,27 @@ public class TaskRestController {
 
         var taskDTO = taskService.createTaskWithUser(groupId, authentication.getName(), createTaskDTO);
         return ResponseEntity.created(URI.create("/tasks/" + taskDTO.taskId())).body(taskDTO);
+    }
+
+    @PostMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
+    public ResponseEntity<TaskSubmissionDTO> submitTask(
+            @PathVariable Long taskId, @Valid @RequestBody TaskSubmissionCreateDTO dto, Authentication authentication)
+            throws NoSuchEntityException, MissingPermissionsException {
+        return ResponseEntity.status(201).body(taskService.submitTask(taskId, dto, authentication.getName()));
+    }
+
+    @GetMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
+    public ResponseEntity<List<TaskSubmissionDTO>> getSubmissions(
+            @PathVariable Long taskId, Authentication authentication)
+            throws NoSuchEntityException, MissingPermissionsException {
+        return ResponseEntity.ok(taskService.getSubmissionsByTask(taskId, authentication.getName()));
+    }
+
+    @PostMapping(produces = "application/json", path = "/submissions/{submissionId}/reviews")
+    public ResponseEntity<TaskReviewDTO> reviewSubmission(
+            @PathVariable Long submissionId, @Valid @RequestBody TaskReviewCreateDTO dto, Authentication authentication)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        return ResponseEntity.status(201)
+                .body(taskService.reviewSubmission(submissionId, dto, authentication.getName()));
     }
 }

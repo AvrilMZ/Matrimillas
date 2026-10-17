@@ -63,6 +63,8 @@ public class SecurityConfig {
                         .authenticated()
                         .requestMatchers("/tasks/**")
                         .authenticated()
+                        .requestMatchers("/submissions/**")
+                        .authenticated()
                         .requestMatchers(HttpMethod.POST, "/brands")
                         .hasRole(UserRole.ADMIN.toString())
                         .requestMatchers(HttpMethod.POST, "/products")
