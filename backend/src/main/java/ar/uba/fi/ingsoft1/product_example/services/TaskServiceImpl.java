@@ -181,8 +181,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public void deleteTaskWithUser(Long taskId, Long userId)
-            throws NoSuchEntityException, MissingPermissionsException {
+    public void deleteTaskWithUser(Long taskId, Long userId) throws NoSuchEntityException, MissingPermissionsException {
         var task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         var member = groupService.requireMember(task.getGroup().getId(), userId);
         if (!member.isAdmin() && !task.getCreator().equals(member)) {

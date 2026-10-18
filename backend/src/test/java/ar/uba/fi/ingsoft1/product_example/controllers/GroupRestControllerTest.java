@@ -81,6 +81,7 @@ class GroupRestControllerTest {
 
     @BeforeEach
     void resolveAuthenticatedUsers() throws Exception {
+        TestAuthentication.installJwtPrincipal();
         when(userService.getUserIdByUsername(any()))
                 .thenAnswer(invocation -> switch (invocation.getArgument(0, String.class)) {
                     case GROUP_ADMIN_USERNAME -> GROUP_ADMIN;

@@ -14,6 +14,6 @@ public class TaskMapper {
                 task.getPriority(),
                 task.getEvidenceType(),
                 task.getGroupCategory().getName(),
-                task.getCreator().getUsername());
+                task.getCreator().getUser().getUsername());
     }
 }

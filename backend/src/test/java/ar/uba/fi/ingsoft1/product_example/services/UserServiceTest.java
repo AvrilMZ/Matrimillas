@@ -216,7 +216,7 @@ class UserServiceTest {
 
     @Test
     void resetPasswordAndLogin_validToken_updatesPasswordAndReturnsTokens() throws InvalidTokenException {
-        String token = jwtService.createToken(new JwtUserDetails(USERNAME, UserRole.USER));
+        String token = jwtService.createToken(new JwtUserDetails(USER_ID, USERNAME, UserRole.USER));
 
         TokenDTO tokens = userService.resetPasswordAndLogin(token, "NewPassword123$");
 
@@ -234,7 +234,7 @@ class UserServiceTest {
 
     @Test
     void resetPasswordAndLogin_userNotFoundInDb_throwsInvalidTokenException() {
-        String token = jwtService.createToken(new JwtUserDetails("ghost_user", UserRole.USER));
+        String token = jwtService.createToken(new JwtUserDetails(99L, "ghost_user", UserRole.USER));
 
         assertThrows(InvalidTokenException.class, () -> userService.resetPasswordAndLogin(token, "NewPassword123$"));
     }

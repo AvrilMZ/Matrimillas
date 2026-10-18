@@ -175,7 +175,8 @@ class UserServiceImpl implements UserService {
     }
 
     private TokenDTO generateTokens(User user) {
-        String accessToken = jwtService.createToken(new JwtUserDetails(user.getUsername(), user.getRole()));
+        String accessToken =
+                jwtService.createToken(new JwtUserDetails(user.getId(), user.getUsername(), user.getRole()));
         RefreshToken refreshToken = refreshTokenService.createFor(user);
         return new TokenDTO(accessToken, refreshToken.getValue());
     }
@@ -220,7 +221,8 @@ class UserServiceImpl implements UserService {
 
         User user = userOptional.get();
 
-        String resetToken = jwtService.createToken(new JwtUserDetails(user.getUsername(), user.getRole()));
+        String resetToken =
+                jwtService.createToken(new JwtUserDetails(user.getId(), user.getUsername(), user.getRole()));
 
         passwordResetMailService.sendResetPasswordMail(user.getEmail(), resetToken);
     }

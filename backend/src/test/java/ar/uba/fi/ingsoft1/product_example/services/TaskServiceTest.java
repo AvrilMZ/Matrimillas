@@ -21,6 +21,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
@@ -238,13 +240,14 @@ class TaskServiceTest {
     @Test
     void nonAdminCannotDeleteTask() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        var notCreator = new GroupMember(group, "not_creator", GroupRole.MEMBER);
+        var notCreator = new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(notCreator, "id", 2L);
+        var notCreatorNorAdmin = new GroupMember(group, notCreator, GroupRole.MEMBER);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(groupService.requireMember(GROUP_ID, "not_creator")).thenReturn(notCreator);
+        when(groupService.requireMember(GROUP_ID, notCreator.getId())).thenReturn(notCreatorNorAdmin);
 
         assertThrows(
-                MissingPermissionsException.class,
-                () -> taskService.deleteTaskWithUser(TASK_ID, notCreator.getUsername()));
+                MissingPermissionsException.class, () -> taskService.deleteTaskWithUser(TASK_ID, notCreator.getId()));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
@@ -267,9 +270,11 @@ class TaskServiceTest {
 
     @Test
     void listsSubmissionsUsingTaskGroupForAuthorization() throws Exception {
+        var notCreator = new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(notCreator, "id", 2L);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(groupService.requireMember(GROUP_ID, CREATOR))
-                .thenReturn(new GroupMember(group, "not_creator", GroupRole.MEMBER));
+                .thenReturn(new GroupMember(group, notCreator, GroupRole.MEMBER));
         when(submissionRepository.findByTaskId(TASK_ID)).thenReturn(List.of());
 
         var result = taskService.getSubmissionsByTask(TASK_ID, CREATOR);

@@ -62,6 +62,7 @@ class TaskRestControllerTest {
 
     @org.junit.jupiter.api.BeforeEach
     void resolveUsers() throws Exception {
+        TestAuthentication.installJwtPrincipal();
         when(userService.getUserIdByUsername(any())).thenAnswer(i -> switch (i.getArgument(0, String.class)) {
             case REVIEWER -> 3L;
             case "member" -> 2L;

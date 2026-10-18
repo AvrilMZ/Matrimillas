@@ -52,6 +52,7 @@ class GroupCategoryControllerTest {
 
     @org.junit.jupiter.api.BeforeEach
     void resolveUser() throws Exception {
+        TestAuthentication.installJwtPrincipal();
         when(userService.getUserIdByUsername(any())).thenReturn(1L);
     }
 

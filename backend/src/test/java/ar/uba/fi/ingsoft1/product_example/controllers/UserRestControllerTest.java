@@ -20,6 +20,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,11 @@ class UserRestControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @BeforeEach
+    void installJwtPrincipal() {
+        TestAuthentication.installJwtPrincipal();
+    }
 
     /* ====== USER REGISTRATION TESTS - SCRUM-44 ====== */
 
