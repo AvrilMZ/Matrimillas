@@ -13,7 +13,7 @@ public class TaskMapper {
                 task.getApprovalMethod(),
                 task.getPriority(),
                 task.getEvidenceType(),
-                task.getCategoryName(),
+                task.getGroupCategory().getName(),
                 task.getCreator().getUsername());
     }
 }

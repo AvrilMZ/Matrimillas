@@ -53,7 +53,7 @@ public class UserRestController {
     @Operation(summary = "Get the authenticated user")
     ResponseEntity<UserDTO> getUser(Authentication authentication) throws UserNotFoundException {
         return userService
-                .findByUsernameAsUserDTO(authentication.getName())
+                .findByIdAsUserDTO(userService.getUserIdByUsername(authentication.getName()))
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new UserNotFoundException(authentication.getName()));
     }
@@ -78,7 +78,7 @@ public class UserRestController {
     ResponseEntity<?> getUserByUsername(@PathVariable String username, Authentication authentication)
             throws UserNotFoundException {
         return userService
-                .findByUsernameAsUserDTO(username)
+                .findByIdAsUserDTO(userService.getUserIdByUsername(username))
                 .map(userDTO -> {
                     var loggedUsed = authentication.getName().equals(userDTO.username());
                     if (!loggedUsed) return new PublicUserDTO(userDTO.username(), userDTO.displayName());
@@ -116,7 +116,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "409", description = "Email already exists")
     ResponseEntity<Void> updateUser(Authentication authentication, @Valid @NonNull @RequestBody UserUpdateDTO data)
             throws DuplicateEntityException, NoSuchEntityException {
-        userService.updateUserAsUserDTO(authentication.getName(), data);
+        userService.updateUserAsUserDTO(userService.getUserIdByUsername(authentication.getName()), data);
         return ResponseEntity.noContent().build();
     }
 
@@ -125,7 +125,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "204", description = "User deleted")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
     ResponseEntity<Void> deleteUser(Authentication authentication) throws NoSuchEntityException {
-        userService.deleteUser(authentication.getName());
+        userService.deleteUser(userService.getUserIdByUsername(authentication.getName()));
         return ResponseEntity.noContent().build();
     }
 }

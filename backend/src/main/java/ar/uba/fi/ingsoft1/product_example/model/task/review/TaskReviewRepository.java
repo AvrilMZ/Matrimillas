@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TaskReviewRepository extends JpaRepository<TaskReview, Long> {
     List<TaskReview> findBySubmissionId(Long submissionId);
 
-    boolean existsBySubmissionIdAndReviewer_Username(Long submissionId, String username);
+    boolean existsBySubmissionIdAndReviewer_UserId(Long submissionId, Long userId);
 }

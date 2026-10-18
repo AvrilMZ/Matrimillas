@@ -29,6 +29,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
@@ -55,6 +56,18 @@ class TaskRestControllerTest {
 
     @MockitoBean
     private TaskService taskService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void resolveUsers() throws Exception {
+        when(userService.getUserIdByUsername(any())).thenAnswer(i -> switch (i.getArgument(0, String.class)) {
+            case REVIEWER -> 3L;
+            case "member" -> 2L;
+            default -> 1L;
+        });
+    }
 
     private TaskDTO taskDTO() {
         return new TaskDTO(
@@ -90,8 +103,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = CREATOR)
     void listTasksReturnsOk() throws Exception {
-        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(CREATOR)))
-                .thenReturn(List.of(taskDTO()));
+        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(1L))).thenReturn(List.of(taskDTO()));
 
         mockMvc.perform(get("/groups/1/tasks"))
                 .andExpectAll(
@@ -105,7 +117,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = CREATOR)
     void submitTaskReturnsCreated() throws Exception {
-        when(taskService.submitTask(eq(TASK_ID), any(), eq(CREATOR))).thenReturn(submissionDTO());
+        when(taskService.submitTaskWithUser(eq(TASK_ID), any(), eq(1L))).thenReturn(submissionDTO());
 
         mockMvc.perform(post("/tasks/10/submissions")
                         .content("{\"comment\":\"Done\","
@@ -126,13 +138,13 @@ class TaskRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
 
-        verify(taskService, never()).submitTask(any(), any(), any());
+        verify(taskService, never()).submitTaskWithUser(any(), any(), any());
     }
 
     @Test
     @WithMockUser(username = CREATOR)
     void listTaskSubmissionsReturnsOk() throws Exception {
-        when(taskService.getSubmissionsByTask(TASK_ID, CREATOR)).thenReturn(List.of(submissionDTO()));
+        when(taskService.getSubmissionsByTask(TASK_ID, 1L)).thenReturn(List.of(submissionDTO()));
 
         mockMvc.perform(get("/tasks/10/submissions"))
                 .andExpectAll(
@@ -144,8 +156,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = REVIEWER)
     void reviewSubmissionReturnsCreated() throws Exception {
-        when(taskService.reviewSubmission(eq(SUBMISSION_ID), any(), eq(REVIEWER)))
-                .thenReturn(reviewDTO());
+        when(taskService.reviewSubmission(eq(SUBMISSION_ID), any(), eq(3L))).thenReturn(reviewDTO());
 
         mockMvc.perform(post("/submissions/20/reviews")
                         .content("{\"result\":\"APPROVED\",\"comment\":\"Looks good\"}")
@@ -173,7 +184,7 @@ class TaskRestControllerTest {
     void duplicateReviewReturnsConflict() throws Exception {
         doThrow(new ConflictException("You've already sent a review for this task submission."))
                 .when(taskService)
-                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(REVIEWER));
+                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(3L));
 
         mockMvc.perform(post("/submissions/20/reviews")
                         .content("{\"result\":\"APPROVED\"}")
@@ -186,7 +197,7 @@ class TaskRestControllerTest {
     void missingSubmissionReturnsNotFound() throws Exception {
         doThrow(new TaskSubmissionNotFoundException(SUBMISSION_ID))
                 .when(taskService)
-                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(REVIEWER));
+                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(3L));
 
         mockMvc.perform(post("/submissions/20/reviews")
                         .content("{\"result\":\"APPROVED\"}")
@@ -199,7 +210,7 @@ class TaskRestControllerTest {
     void deleteTaskReturnsNoContent() throws Exception {
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isNoContent());
 
-        verify(taskService).deleteTaskWithUser(TASK_ID, "admin");
+        verify(taskService).deleteTaskWithUser(TASK_ID, 1L);
     }
 
     @Test
@@ -207,7 +218,7 @@ class TaskRestControllerTest {
     void deleteTaskWithoutPermissionReturnsForbidden() throws Exception {
         doThrow(new MissingPermissionsException("Administrator role required"))
                 .when(taskService)
-                .deleteTaskWithUser(TASK_ID, "member");
+                .deleteTaskWithUser(TASK_ID, 2L);
 
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isForbidden());
     }
@@ -215,7 +226,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = CREATOR)
     void deleteMissingTaskReturnsNotFound() throws Exception {
-        doThrow(new NoSuchEntityException(TASK_ID)).when(taskService).deleteTaskWithUser(TASK_ID, CREATOR);
+        doThrow(new NoSuchEntityException(TASK_ID)).when(taskService).deleteTaskWithUser(TASK_ID, 1L);
 
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isNotFound());
     }

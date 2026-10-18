@@ -53,6 +53,23 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Long getUserIdByUsername(String username) throws UserNotFoundException {
+        return userRepository
+                .findByUsername(username)
+                .map(User::getId)
+                .orElseThrow(() -> new UserNotFoundException(username));
+    }
+
+    @Override
+    public Long getUserIdByIdentifier(String identifier) throws UserNotFoundException {
+        return findByIdentifier(identifier).map(User::getId).orElseThrow(() -> new UserNotFoundException(identifier));
+    }
+
+    User findById(Long id) throws UserNotFoundException {
+        return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+    }
+
+    @Override
     @NullMarked
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         return findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(username));
@@ -63,7 +80,12 @@ class UserServiceImpl implements UserService {
         return findByUsername(username).map(UserDTO::new);
     }
 
-    protected Optional<User> findByUsername(String username) {
+    @Override
+    public Optional<UserDTO> findByIdAsUserDTO(Long userId) {
+        return userRepository.findById(userId).map(UserDTO::new);
+    }
+
+    Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
@@ -72,7 +94,7 @@ class UserServiceImpl implements UserService {
         return findByIdentifier(identifier).map(UserDTO::new);
     }
 
-    protected Optional<User> findByIdentifier(String identifier) {
+    Optional<User> findByIdentifier(String identifier) {
         String normalizedIdentifier = identifier.trim();
         if (normalizedIdentifier.contains("@")) {
             return userRepository.findByEmail(normalizedIdentifier);
@@ -86,7 +108,7 @@ class UserServiceImpl implements UserService {
     }
 
     @NotNull
-    protected User createUser(UserCreateDTO data) throws DuplicateEntityException {
+    User createUser(UserCreateDTO data) throws DuplicateEntityException {
         if (userRepository.findByUsername(data.username()).isPresent())
             throw new DuplicateEntityException(data.username());
         if (userRepository.findByEmail(data.email()).isPresent()) throw new DuplicateEntityException(data.email());
@@ -117,8 +139,8 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteUser(String username) throws UserNotFoundException {
-        User user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
+    public void deleteUser(Long userId) throws UserNotFoundException {
+        User user = findById(userId);
         refreshTokenService.deleteFor(user);
         userRepository.delete(user);
     }
@@ -133,13 +155,13 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserDTO updateUserAsUserDTO(String username, UserUpdateDTO data)
+    public UserDTO updateUserAsUserDTO(Long userId, UserUpdateDTO data)
             throws UserNotFoundException, DuplicateEntityException {
-        return new UserDTO(updateUser(username, data));
+        return new UserDTO(updateUser(userId, data));
     }
 
-    User updateUser(String username, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException {
-        User user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
+    User updateUser(Long userId, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException {
+        User user = findById(userId);
 
         if (data.email().isPresent()) {
             String email = data.email().get();

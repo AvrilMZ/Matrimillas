@@ -24,13 +24,11 @@ public interface GroupInvitationRepository extends JpaRepository<GroupInvitation
             """
             select case when count(i) > 0 then true else false end
             from GroupInvitation i
-            where i.group.id = :groupId
-              and i.invitedUsername = :invitedUsername
+            where i.inviterUser.group.id = :groupId
+              and i.invitedUser.id = :invitedId
               and i.acceptedAt is null
               and i.expiresAt > :now
             """)
     boolean existsPendingInvitation(
-            @Param("groupId") Long groupId,
-            @Param("invitedUsername") String invitedUsername,
-            @Param("now") Instant now);
+            @Param("groupId") Long groupId, @Param("invitedId") Long invitedId, @Param("now") Instant now);
 }

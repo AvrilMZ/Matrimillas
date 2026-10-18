@@ -17,7 +17,7 @@ public record TaskSubmissionDTO(
         return new TaskSubmissionDTO(
                 submission.getId(),
                 submission.getTask().getId(),
-                submission.getSubmittedBy().getUsername(),
+                submission.getSubmitter().getUser().getUsername(),
                 submission.getComment(),
                 new TaskEvidenceDTO(submission.getEvidenceType(), submission.getEvidenceUrl()),
                 submission.getStatus(),

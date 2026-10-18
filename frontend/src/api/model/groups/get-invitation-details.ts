@@ -21,6 +21,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  EntityNotFoundProblemDetail,
   InvalidRequestResponse,
   InvitationDetailsDTO
 } from '../../schemas';
@@ -38,7 +39,7 @@ export type getInvitationDetailsResponse400 = {
 }
 
 export type getInvitationDetailsResponse404 = {
-  data: InvitationDetailsDTO
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
@@ -101,7 +102,7 @@ export const getGetInvitationDetailsQueryKey = (token: string,) => {
     }
 
 
-export const getGetInvitationDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvitationDetailsDTO; status?: number }>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationDetails>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetInvitationDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail | InvitationDetailsDTO; status?: number }>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationDetails>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -120,10 +121,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetInvitationDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getInvitationDetails>>>
-export type GetInvitationDetailsQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvitationDetailsDTO; status?: number }
+export type GetInvitationDetailsQueryError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail | InvitationDetailsDTO; status?: number }
 
 
-export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvitationDetailsDTO; status?: number }>(
+export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail | InvitationDetailsDTO; status?: number }>(
  token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationDetails>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getInvitationDetails>>,
@@ -133,7 +134,7 @@ export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInv
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvitationDetailsDTO; status?: number }>(
+export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail | InvitationDetailsDTO; status?: number }>(
  token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationDetails>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getInvitationDetails>>,
@@ -143,7 +144,7 @@ export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInv
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvitationDetailsDTO; status?: number }>(
+export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail | InvitationDetailsDTO; status?: number }>(
  token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationDetails>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -151,7 +152,7 @@ export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInv
  * @summary Get invitation details
  */
 
-export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvitationDetailsDTO; status?: number }>(
+export function useGetInvitationDetails<TData = Awaited<ReturnType<typeof getInvitationDetails>>, TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail | InvitationDetailsDTO; status?: number }>(
  token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitationDetails>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

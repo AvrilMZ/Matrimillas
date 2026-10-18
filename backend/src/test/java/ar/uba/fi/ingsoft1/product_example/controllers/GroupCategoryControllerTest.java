@@ -19,6 +19,7 @@ import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +46,14 @@ class GroupCategoryControllerTest {
 
     @MockitoBean
     private GroupService groupService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void resolveUser() throws Exception {
+        when(userService.getUserIdByUsername(any())).thenReturn(1L);
+    }
 
     private GroupCategoryDTO categoryDTO() {
         return new GroupCategoryDTO(GROUP_ID, CATEGORY_NAME, Optional.of(3), Optional.of(Duration.ofHours(1)));

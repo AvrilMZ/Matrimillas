@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 import lombok.AccessLevel;
@@ -19,14 +20,15 @@ public class GroupInvitation {
     private Long id;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "group_id", nullable = false)
-    private Group group;
+    @JoinColumns({
+        @JoinColumn(name = "inviter_user_id", referencedColumnName = "user_id", nullable = false),
+        @JoinColumn(name = "inviter_group_id", referencedColumnName = "group_id", nullable = false)
+    })
+    private GroupMember inviterUser;
 
-    @Column(name = "inviter_username", nullable = false)
-    private String inviterUsername;
-
-    @Column(name = "invited_username", nullable = false)
-    private String invitedUsername;
+    @ManyToOne(optional = true, fetch = FetchType.LAZY)
+    @JoinColumn(name = "invited_user_id", nullable = true)
+    private User invitedUser;
 
     @Column(name = "token_hash", nullable = false)
     private String tokenHash;
@@ -37,11 +39,19 @@ public class GroupInvitation {
     @Column(name = "accepted_at")
     private Instant acceptedAt;
 
-    public GroupInvitation(
-            Group group, String inviterUsername, String invitedUsername, String tokenHash, Instant expiresAt) {
-        this.group = group;
-        this.inviterUsername = inviterUsername;
-        this.invitedUsername = invitedUsername;
+    /**
+     * Creates an open invitation that any user can accept. The invited user is not specified.
+     */
+    public GroupInvitation(GroupMember inviter, String tokenHash, Instant expiresAt) {
+        this(inviter, null, tokenHash, expiresAt);
+    }
+
+    /**
+     * Creates a directed invitation that can only be accepted by the specified invited user.
+     */
+    public GroupInvitation(GroupMember inviter, User invited, String tokenHash, Instant expiresAt) {
+        this.inviterUser = inviter;
+        this.invitedUser = invited;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
     }
@@ -56,5 +66,13 @@ public class GroupInvitation {
 
     public void accept(Instant acceptedAt) {
         this.acceptedAt = acceptedAt;
+    }
+
+    public Group getGroup() {
+        return inviterUser.getGroup();
+    }
+
+    public boolean isOpenInvite() {
+        return invitedUser == null;
     }
 }

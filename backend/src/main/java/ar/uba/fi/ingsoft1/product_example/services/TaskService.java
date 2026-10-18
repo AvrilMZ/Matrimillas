@@ -16,28 +16,28 @@ import java.util.List;
 public interface TaskService {
     Long getGroupIdForTask(Long taskId) throws NoSuchEntityException;
 
-    List<TaskDTO> getTasksForGroupWithUser(Long groupId, String username)
+    List<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, String username)
+    List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    TaskDTO createTaskWithUser(Long groupId, String creatorUsername, CreateTaskDTO createTaskDTO)
+    TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    void seedTasksForGroup(Long groupId, String creatorUsername) throws NoSuchEntityException;
+    void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException;
 
-    TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, String username)
+    TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    void deleteTaskWithUser(Long taskId, String username) throws NoSuchEntityException, MissingPermissionsException;
+    void deleteTaskWithUser(Long taskId, Long userId) throws NoSuchEntityException, MissingPermissionsException;
 
-    TaskSubmissionDTO submitTask(Long taskId, TaskSubmissionCreateDTO dto, String username)
+    TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, String username)
+    List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, String reviewerUsername)
+    TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, Long reviewerId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 }

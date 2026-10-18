@@ -15,6 +15,8 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationRequestDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.UpdateMemberRoleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
+import ar.uba.fi.ingsoft1.product_example.services.TaskService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -40,6 +42,8 @@ class GroupRestController {
 
     private final GroupService groupService;
     private final GroupInvitationService groupInvitationService;
+    private final TaskService taskService;
+    private final UserService userService;
 
     @GetMapping
     @Operation(summary = "List groups", description = "Returns groups whose names contain the optional search text.")
@@ -51,8 +55,10 @@ class GroupRestController {
                             mediaType = "application/json",
                             array = @ArraySchema(schema = @Schema(implementation = GroupDTO.class))))
     public List<GroupDTO> getGroups(
-            @ParameterObject @ModelAttribute GroupSearchDTO filter, Authentication authentication) {
-        return groupService.getGroupsVisibleToUserAsDTO(filter, authentication.getName());
+            @ParameterObject @ModelAttribute GroupSearchDTO filter, Authentication authentication)
+            throws UserNotFoundException {
+        return groupService.getGroupsVisibleToUserAsDTO(
+                filter, userService.getUserIdByUsername(authentication.getName()));
     }
 
     @GetMapping("/{id}")
@@ -67,9 +73,9 @@ class GroupRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long id,
             Authentication authentication)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, UserNotFoundException {
         return groupService
-                .getGroupByIdForUser(id, authentication.getName())
+                .getGroupByIdForUser(id, userService.getUserIdByUsername(authentication.getName()))
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new NoSuchEntityException(id));
     }
@@ -83,7 +89,15 @@ class GroupRestController {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupDTO.class)))
     public GroupDTO createGroup(@Valid @NotNull @RequestBody GroupCreateDTO data, Authentication authentication)
             throws UserNotFoundException {
-        var group = groupService.createGroupAsGroupDTO(data, authentication.getName());
+        Long userId = userService.getUserIdByUsername(authentication.getName());
+        var group = groupService.createGroupAsGroupDTO(data, userId);
+        try {
+            taskService.seedTasksForGroup(group.id(), userService.getUserIdByUsername(authentication.getName()));
+        } catch (NoSuchEntityException e) {
+            // This should not happen, as the group was just created.
+            // If it does due to some kind of race condition we might as well
+            // ignore it as seeding isnt all that important.
+        }
         return group;
     }
 
@@ -102,8 +116,8 @@ class GroupRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long id,
             Authentication authentication)
-            throws GroupNotFoundException, MissingPermissionsException {
-        return groupService.getMembersAsGroupMemberDTO(id, authentication.getName());
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
+        return groupService.getMembersAsGroupMemberDTO(id, userService.getUserIdByUsername(authentication.getName()));
     }
 
     @PostMapping("/{groupId}/invitations")
@@ -118,7 +132,10 @@ class GroupRestController {
             @Valid @RequestBody InvitationRequestDTO data,
             Authentication authentication)
             throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
-        groupService.inviteMember(groupId, authentication.getName(), data.recipientName());
+        groupService.inviteMember(
+                groupId,
+                userService.getUserIdByUsername(authentication.getName()),
+                userService.getUserIdByIdentifier(data.recipientName()));
     }
 
     @GetMapping(path = "/invitations/{token}", produces = "application/json")
@@ -135,7 +152,7 @@ class GroupRestController {
             content = @Content(schema = @Schema(implementation = InvitationDetailsDTO.class)))
     @ApiResponse(responseCode = "404", description = "Invitation not found")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
-    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) {
+    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) throws UserNotFoundException {
         return groupInvitationService.getInvitationDetails(token);
     }
 
@@ -153,8 +170,9 @@ class GroupRestController {
     @ApiResponse(responseCode = "403", description = "Invitation belongs to another user")
     @ApiResponse(responseCode = "409", description = "User already belongs to the group")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
-    public void acceptInvitation(@PathVariable String token, Authentication authentication) {
-        groupInvitationService.acceptInvitation(token, authentication.getName());
+    public void acceptInvitation(@PathVariable String token, Authentication authentication)
+            throws UserNotFoundException {
+        groupInvitationService.acceptInvitation(token, userService.getUserIdByUsername(authentication.getName()));
     }
 
     @PatchMapping("/{groupId}/members/{username}")
@@ -177,7 +195,11 @@ class GroupRestController {
             @Valid @NotNull @RequestBody UpdateMemberRoleDTO data,
             Authentication authentication)
             throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
-                    AdminRoleConflictException {
-        return groupService.changeMemberRole(groupId, authentication.getName(), username, data.role());
+                    AdminRoleConflictException, UserNotFoundException {
+        return groupService.changeMemberRole(
+                groupId,
+                userService.getUserIdByUsername(authentication.getName()),
+                userService.getUserIdByUsername(username),
+                data.role());
     }
 }

@@ -42,10 +42,14 @@ class GroupServiceTest {
     private static final Long GROUP_ID = 1L;
     private static final Long MISSING_GROUP_ID = 99L;
     private static final String GROUP_NAME = "group_1";
-    private static final String GROUP_ADMIN = "user_1";
-    private static final String GROUP_MEMBER = "user_2";
-    private static final String INVITED_USER = "user_3";
-    private static final String OUTSIDER = "user_4";
+    private static final String GROUP_ADMIN_USERNAME = "user_1";
+    private static final Long GROUP_ADMIN = 1L;
+    private static final String GROUP_MEMBER_USERNAME = "user_2";
+    private static final Long GROUP_MEMBER = 2L;
+    private static final String INVITED_USER_USERNAME = "user_3";
+    private static final Long INVITED_USER = 3L;
+    private static final String OUTSIDER_USERNAME = "user_4";
+    private static final Long OUTSIDER = 4L;
 
     private GroupRepository groupRepository;
     private GroupMemberRepository groupMemberRepository;
@@ -55,30 +59,43 @@ class GroupServiceTest {
     private GroupServiceImpl groupService;
 
     private User admin;
+    private User member;
     private User invitedUser;
     private Group group;
 
     @BeforeEach
-    void setup() {
+    void setup() throws Exception {
         groupRepository = mock();
         groupMemberRepository = mock();
         userService = mock();
         groupInvitationService = mock();
+        admin = user(GROUP_ADMIN, GROUP_ADMIN_USERNAME, "admin@test.com");
+        member = user(GROUP_MEMBER, GROUP_MEMBER_USERNAME, "member@test.com");
+        invitedUser = user(INVITED_USER, INVITED_USER_USERNAME, "invited@test.com");
+        when(groupRepository.findById(any())).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUserId(any(), any())).thenReturn(Optional.empty());
+        when(userService.findById(GROUP_ADMIN)).thenReturn(admin);
+        when(userService.findById(GROUP_MEMBER)).thenReturn(member);
+        when(userService.findById(INVITED_USER)).thenReturn(invitedUser);
 
         groupService =
                 new GroupServiceImpl(groupRepository, groupMemberRepository, userService, groupInvitationService);
 
-        admin = new User(GROUP_ADMIN, "Admin", "admin@test.com", "password", UserRole.USER);
-        invitedUser = new User(INVITED_USER, "Invited", "invited@test.com", "password", UserRole.USER);
-        group = new Group(GROUP_NAME, GROUP_ADMIN);
+        group = new Group(GROUP_NAME, admin);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
+    }
+
+    private User user(Long id, String username, String email) {
+        User user = new User(username, username, email, "password", UserRole.USER);
+        ReflectionTestUtils.setField(user, "id", id);
+        return user;
     }
 
     /**
      * Looks up the creator and persists both the group and its first member.
      */
-    private void stubSuccessfulCreation() {
-        when(userService.findByUsername(GROUP_ADMIN)).thenReturn(Optional.of(admin));
+    private void stubSuccessfulCreation() throws Exception {
+        when(userService.findById(GROUP_ADMIN)).thenReturn(admin);
         when(groupRepository.save(any(Group.class))).thenAnswer(call -> {
             Group saved = call.getArgument(0);
             ReflectionTestUtils.setField(saved, "id", GROUP_ID);
@@ -89,8 +106,15 @@ class GroupServiceTest {
     /**
      * Gives the user a role.
      */
-    private GroupMember aMemberWithRole(String username, GroupRole role) {
-        return new GroupMember(group, username, role);
+    private GroupMember aMemberWithRole(Long username, GroupRole role) {
+        User user =
+                switch (username.intValue()) {
+                    case 1 -> admin;
+                    case 2 -> member;
+                    case 3 -> invitedUser;
+                    default -> user(username, "user_" + username, "user_" + username + "@test.com");
+                };
+        return new GroupMember(group, user, role);
     }
 
     /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
@@ -126,7 +150,7 @@ class GroupServiceTest {
         ArgumentCaptor<Group> savedGroup = ArgumentCaptor.forClass(Group.class);
         verify(groupRepository).save(savedGroup.capture());
 
-        assertTrue(savedGroup.getValue().wasCreatedBy(GROUP_ADMIN));
+        assertEquals(GROUP_ADMIN, savedGroup.getValue().getCreator().getId());
     }
 
     /**
@@ -143,7 +167,7 @@ class GroupServiceTest {
         ArgumentCaptor<GroupMember> savedMember = ArgumentCaptor.forClass(GroupMember.class);
         verify(groupMemberRepository).save(savedMember.capture());
 
-        assertEquals(GROUP_ADMIN, savedMember.getValue().getUsername());
+        assertEquals(GROUP_ADMIN, savedMember.getValue().getUser().getId());
         assertTrue(savedMember.getValue().isAdmin());
     }
 
@@ -154,8 +178,8 @@ class GroupServiceTest {
      * Test: Creating a group as a user that does not exist fails and stores nothing.
      */
     @Test
-    void createGroupWithMissingUserFailsWithNotFound() {
-        when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.empty());
+    void createGroupWithMissingUserFailsWithNotFound() throws Exception {
+        when(userService.findById(OUTSIDER)).thenThrow(new UserNotFoundException("user_4"));
 
         assertThrows(
                 UserNotFoundException.class, () -> groupService.createGroup(new GroupCreateDTO(GROUP_NAME), OUTSIDER));
@@ -182,7 +206,7 @@ class GroupServiceTest {
         List<GroupMember> members = groupService.getMembers(GROUP_ID);
 
         assertEquals(2, members.size());
-        assertEquals(GROUP_ADMIN, members.get(0).getUsername());
+        assertEquals(GROUP_ADMIN, members.get(0).getUser().getId());
         assertEquals(GroupRole.ADMIN, members.get(0).getRole());
         assertEquals(GroupRole.MEMBER, members.get(1).getRole());
     }
@@ -203,7 +227,7 @@ class GroupServiceTest {
     @Test
     void nonMemberCannotListGroupMembers() {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
 
         assertThrows(
                 InsufficientGroupPermissionsException.class,
@@ -220,10 +244,10 @@ class GroupServiceTest {
      */
     @Test
     void getGroupsWithoutFilterReturnsOnlyGroupsOfAuthenticatedUser() {
-        var otherGroup = new Group("group_2", GROUP_MEMBER);
+        var otherGroup = new Group("group_2", member);
         ReflectionTestUtils.setField(otherGroup, "id", 2L);
-        when(groupMemberRepository.findByUsernameAndGroup_NameContainingIgnoreCase(GROUP_MEMBER, ""))
-                .thenReturn(List.of(new GroupMember(otherGroup, GROUP_MEMBER, GroupRole.ADMIN)));
+        when(groupMemberRepository.findByUserIdAndGroup_NameContainingIgnoreCase(GROUP_MEMBER, ""))
+                .thenReturn(List.of(new GroupMember(otherGroup, member, GroupRole.ADMIN)));
 
         List<GroupDTO> groups =
                 groupService.getGroupsVisibleToUserAsDTO(new GroupSearchDTO(Optional.empty()), GROUP_MEMBER);
@@ -248,7 +272,7 @@ class GroupServiceTest {
     @Test
     void nonMemberCannotGetGroupById() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
 
         assertThrows(
                 InsufficientGroupPermissionsException.class,
@@ -264,7 +288,7 @@ class GroupServiceTest {
     @Test
     void getGroupCategoryFindsCategoryIgnoringCase() throws Exception {
         aCategory("Chores");
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
@@ -276,7 +300,7 @@ class GroupServiceTest {
     @Test
     void getGroupCategoryOfMissingGroupFailsWithNotFound() {
         when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
-        when(groupMemberRepository.findByGroupIdAndUsername(MISSING_GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(MISSING_GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.empty());
 
         assertThrows(NoSuchEntityException.class, () -> groupService.getGroupCategory(MISSING_GROUP_ID, "Chores"));
@@ -359,7 +383,7 @@ class GroupServiceTest {
         GroupMember adminMember = aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN);
         aCategory("Shopping");
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(eq(GROUP_ID), eq(GROUP_ADMIN)))
+        when(groupMemberRepository.findByGroupIdAndUserId(eq(GROUP_ID), eq(GROUP_ADMIN)))
                 .thenReturn(Optional.of(adminMember));
 
         assertThrows(
@@ -397,15 +421,15 @@ class GroupServiceTest {
     @Test
     void adminCanInviteUserOutsideTheGroup() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(userService.findByIdentifier(INVITED_USER)).thenReturn(Optional.of(invitedUser));
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED_USER))
+        when(userService.findById(INVITED_USER)).thenReturn(invitedUser);
+        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, INVITED_USER))
                 .thenReturn(false);
 
         groupService.inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
 
-        verify(groupInvitationService).createInvite(group, GROUP_ADMIN, invitedUser);
+        verify(groupInvitationService).createInvite(any(GroupMember.class), eq(invitedUser));
     }
 
     /**
@@ -416,14 +440,14 @@ class GroupServiceTest {
     @Test
     void regularMemberCannotInvite() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
 
         assertThrows(
                 InsufficientGroupPermissionsException.class,
                 () -> groupService.inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER));
 
-        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+        verify(groupInvitationService, never()).createInvite(any(), any());
     }
 
     /**
@@ -434,13 +458,13 @@ class GroupServiceTest {
     @Test
     void userOutsideTheGroupCannotInvite() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
 
         assertThrows(
                 InsufficientGroupPermissionsException.class,
                 () -> groupService.inviteMember(GROUP_ID, OUTSIDER, INVITED_USER));
 
-        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+        verify(groupInvitationService, never()).createInvite(any(), any());
     }
 
     /**
@@ -449,16 +473,15 @@ class GroupServiceTest {
      * Test: Inviting an unknown username or email is rejected and creates no invitation.
      */
     @Test
-    void invitingUnknownUserIsRejected() {
+    void invitingUnknownUserIsRejected() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(userService.findByIdentifier("ghost@test.com")).thenReturn(Optional.empty());
+        when(userService.findById(99L)).thenThrow(new UserNotFoundException("99"));
 
-        assertThrows(
-                UserNotFoundException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, "ghost@test.com"));
+        assertThrows(UserNotFoundException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, 99L));
 
-        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+        verify(groupInvitationService, never()).createInvite(any(), any());
     }
 
     /**
@@ -468,19 +491,19 @@ class GroupServiceTest {
      * Test: Inviting somebody who is already a member is rejected as a conflict.
      */
     @Test
-    void invitingExistingMemberIsRejected() {
+    void invitingExistingMemberIsRejected() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(userService.findByIdentifier(INVITED_USER)).thenReturn(Optional.of(invitedUser));
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED_USER))
+        when(userService.findById(INVITED_USER)).thenReturn(invitedUser);
+        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, INVITED_USER))
                 .thenReturn(true);
 
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER));
 
         assertEquals(409, error.getStatusCode().value());
-        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+        verify(groupInvitationService, never()).createInvite(any(), any());
     }
 
     /**
@@ -498,7 +521,7 @@ class GroupServiceTest {
                 () -> groupService.inviteMember(MISSING_GROUP_ID, GROUP_ADMIN, INVITED_USER));
 
         assertNotNull(groupInvitationService);
-        verify(groupInvitationService, never()).createInvite(any(), any(), any());
+        verify(groupInvitationService, never()).createInvite(any(), any());
     }
 
     /* ====== MEMBER ROLE TESTS ====== */
@@ -507,9 +530,9 @@ class GroupServiceTest {
     void adminCanAssignReviewerRole() throws Exception {
         GroupMember member = aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER);
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(member));
         when(groupMemberRepository.save(member)).thenReturn(member);
 
@@ -523,9 +546,9 @@ class GroupServiceTest {
     void adminCanDemoteReviewerToMember() throws Exception {
         GroupMember member = aMemberWithRole(GROUP_MEMBER, GroupRole.REVIEWER);
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(member));
         when(groupMemberRepository.save(member)).thenReturn(member);
 
@@ -537,7 +560,7 @@ class GroupServiceTest {
     @Test
     void memberCannotChangeRoles() {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
 
         assertThrows(
@@ -550,7 +573,7 @@ class GroupServiceTest {
     @Test
     void reviewerCannotChangeRoles() {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.REVIEWER)));
 
         assertThrows(
@@ -570,9 +593,9 @@ class GroupServiceTest {
     @Test
     void changingRoleOfNonMemberFailsWithNotFound() {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -586,7 +609,7 @@ class GroupServiceTest {
     void changingAdminRoleFailsWithConflict() {
         GroupMember adminMember = aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN);
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(adminMember));
 
         assertThrows(
@@ -600,9 +623,9 @@ class GroupServiceTest {
     void assigningAdminRoleFailsWithConflict() {
         GroupMember member = aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER);
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(member));
 
         assertThrows(
@@ -615,7 +638,7 @@ class GroupServiceTest {
 
     @Test
     void requireMemberFailsWhenUserIsNotInGroup() {
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
 
         assertThrows(InsufficientGroupPermissionsException.class, () -> groupService.requireMember(GROUP_ID, OUTSIDER));
     }
@@ -623,7 +646,7 @@ class GroupServiceTest {
     @Test
     void requireAdminReturnsAdminMember() throws Exception {
         GroupMember adminMember = aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(adminMember));
 
         assertEquals(adminMember, groupService.requireAdmin(GROUP_ID, GROUP_ADMIN));
@@ -631,7 +654,7 @@ class GroupServiceTest {
 
     @Test
     void requireAdminRejectsNonAdmin() {
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
 
         assertThrows(
@@ -641,7 +664,7 @@ class GroupServiceTest {
     @Test
     void requireReviewerReturnsReviewerMember() throws Exception {
         GroupMember reviewer = aMemberWithRole(GROUP_MEMBER, GroupRole.REVIEWER);
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(reviewer));
 
         assertEquals(reviewer, groupService.requireReviewer(GROUP_ID, GROUP_MEMBER));
@@ -649,7 +672,7 @@ class GroupServiceTest {
 
     @Test
     void requireReviewerRejectsMember() {
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
 
         assertThrows(
