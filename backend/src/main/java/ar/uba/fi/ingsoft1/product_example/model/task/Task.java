@@ -157,7 +157,7 @@ public class Task {
         this.categoryName = groupCategory.getName();
     }
 
-    TaskStatus getStatus() {
+    public TaskStatus getStatus() {
         if (submissions != null
                 && submissions.stream()
                         .anyMatch(submission -> submission.getStatus() == TaskSubmissionStatus.APPROVED)) {
