@@ -9,4 +9,5 @@ public class ProblemType {
     public static final String ENTITY_NOT_FOUND = "urn:product-example:problem:entity-not-found";
     public static final String INVALID_CREDENTIALS = "urn:product-example:problem:invalid-credentials";
     public static final String MISSING_PERMISSIONS = "urn:product-example:problem:missing-permissions";
+    public static final String SUBMISSION_COOLDOWN = "urn:product-example:problem:submission-cooldown";
 }
