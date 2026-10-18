@@ -4,7 +4,6 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
-import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CreateGroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
