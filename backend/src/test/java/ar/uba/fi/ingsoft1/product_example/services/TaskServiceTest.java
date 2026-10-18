@@ -20,6 +20,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
@@ -29,11 +30,11 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -52,9 +53,8 @@ class TaskServiceTest {
     private TaskRepository taskRepository;
     private GroupRepository groupRepository;
     private GroupServiceImpl groupService;
-    private GroupCategoryRepository categoryRepository;
     private TaskSubmissionRepository submissionRepository;
-    private ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository reviewRepository;
+    private TaskReviewRepository reviewRepository;
     private GroupMemberRepository groupMemberRepository;
     private Group group;
     private GroupMember creator;
@@ -69,7 +69,6 @@ class TaskServiceTest {
         taskRepository = mock();
         groupRepository = mock();
         groupService = mock();
-        categoryRepository = mock();
         submissionRepository = mock();
         reviewRepository = mock();
         groupMemberRepository = mock();
@@ -94,17 +93,17 @@ class TaskServiceTest {
                 taskRepository,
                 groupRepository,
                 groupService,
-                categoryRepository,
                 submissionRepository,
                 reviewRepository,
-                groupMemberRepository,
-                userService);
+                groupMemberRepository);
 
         group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
         creator = group.addMember(creatorUser, GroupRole.MEMBER);
         reviewer = group.addMember(reviewerUser, GroupRole.REVIEWER);
         category = group.addCategory("Household");
+        category.setCooldown(Duration.ofDays(1));
+        category.setMaxSubmissions(1);
         task = new Task(
                 group,
                 category,

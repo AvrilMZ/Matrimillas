@@ -30,6 +30,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
@@ -94,7 +95,7 @@ class TaskRestControllerTest {
                 "Done",
                 new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence"),
                 TaskSubmissionStatus.PENDING,
-                LocalDateTime.now(),
+                Instant.now(),
                 null);
     }
 

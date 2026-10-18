@@ -5,15 +5,10 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
-import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
-import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
-import ar.uba.fi.ingsoft1.product_example.model.task.Task;
-import ar.uba.fi.ingsoft1.product_example.model.task.TaskMapper;
-import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
-import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
-import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
@@ -22,7 +17,6 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
@@ -47,11 +41,9 @@ public class TaskServiceImpl implements TaskService {
     private final TaskRepository taskRepository;
     private final GroupRepository groupRepository;
     private final GroupServiceImpl groupService;
-    private final GroupCategoryRepository groupCategoryRepository;
     private final TaskSubmissionRepository submissionRepository;
     private final TaskReviewRepository reviewRepository;
     private final GroupMemberRepository groupMemberRepository;
-    private final UserServiceImpl userService;
 
     @Override
     public void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException {
@@ -203,12 +195,37 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long submitterId)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException {
         Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         Long groupId = task.getGroup().getId();
-        var taskCategory = task.getGroupCategory();
-
         GroupMember submitter = groupService.requireMember(groupId, submitterId);
+
+        if (task.getStatus() != TaskStatus.ACTIVE) throw new ConflictException("Cannot submit to a non-active task");
+
+        var pastSubmissions = task.getSubmissions().stream()
+                .filter(submission -> submission.getSubmitter().equals(submitter))
+                .toList();
+
+        var pendingSubmission = pastSubmissions.stream()
+                .filter(submission -> submission.getStatus().equals(TaskSubmissionStatus.PENDING))
+                .findFirst();
+
+        if (pendingSubmission.isPresent()) throw new DuplicateSubmissionException(pendingSubmission.get());
+
+        var taskCategory = task.getGroupCategory();
+        final var end = Instant.now();
+
+        if (taskCategory.isCooldownEnabled()) {
+            var cooldown = taskCategory.getCooldown().get();
+            var maxSubmissions = taskCategory.getMaxSubmissions().get();
+            var submissionsWithinCooldown =
+                    submissionRepository.countSubmissionsByCategoryAndSubmitter_UserIdAndCreatedAtAfter(
+                            taskCategory.getName(), submitterId, end.minus(cooldown));
+
+            if (submissionsWithinCooldown >= maxSubmissions)
+                throw new SubmissionCooldownException(
+                        "You have reached the maximum number of submissions for this task category within the cooldown period.");
+        }
 
         TaskSubmission submission = new TaskSubmission(
                 task, submitter, dto.evidence().type(), dto.evidence().url(), dto.comment());

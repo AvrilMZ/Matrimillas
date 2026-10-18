@@ -6,14 +6,17 @@ import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Getter
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "task_submissions")
 @NoArgsConstructor
 public class TaskSubmission {
@@ -43,10 +46,11 @@ public class TaskSubmission {
     @Column(length = 1000)
     private String comment;
 
-    @Column(nullable = false)
-    private LocalDateTime createdAt = LocalDateTime.now();
+    @CreatedDate
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
-    private LocalDateTime completedAt;
+    private Instant completedAt;
 
     // Relación bidireccional con TaskReview
     @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)

@@ -343,8 +343,10 @@ class GroupServiceTest {
 
         assertEquals("Chores", category.getName());
         assertEquals(1, group.getCategories().size());
-        assertEquals(3, group.getCategories().getFirst().getMaxSubmissions());
-        assertEquals(Duration.ofHours(1), group.getCategories().getFirst().getCooldown());
+        assertEquals(3, group.getCategories().getFirst().getMaxSubmissions().get());
+        assertEquals(
+                Duration.ofHours(1),
+                group.getCategories().getFirst().getCooldown().get());
         verify(groupRepository).save(group);
     }
 
@@ -372,8 +374,8 @@ class GroupServiceTest {
 
         assertEquals("Errands", resultingCategory.getName());
         assertEquals("Errands", resultingCategory.getName());
-        assertEquals(2, resultingCategory.getMaxSubmissions());
-        assertEquals(Duration.ofMinutes(30), resultingCategory.getCooldown());
+        assertEquals(2, resultingCategory.getMaxSubmissions().get());
+        assertEquals(Duration.ofMinutes(30), resultingCategory.getCooldown().get());
         verify(groupRepository, never()).save(group);
     }
 
