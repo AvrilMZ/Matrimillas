@@ -86,7 +86,7 @@ public class GroupServiceImpl implements GroupService {
         return groupMemberRepository.findByGroupId(groupId).stream().toList();
     }
 
-    GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
+    GroupMember requireMember(long groupId, String username) throws MissingPermissionsException {
         return groupMemberRepository
                 .findByGroupIdAndUserId(groupId, userId)
                 .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
