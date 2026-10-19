@@ -23,7 +23,6 @@ import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
