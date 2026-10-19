@@ -7,12 +7,12 @@
   justify-content: center;
   align-self: center;
   margin: auto;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
 }
 
 .title {
   margin: 0 0 1.5rem;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
 }
 
 .container form {
@@ -22,7 +22,7 @@
 
 .container form > label {
   padding-top: 0.7rem;
-  color: #c7d0d4;
+  color: var(--color-text-tertiary);
 }
 
 .container form > div {
@@ -33,22 +33,22 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  border: 1px solid #4b595f;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0.45rem;
   padding: 0.7rem;
-  color: #f4f7f8;
-  background: #202426;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
 }
 
 .container input:focus {
-  border-color: #62c7a9;
-  outline: 2px solid rgb(98 199 169 / 25%);
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent-alpha-25);
 }
 
 .container button {
-  border-color: #2d9b80;
-  color: #62c7a9;
-  background: #000000;
+  border-color: var(--color-accent-border);
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
 }
 
 .checkboxLabel {

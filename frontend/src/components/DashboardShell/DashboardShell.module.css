@@ -6,8 +6,8 @@
     width: 100%;
     height: 100vh;
     padding: 1.25rem;
-    color: #f4f7f8;
-    background: #14181a;
+    color: var(--color-text-primary);
+    background: var(--color-bg-page);
 }
 
 /* ---------- Sidebar ---------- */
@@ -18,12 +18,12 @@
     box-sizing: border-box;
     padding: 1.5rem 1rem 1.25rem;
     border-radius: 1.75rem;
-    background: #060808;
+    background: var(--color-bg-sidebar);
 }
 
 .brand {
     margin: 0 0 1.5rem 0.75rem;
-    color: #f4f7f8;
+    color: var(--color-text-primary);
     font-size: 1.5rem;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -31,7 +31,7 @@
 }
 
 .brand:hover {
-    color: #f4f7f8;
+    color: var(--color-text-primary);
 }
 
 .nav {
@@ -43,7 +43,7 @@
 
 .sectionLabel {
     margin: 1.25rem 0 0.4rem 0.75rem;
-    color: #5d6f76;
+    color: var(--color-text-faint);
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -61,7 +61,7 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #30383c transparent;
+    scrollbar-color: var(--color-border) transparent;
 }
 
 /* Item de navegación (links y botón de logout comparten estilo) */
@@ -74,7 +74,7 @@
     padding: 0.6rem 0.75rem;
     border: 0;
     border-radius: 0.9rem;
-    color: #8aa3ad;
+    color: var(--color-text-muted-2);
     background: transparent;
     font-family: inherit;
     font-size: 0.9rem;
@@ -86,13 +86,13 @@
 }
 
 .navItem:hover {
-    color: #f4f7f8;
-    background: #14181a;
+    color: var(--color-text-primary);
+    background: var(--color-bg-inset);
 }
 
 .navItem[data-active="true"] {
-    color: #62c7a9;
-    background: rgb(98 199 169 / 10%);
+    color: var(--color-accent);
+    background: var(--color-accent-alpha-10);
 }
 
 .icon {
@@ -108,14 +108,15 @@
     width: 1.15rem;
     height: 1.15rem;
     border-radius: 0.35rem;
-    color: #060808;
-    background: #5d6f76;
+    color: var(--color-text-on-neutral);
+    background: var(--color-bg-avatar-neutral);
     font-size: 0.65rem;
     font-weight: 800;
 }
 
 .navItem[data-active="true"] .groupAvatar {
-    background: #62c7a9;
+    color: var(--color-text-on-accent);
+    background: var(--color-accent);
 }
 
 .navText {
@@ -130,7 +131,7 @@
     gap: 0.15rem;
     margin-top: 0.5rem;
     padding-top: 0.25rem;
-    border-top: 1px solid #14181a;
+    border-top: 1px solid var(--color-border-subtle);
 }
 
 /* ---------- Main area ---------- */
@@ -150,9 +151,16 @@
     min-height: 3rem;
 }
 
+.topBarActions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.6rem;
+}
+
 .pageLabel {
     padding: 0 0.5rem;
-    color: #8aa3ad;
+    color: var(--color-text-muted-2);
     font-size: 0.9rem;
     font-weight: 500;
 }
@@ -164,14 +172,14 @@
     min-width: 0;
     padding: 0.35rem;
     border-radius: 999px;
-    background: #1c2124;
+    background: var(--color-bg-surface-alt);
 }
 
 .tabsTitle {
     max-width: 12rem;
     overflow: hidden;
     padding: 0 1rem 0 0.9rem;
-    color: #f4f7f8;
+    color: var(--color-text-primary);
     font-size: 0.85rem;
     font-weight: 700;
     text-overflow: ellipsis;
@@ -181,7 +189,7 @@
 .tab {
     padding: 0.5rem 1.1rem;
     border-radius: 999px;
-    color: #8aa3ad;
+    color: var(--color-text-muted-2);
     font-size: 0.85rem;
     font-weight: 500;
     text-decoration: none;
@@ -190,12 +198,12 @@
 }
 
 .tab:hover {
-    color: #f4f7f8;
+    color: var(--color-text-primary);
 }
 
 .tab[data-active="true"] {
-    color: #f4f7f8;
-    background: #060808;
+    color: var(--color-text-primary);
+    background: var(--color-bg-sidebar);
 }
 
 .avatar {
@@ -205,16 +213,16 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    color: #060808;
-    background: #62c7a9;
+    color: var(--color-text-on-accent);
+    background: var(--color-accent);
     font-size: 0.95rem;
     font-weight: 800;
     text-decoration: none;
 }
 
 .avatar:hover {
-    color: #060808;
-    background: #8be0c4;
+    color: var(--color-text-on-accent);
+    background: var(--color-accent-hover);
 }
 
 /* Único contenedor con scroll: las pantallas se renderizan acá adentro */
@@ -225,7 +233,7 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #30383c transparent;
+    scrollbar-color: var(--color-border) transparent;
 }
 
 @media (max-width: 52rem) {

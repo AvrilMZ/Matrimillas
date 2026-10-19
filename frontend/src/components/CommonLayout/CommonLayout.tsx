@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { useToken } from "@/TokenContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary/ErrorBoundary";
 import { useRedirectionSearchParam } from "@/components/RedirectToLogin/useRedirectionParam";
+import { ThemeToggle } from "@/components/ThemeToggle/ThemeToggle";
 
 import styles from "./CommonLayout.module.css";
 
@@ -20,6 +21,9 @@ export const CommonLayout = ({ children }: React.PropsWithChildren) => {
             {loggedOut && (
                 <ul className={styles.topBar}>
                     <LoggedOutLinks />
+                    <li>
+                        <ThemeToggle />
+                    </li>
                 </ul>
             )}
             <div className={styles.body}>

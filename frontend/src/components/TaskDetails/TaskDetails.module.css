@@ -28,8 +28,8 @@
   border: 0;
   border-radius: 999px;
   padding: 0.55rem 1rem 0.55rem 0.8rem;
-  color: #aebdc3;
-  background: #1c2124;
+  color: var(--color-text-muted);
+  background: var(--color-bg-surface-alt);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -44,13 +44,13 @@
 
 .backButton:hover,
 .backButton:focus-visible {
-  color: #f4f7f8;
-  background: #2a3135;
+  color: var(--color-text-primary);
+  background: var(--color-bg-pill);
 }
 
 .eyebrow {
   margin: 0 0 0.4rem;
-  color: #8aa3ad;
+  color: var(--color-text-muted-2);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -59,7 +59,7 @@
 
 .title {
   margin: 0;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: clamp(1.75rem, 4vw, 2.4rem);
   font-weight: 600;
   line-height: 1.15;
@@ -79,36 +79,36 @@
 .pill {
   border-radius: 999px;
   padding: 0.3rem 0.85rem;
-  color: #c7d0d4;
-  background: #2a3135;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-pill);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .pill[data-status="ACTIVE"] {
-  color: #62c7a9;
-  background: #1f3329;
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 .pill[data-status="COMPLETED"] {
-  color: #8ab4f8;
-  background: #1f2d3d;
+  color: var(--color-blue);
+  background: var(--color-blue-soft);
 }
 
 .pill[data-status="EXPIRED"],
 .pill[data-status="DELETED"] {
-  color: #f08cb0;
-  background: #3a2430;
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
 }
 
 .pill[data-priority="MEDIUM"] {
-  color: #f2cf66;
-  background: #3b3320;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
 }
 
 .pill[data-priority="HIGH"] {
-  color: #f08cb0;
-  background: #3a2430;
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
 }
 
 /* ---------- Tiles de información ---------- */
@@ -128,11 +128,11 @@
   min-width: 0;
   padding: 1.15rem 1.35rem;
   border-radius: 1.5rem;
-  background: #1c2124;
+  background: var(--color-bg-surface-alt);
 }
 
 .tile dt {
-  color: #8aa3ad;
+  color: var(--color-text-muted-2);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -141,7 +141,7 @@
 
 .tile dd {
   margin: 0;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: 1.05rem;
   font-weight: 600;
 }
@@ -151,7 +151,7 @@
   position: relative;
   grid-column: 1 / -1;
   overflow: hidden;
-  background: #1f2d3d;
+  background: var(--color-blue-soft);
 }
 
 .dueTile::after {
@@ -168,23 +168,23 @@
 }
 
 .dueTile[data-state="later"] {
-  color: #8ab4f8;
-  background: #1f2d3d;
+  color: var(--color-blue);
+  background: var(--color-blue-soft);
 }
 
 .dueTile[data-state="soon"] {
-  color: #f2cf66;
-  background: #3b3320;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
 }
 
 .dueTile[data-state="overdue"] {
-  color: #f08cb0;
-  background: #3a2430;
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
 }
 
 .dueTile dd {
   position: relative;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: 1.35rem;
 }
 
@@ -214,24 +214,24 @@
 }
 
 .primaryButton {
-  color: #060808;
-  background: #62c7a9;
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
 }
 
 .secondaryButton {
-  color: #dbe5e8;
-  background: #2a3135;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-pill);
 }
 
 .primaryButton:hover,
 .primaryButton:focus-visible {
-  background: #8be0c4;
+  background: var(--color-accent-hover);
 }
 
 .secondaryButton:hover,
 .secondaryButton:focus-visible {
-  color: #f4f7f8;
-  background: #374046;
+  color: var(--color-text-primary);
+  background: var(--color-bg-pill-hover);
 }
 
 @media (max-width: 42rem) {

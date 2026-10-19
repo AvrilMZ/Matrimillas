@@ -3,7 +3,7 @@
   min-height: 24rem;
   padding: 1.5rem;
   box-sizing: border-box;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   border-radius: 1rem;
 }
 
@@ -13,12 +13,12 @@
   justify-content: space-between;
   gap: 1.5rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid #d8dee5;
+  border-bottom: 1px solid var(--color-border-contrast);
 }
 
 .eyebrow {
   margin: 0 0 0.25rem;
-  color: #68808a;
+  color: var(--color-text-muted-3);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -27,7 +27,7 @@
 
 .title {
   margin: 0;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
 
@@ -40,13 +40,13 @@
 
 .primaryButton,
 .secondaryButton {
-  border: 1px solid #2d9b80;
+  border: 1px solid var(--color-accent-border);
   border-radius: 0.5rem;
   padding: 0.7rem 1rem;
   font-size: 0.9rem;
   font-weight: 700;
-  color: #62c7a9;
-  background: #111111;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary-alt);
   cursor: pointer;
 }
 
@@ -54,14 +54,14 @@
 .primaryButton:focus-visible,
 .secondaryButton:hover,
 .secondaryButton:focus-visible {
-  border-color: #62c7a9;
-  color: #8be0c4;
-  background: #000000;
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+  background: var(--color-bg-button-primary-hover);
 }
 
 .sectionTitle {
   margin: 1.5rem 0 0.75rem;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: 1.2rem;
 }
 
@@ -70,13 +70,13 @@
   margin: 0;
   padding: 1.25rem;
   border-radius: 0.75rem;
-  background: #ffffff;
+  background: var(--color-bg-inverted);
 }
 
 .error {
-  color: #8b3c4a;
-  border: 1px solid #efb8c2;
-  background: #fff0f2;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
 }
 
 @media (max-width: 42rem) {

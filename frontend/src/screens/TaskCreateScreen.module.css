@@ -5,11 +5,11 @@
   padding: 0;
   overflow: hidden;
   box-sizing: border-box;
-  border: 1px solid #3d4a4e;
+  border: 1px solid var(--color-border-dialog);
   border-radius: 1rem;
-  color: #f4f7f8;
-  background: #171b1d;
-  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 35%);
+  color: var(--color-text-primary);
+  background: var(--color-bg-dialog);
+  box-shadow: var(--shadow-dialog);
 }
 
 .dialog[open] {
@@ -18,7 +18,7 @@
 }
 
 .dialog::backdrop {
-  background: rgb(15 22 25 / 24%);
+  background: var(--overlay-backdrop);
   backdrop-filter: none;
 }
 
@@ -30,7 +30,7 @@
   align-items: flex-start;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid #30383c;
+  border-bottom: 1px solid var(--color-border);
 }
 
 /* Único elemento con scroll */
@@ -41,7 +41,7 @@
   overscroll-behavior: contain;
   padding: 0 1.25rem 1.25rem;
   scrollbar-width: thin;
-  scrollbar-color: #4b595f transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 .body::-webkit-scrollbar {
@@ -50,7 +50,7 @@
 
 .body::-webkit-scrollbar-thumb {
   border-radius: 1rem;
-  background: #4b595f;
+  background: var(--color-border-strong);
 }
 
 .section {
@@ -58,7 +58,7 @@
 }
 
 .section + .section {
-  border-top: 1px solid #30383c;
+  border-top: 1px solid var(--color-border);
 }
 
 .closeButton {
@@ -71,10 +71,10 @@
   height: 2rem;
   min-height: 2rem;
   padding: 0;
-  border: 1px solid #4b595f;
+  border: 1px solid var(--color-border-strong);
   border-radius: 50%;
-  color: #c7d0d4;
-  background: #202426;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-raised);
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
@@ -82,13 +82,13 @@
 
 .closeButton:hover,
 .closeButton:focus-visible {
-  border-color: #62c7a9;
-  color: #8be0c4;
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
 }
 
 .eyebrow {
   margin: 0 0 0.2rem;
-  color: #8aa3ad;
+  color: var(--color-text-muted-2);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -97,7 +97,7 @@
 
 .title {
   margin: 0;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: 1.4rem;
 }
 
@@ -110,23 +110,23 @@
 
 .sectionTitle {
   margin: 0 0 0.25rem;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-size: 1.05rem;
 }
 
 .sectionDescription {
   margin: 0 0 1rem;
-  color: #aebdc3;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 
 .templateCount {
   flex: 0 0 auto;
-  border: 1px solid #38564e;
+  border: 1px solid var(--color-accent-dashed);
   border-radius: 999px;
   padding: 0.3rem 0.6rem;
-  color: #62c7a9;
-  background: rgb(98 199 169 / 8%);
+  color: var(--color-accent);
+  background: var(--color-accent-alpha-8);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -148,7 +148,7 @@
 }
 
 .section label {
-  color: #c7d0d4;
+  color: var(--color-text-tertiary);
   font-weight: 700;
   font-size: 0.9rem;
 }
@@ -158,11 +158,11 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  border: 1px solid #4b595f;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0.5rem;
   padding: 0.65rem 0.75rem;
-  color: #f4f7f8;
-  background: #202426;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
 }
 
 .section form select {
@@ -173,27 +173,27 @@
 
 .section input:focus,
 .section form select:focus {
-  border-color: #62c7a9;
-  outline: 2px solid rgb(98 199 169 / 25%);
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent-alpha-25);
 }
 
 /* Submit al final del formulario */
 .section form > button {
   grid-column: 1 / -1;
   margin-top: 0.5rem;
-  border: 1px solid #2d9b80;
+  border: 1px solid var(--color-accent-border);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
-  color: #62c7a9;
-  background: #000;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
   font-weight: 700;
   cursor: pointer;
 }
 
 .section form > button:hover,
 .section form > button:focus-visible {
-  border-color: #62c7a9;
-  color: #8be0c4;
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
 }
 
 @media (max-width: 42rem) {
