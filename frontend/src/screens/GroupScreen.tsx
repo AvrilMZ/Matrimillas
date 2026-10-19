@@ -1,8 +1,8 @@
 import { useLocation, useParams } from "wouter";
 
 import { useGetGroupById } from "@/api/model";
-import { TaskList } from "@/components/TaskList/TaskList";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { TaskList } from "@/components/TaskList/TaskList";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./GroupScreen.module.css";
@@ -17,17 +17,17 @@ export const GroupScreen = () => {
       <main className={styles.container}>
         {groupQuery.isPending && <p className={styles.status}>Loading...</p>}
         {groupQuery.isError && <GroupAccessError error={groupQuery.error} />}
-      {groupQuery.data && (
-        <>
-          <header className={styles.header}>
-            <h1 className={styles.title}>Tasks</h1>
-            <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
-              New task
-            </button>
-          </header>
-          <TaskList groupId={Number(id)} />
-        </>
-      )}
+        {groupQuery.data && (
+          <>
+            <header className={styles.header}>
+              <h1 className={styles.title}>Tasks</h1>
+              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
+                New task
+              </button>
+            </header>
+            <TaskList groupId={Number(id)} />
+          </>
+        )}
       </main>
     </CommonLayout>
   );

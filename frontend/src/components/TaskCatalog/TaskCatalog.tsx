@@ -15,7 +15,9 @@ export const Catalog = ({ onSelect }: { onSelect: (task: TaskDTO) => void }) => 
               <strong>{task.title}</strong>
               <span>Household chores</span>
             </span>
-            <span className={styles.templateArrow} aria-hidden="true">›</span>
+            <span className={styles.templateArrow} aria-hidden="true">
+              ›
+            </span>
           </button>
         </li>
       ))}

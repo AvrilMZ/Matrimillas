@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 
 import {
@@ -13,6 +13,7 @@ import type { TaskSubmissionDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskSubmissions } from "@/components/TaskSubmissions/TaskSubmissions";
 import { orvalFetcher } from "@/orval-fetcher";
+
 import styles from "./TaskSubmissionsScreen.module.css";
 
 export const TaskSubmissionsScreen = () => {
@@ -46,10 +47,7 @@ export const TaskSubmissionsScreen = () => {
   const canReview = (submission: TaskSubmissionDTO) =>
     Boolean(canReviewGroup && submission.submittedByUsername !== currentUsername && submission.status === "PENDING");
 
-  const handleReview = (
-    submissionId: number,
-    values: { result: "APPROVED" | "REJECTED"; comment: string },
-  ) => {
+  const handleReview = (submissionId: number, values: { result: "APPROVED" | "REJECTED"; comment: string }) => {
     setReviewingSubmissionId(submissionId);
     reviewMutation.mutate({
       submissionId,
@@ -60,7 +58,9 @@ export const TaskSubmissionsScreen = () => {
   return (
     <CommonLayout>
       <main className={styles.container}>
-        {(submissionsQuery.isPending || membersQuery.isPending || userQuery.isPending) && <p className={styles.status}>Loading submissions...</p>}
+        {(submissionsQuery.isPending || membersQuery.isPending || userQuery.isPending) && (
+          <p className={styles.status}>Loading submissions...</p>
+        )}
         {(submissionsQuery.isError || membersQuery.isError || userQuery.isError) && (
           <p className={styles.error}>Could not load submissions.</p>
         )}
