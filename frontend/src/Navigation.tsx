@@ -2,7 +2,7 @@ import { Route, Switch } from "wouter";
 
 import { useToken } from "@/TokenContext";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
-import { ActivityCreateScreen } from "@/screens/ActivityCreateScreen";
+import { TaskCreateScreen } from "@/screens/TaskCreateScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
@@ -15,8 +15,9 @@ import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
-import {GroupInvitationScreen} from "@/screens/GroupInvitationScreen.tsx";
-import {GroupInvitationStatus} from "@/screens/GroupInvitationStatus.tsx";
+import {TaskDetailsScreen} from "@/screens/TaskDetailsScreen.tsx";
+import { TaskSubmitScreen } from "@/screens/TaskSubmitScreen";
+import { TaskSubmissionsScreen } from "@/screens/TaskSubmissionsScreen";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -46,18 +47,21 @@ export const Navigation = () => {
             <Route path="/groups/new">
                 <GroupCreateScreen />
             </Route>
+            <Route path="/groups/:id/tasks/new">
+                <TaskCreateScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submit">
+                <TaskSubmitScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submissions">
+                <TaskSubmissionsScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId">
+                <TaskDetailsScreen />
+            </Route>
             <Route path="/groups/:id">
               <GroupScreen />
             </Route>
-          <Route path="/groups/:id/activities/new">
-            <ActivityCreateScreen />
-          </Route>
-          <Route path="/groups/:id/invitations">
-            <GroupInvitationScreen />
-          </Route>
-          <Route path="/groups/invitations/:token">
-            <GroupInvitationStatus />
-          </Route>
           <Route path="/">
             <MainScreen />
           </Route>

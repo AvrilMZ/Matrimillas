@@ -1,0 +1,79 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 3.5rem;
+  border: 1px solid #30383c;
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  color: #dbe5e8;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list li button:hover,
+.list li button:focus-visible {
+  border-color: #62c7a9;
+  background: #202426;
+}
+
+.templateIcon {
+  display: grid;
+  flex: 0 0 1.65rem;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.45rem;
+  color: #62c7a9;
+  background: rgb(98 199 169 / 12%);
+  font-weight: 800;
+}
+
+.templateContent {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.list li strong {
+  overflow: hidden;
+  color: #f4f7f8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.templateContent span {
+  overflow: hidden;
+  color: #8aa3ad;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.templateArrow {
+  margin-left: auto;
+  color: #62c7a9;
+}
+
+@media (max-width: 42rem) {
+  .list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 43rem) and (max-width: 62rem) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

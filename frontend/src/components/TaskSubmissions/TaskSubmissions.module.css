@@ -1,0 +1,64 @@
+.container {
+  margin-top: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.25rem;
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 1rem;
+  color: #f4f7f8;
+}
+
+.list {
+  display: grid;
+  gap: 1rem;
+}
+
+.card {
+  padding: 1.25rem;
+  border: 1px solid #30383c;
+  border-radius: 0.75rem;
+  background: #111111;
+  color: #c7d0d4;
+}
+
+.cardTitle {
+  margin-top: 0;
+  color: #f4f7f8;
+}
+
+.card strong,
+.review h3 {
+  color: #f4f7f8;
+}
+
+.review {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #30383c;
+}
+
+.review h3 {
+  margin-top: 0;
+}
+
+.status {
+  color: #62c7a9;
+  font-weight: 700;
+}
+
+.empty {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #30383c;
+  border-radius: 0.75rem;
+  color: #aebdc3;
+  background: #111111;
+}
