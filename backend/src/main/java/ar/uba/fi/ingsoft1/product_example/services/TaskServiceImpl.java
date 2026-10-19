@@ -160,7 +160,7 @@ public class TaskServiceImpl implements TaskService {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
         var dto = createTaskDTO;
         var category = group.getCategories().stream()
-                .filter(c -> c.getGroup().equals(group) && c.getName().equals(dto.categoryName()))
+                .filter(c -> c.getGroup().equals(group) && c.getName().equalsIgnoreCase(dto.categoryName()))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchEntityException(dto.categoryName()));
 
