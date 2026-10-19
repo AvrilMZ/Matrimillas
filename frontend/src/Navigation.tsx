@@ -1,20 +1,25 @@
 import { Route, Switch } from "wouter";
 
 import { useToken } from "@/TokenContext";
+import { DashboardShell } from "@/components/DashboardShell/DashboardShell";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
-import { ActivityCreateScreen } from "@/screens/ActivityCreateScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
+import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
+import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
-import { SignupScreen } from "@/screens/SignupScreen";
-import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
+import { SignupScreen } from "@/screens/SignupScreen";
+import { TaskCreateScreen } from "@/screens/TaskCreateScreen";
+import { TaskDetailsScreen } from "@/screens/TaskDetailsScreen.tsx";
+import { TaskSubmissionsScreen } from "@/screens/TaskSubmissionsScreen";
+import { TaskSubmitScreen } from "@/screens/TaskSubmitScreen";
+
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
-import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -22,42 +27,54 @@ export const Navigation = () => {
     case "LOGGED_IN":
     case "REFRESHING":
       return (
-        <Switch>
-          <Route path="/profile">
-            <ProfileScreen />
-          </Route>
-          <Route path="/profile/update">
-            <ProfileUpdateScreen />
-          </Route>
+        // El shell se monta una sola vez y envuelve todas las pantallas logueadas
+        <DashboardShell>
+          <Switch>
+            <Route path="/profile">
+              <ProfileScreen />
+            </Route>
+            <Route path="/profile/update">
+              <ProfileUpdateScreen />
+            </Route>
+            <Route path="/groups/new">
+              <GroupCreateScreen />
+            </Route>
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
-          </Route>
-          <Route path="/groups/:id/config/categories/new">
-            <CategoryFormScreen />
-          </Route>
-          <Route path="/groups/:id/config/categories/:categoryName/edit">
-            <CategoryFormScreen />
-          </Route>
-          <Route path="/groups/:id/config">
-            <GroupConfigScreen />
-          </Route>
-            <Route path="/groups/new">
-                <GroupCreateScreen />
+            </Route>
+            <Route path="/groups/:id/config/categories/new">
+              <CategoryFormScreen />
+            </Route>
+            <Route path="/groups/:id/config/categories/:categoryName/edit">
+              <CategoryFormScreen />
+            </Route>
+            <Route path="/groups/:id/config">
+              <GroupConfigScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/new">
+              <TaskCreateScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submit">
+              <TaskSubmitScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submissions">
+              <TaskSubmissionsScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId">
+              <TaskDetailsScreen />
             </Route>
             <Route path="/groups/:id">
               <GroupScreen />
             </Route>
-          <Route path="/groups/:id/activities/new">
-            <ActivityCreateScreen />
-          </Route>
-          <Route path="/">
-            <MainScreen />
-          </Route>
+            <Route path="/">
+              <MainScreen />
+            </Route>
 
-          <Route>
-            <RedirectToDefaultPage />
-          </Route>
-        </Switch>
+            <Route>
+              <RedirectToDefaultPage />
+            </Route>
+          </Switch>
+        </DashboardShell>
       );
     case "LOGGED_OUT":
       return (

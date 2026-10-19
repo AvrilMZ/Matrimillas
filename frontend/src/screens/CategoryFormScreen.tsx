@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
@@ -8,6 +8,8 @@ import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
+
+import styles from "./CategoryFormScreen.module.css";
 
 enum DurationUnit {
   Minutes = "minutes",
@@ -74,9 +76,17 @@ const fromIsoDuration = (duration: string): { amount: string; unit: DurationUnit
 export const CategoryFormScreen = () => {
   const [, navigate] = useLocation();
   const { id, categoryName } = useParams();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const groupId = Number(id);
   const isEditing = categoryName !== undefined;
   const decodedCategoryName = categoryName ? decodeURIComponent(categoryName) : undefined;
+  const close = () => navigate(`/groups/${id}/config`);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
   const categoryQuery = useGetCategory(groupId, decodedCategoryName ?? "", {
     fetcher: orvalFetcher,
     query: { enabled: isEditing },
@@ -126,34 +136,75 @@ export const CategoryFormScreen = () => {
 
   const mutationError = createCategory.error ?? updateCategory.error;
   const renderForm = () => (
-    <>
-      <formData.AppForm>
-        <formData.FormContainer extraError={mutationError && new Error(mutationError.info?.detail)}>
-          <formData.AppField name="name" children={(field) => <field.TextField label="Name:" />} />
-          <formData.AppField
-            name="maxSubmissions"
-            children={(field) => <field.NumberField label="Maximum submissions:" />}
-          />
-          <formData.AppField
-            name="cooldownAmount"
-            children={(field) => <field.NumberField label="Cooldown amount:" />}
-          />
-          <formData.AppField
-            name="cooldownUnit"
-            children={(field) => <field.SelectField label="Cooldown unit:" options={durationUnitOptions} />}
-          />
-        </formData.FormContainer>
-      </formData.AppForm>
-      <button type="button" onClick={() => navigate(`/groups/${id}/config`)}>
-        Cancel
-      </button>
-    </>
+    <div className={styles.body}>
+      <section className={styles.section}>
+        <div className={styles.formIntro}>
+          <span className={styles.icon} aria-hidden="true">
+            +
+          </span>
+          <div>
+            <h2>{isEditing ? "Update category details" : "Set up a new category"}</h2>
+            <p>Categories help organize tasks and define how often submissions can be made.</p>
+          </div>
+        </div>
+        <formData.AppForm>
+          <formData.FormContainer extraError={mutationError && new Error(mutationError.info?.detail)}>
+            <formData.AppField name="name" children={(field) => <field.TextField label="Name:" />} />
+            <formData.AppField
+              name="maxSubmissions"
+              children={(field) => <field.NumberField label="Maximum submissions:" />}
+            />
+            <formData.AppField
+              name="cooldownAmount"
+              children={(field) => <field.NumberField label="Cooldown amount:" />}
+            />
+            <formData.AppField
+              name="cooldownUnit"
+              children={(field) => <field.SelectField label="Cooldown unit:" options={durationUnitOptions} />}
+            />
+          </formData.FormContainer>
+        </formData.AppForm>
+        <button className={styles.cancelButton} type="button" onClick={() => dialogRef.current?.close()}>
+          Cancel
+        </button>
+      </section>
+    </div>
   );
 
   return (
     <CommonLayout>
-      <h1>{isEditing ? "Edit category" : "Add category"}</h1>
-      {isEditing ? <QueryBoundary query={categoryQuery}>{renderForm}</QueryBoundary> : renderForm()}
+      <dialog
+        ref={dialogRef}
+        className={styles.dialog}
+        aria-labelledby="category-dialog-title"
+        onClose={close}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <header className={styles.dialogHeader}>
+          <div>
+            <p className={styles.eyebrow}>Group settings</p>
+            <h1 className={styles.title} id="category-dialog-title">
+              {isEditing ? "Edit category" : "Add category"}
+            </h1>
+            <p className={styles.description}>
+              {isEditing
+                ? "Change the rules for this category."
+                : "Create a category to keep your group's tasks organized."}
+            </p>
+          </div>
+          <button
+            className={styles.closeButton}
+            type="button"
+            aria-label="Close"
+            onClick={() => dialogRef.current?.close()}
+          >
+            ×
+          </button>
+        </header>
+        {isEditing ? <QueryBoundary query={categoryQuery}>{renderForm}</QueryBoundary> : renderForm()}
+      </dialog>
     </CommonLayout>
   );
 };

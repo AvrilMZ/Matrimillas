@@ -28,6 +28,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @NullMarked
 public class GroupServiceImpl implements GroupService {
+    private static final String DEFAULT_TASK_CATEGORY = "Tareas del hogar";
+
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final UserServiceImpl userService;
@@ -71,7 +73,9 @@ public class GroupServiceImpl implements GroupService {
         User creator = userService
                 .findByUsername(creatorUsername)
                 .orElseThrow(() -> new UserNotFoundException(creatorUsername));
-        Group group = groupRepository.save(new Group(data.name().trim(), creator.getUsername()));
+        Group group = new Group(data.name().trim(), creator.getUsername());
+        group.addCategory(DEFAULT_TASK_CATEGORY);
+        group = groupRepository.save(group);
         groupMemberRepository.save(new GroupMember(group, creator.getUsername(), GroupRole.ADMIN));
         return group;
     }
