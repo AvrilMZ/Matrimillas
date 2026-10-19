@@ -8,6 +8,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionSt
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -147,14 +148,14 @@ public class Task {
     }
 
     TaskStatus getStatus() {
-        if (deletedAt != null) {
-            return TaskStatus.DELETED;
-        } else if (new Date().after(dueDate)) {
-            return TaskStatus.EXPIRED;
-        } else if (submissions != null
+        if (submissions != null
                 && submissions.stream()
                         .anyMatch(submission -> submission.getStatus() == TaskSubmissionStatus.APPROVED)) {
             return TaskStatus.COMPLETED;
+        } else if (deletedAt != null) {
+            return TaskStatus.DELETED;
+        } else if (Instant.now().isAfter(dueDate.toInstant())) {
+            return TaskStatus.EXPIRED;
         } else {
             return TaskStatus.ACTIVE;
         }

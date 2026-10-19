@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class TaskServiceTest {
@@ -174,7 +173,7 @@ class TaskServiceTest {
     }
 
     @Test
-    void seedsEightPredefinedTasks() throws Exception {
+    void seedsTwoPredefinedTasks() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(taskRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -182,7 +181,7 @@ class TaskServiceTest {
 
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(taskRepository).saveAll(captor.capture());
-        assertEquals(8, captor.getValue().size());
+        assertEquals(2, captor.getValue().size());
     }
 
     @Test
@@ -212,7 +211,7 @@ class TaskServiceTest {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
 
-        taskService.deleteTask(TASK_ID);
+        taskService.deleteTask(task);
 
         assertNotNull(task.getDeletedAt());
         verify(taskRepository).save(task);
@@ -221,11 +220,13 @@ class TaskServiceTest {
     @Test
     void nonAdminCannotDeleteTask() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        Mockito.doThrow(new MissingPermissionsException("Administrator role required"))
-                .when(groupService)
-                .requireAdmin(GROUP_ID, CREATOR);
+        var notCreator = new GroupMember(group, "not_creator", GroupRole.MEMBER);
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupService.requireMember(GROUP_ID, "not_creator")).thenReturn(notCreator);
 
-        assertThrows(MissingPermissionsException.class, () -> taskService.deleteTaskWithUser(TASK_ID, CREATOR));
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.deleteTaskWithUser(TASK_ID, notCreator.getUsername()));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
@@ -249,7 +250,8 @@ class TaskServiceTest {
     @Test
     void listsSubmissionsUsingTaskGroupForAuthorization() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupService.requireMember(GROUP_ID, CREATOR))
+                .thenReturn(new GroupMember(group, "not_creator", GroupRole.MEMBER));
         when(submissionRepository.findByTaskId(TASK_ID)).thenReturn(List.of());
 
         var result = taskService.getSubmissionsByTask(TASK_ID, CREATOR);

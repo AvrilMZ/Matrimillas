@@ -66,7 +66,8 @@ class TaskRestControllerTest {
                 ApprovalMethod.NO_APPROVAL_NEEDED,
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
-                "Household");
+                "Household",
+                CREATOR);
     }
 
     private TaskSubmissionDTO submissionDTO() {

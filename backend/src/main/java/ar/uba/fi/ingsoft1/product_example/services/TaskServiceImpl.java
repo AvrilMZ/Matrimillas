@@ -40,15 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskServiceImpl implements TaskService {
 
     private static final String HOUSEHOLD_TASKS_CATEGORY = "Tareas del hogar";
-    private static final List<String> PREDEFINED_TASKS = List.of(
-            "Cocinar",
-            "Lavar la ropa",
-            "Lavar los platos",
-            "Ordenar",
-            "Hacer las compras",
-            "Limpiar el baño",
-            "Pasar la aspiradora",
-            "Sacar la basura");
+    private static final List<String> PREDEFINED_TASKS = List.of("Cocinar", "Lavar la ropa");
 
     private final TaskRepository taskRepository;
     private final GroupRepository groupRepository;
@@ -206,12 +198,15 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public void deleteTaskWithUser(Long taskId, String username)
             throws NoSuchEntityException, MissingPermissionsException {
-        groupService.requireAdmin(getGroupIdForTask(taskId), username);
-        deleteTask(taskId);
+        var task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        var member = groupService.requireMember(task.getGroup().getId(), username);
+        if (!member.isAdmin() && !task.getCreator().equals(member)) {
+            throw new MissingPermissionsException("Only group admins can delete tasks.");
+        }
+        deleteTask(task);
     }
 
-    void deleteTask(Long taskId) throws NoSuchEntityException {
-        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+    void deleteTask(Task task) {
         task.setDeletedAt(new Date());
         taskRepository.save(task);
     }
