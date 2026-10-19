@@ -13,7 +13,7 @@ export const Catalog = ({ onSelect }: { onSelect: (task: TaskDTO) => void }) => 
             <span className={styles.templateIcon}>✓</span>
             <span className={styles.templateContent}>
               <strong>{task.title}</strong>
-              <span>Household chores</span>
+              <span>Tareas del hogar</span>
             </span>
             <span className={styles.templateArrow} aria-hidden="true">
               ›
@@ -26,14 +26,14 @@ export const Catalog = ({ onSelect }: { onSelect: (task: TaskDTO) => void }) => 
 };
 
 const PREDEFINED_TASKS: TaskDTO[] = [
-  createTemplate(1, "Cook"),
-  createTemplate(2, "Do the laundry"),
-  createTemplate(3, "Wash the dishes"),
-  createTemplate(4, "Tidy up"),
-  createTemplate(5, "Grocery shopping"),
-  createTemplate(6, "Clean the bathroom"),
-  createTemplate(7, "Vacuum"),
-  createTemplate(8, "Take out the trash"),
+  createTemplate(1, "Cocinar"),
+  createTemplate(2, "Lavar la ropa"),
+  createTemplate(3, "Lavar los platos"),
+  createTemplate(4, "Ordenar"),
+  createTemplate(5, "Hacer las compras"),
+  createTemplate(6, "Limpiar el baño"),
+  createTemplate(7, "Pasar la aspiradora"),
+  createTemplate(8, "Sacar la basura"),
 ];
 
 function createTemplate(taskId: number, title: string): TaskDTO {
