@@ -75,7 +75,7 @@ class GroupRestControllerTest {
      * Builds the DTO the service would return.
      */
     private GroupDTO createGroupDTO() {
-        return new GroupDTO(GROUP_ID, GROUP_NAME);
+        return new GroupDTO(GROUP_ID, GROUP_NAME, 0);
     }
 
     /**
