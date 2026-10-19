@@ -16,6 +16,7 @@ import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
 import {GroupInvitationScreen} from "@/screens/GroupInvitationScreen.tsx";
+import {GroupInvitationStatus} from "@/screens/GroupInvitationStatus.tsx";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -53,6 +54,9 @@ export const Navigation = () => {
           </Route>
           <Route path="/groups/:id/invitations">
             <GroupInvitationScreen />
+          </Route>
+          <Route path="/groups/invitations/:token">
+            <GroupInvitationStatus />
           </Route>
           <Route path="/">
             <MainScreen />

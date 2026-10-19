@@ -1,0 +1,139 @@
+
+.container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: min(100%, 68rem);
+    min-height: 60vh;
+    margin: 0 auto;
+    padding: 1.5rem;
+    color: #f4f7f8;
+}
+
+.dialog {
+    box-sizing: border-box;
+    width: min(100%, 34rem);
+    padding: 1.75rem;
+    border: 1px solid #30383c;
+    border-radius: 0.75rem;
+    background: #111111;
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%);
+}
+
+.eyebrow {
+    margin: 0 0 0.5rem;
+    color: #62c7a9;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.title {
+    margin: 0 0 1rem;
+    color: #f4f7f8;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.description {
+    margin: 0 0 1.5rem;
+    color: #c7d0d4;
+    line-height: 1.5;
+}
+
+.details {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+    padding: 1rem;
+    border: 1px solid #30383c;
+    border-radius: 0.5rem;
+    background: #202426;
+}
+
+.detailItem {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.label {
+    color: #8aa3ad;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.value {
+    overflow-wrap: anywhere;
+    color: #f4f7f8;
+    font-weight: 600;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.primaryButton,
+.secondaryButton {
+    border: 1px solid #2d9b80;
+    border-radius: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+            border-color 0.2s ease,
+            color 0.2s ease,
+            background-color 0.2s ease;
+}
+
+.primaryButton {
+    color: #62c7a9;
+    background: #000000;
+}
+
+.secondaryButton {
+    border-color: #4b595f;
+    color: #c7d0d4;
+    background: #202426;
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible {
+    border-color: #62c7a9;
+    color: #8be0c4;
+    background: #000000;
+}
+
+.secondaryButton:hover,
+.secondaryButton:focus-visible {
+    border-color: #62c7a9;
+    color: #8be0c4;
+}
+
+.status {
+    color: #c7d0d4;
+}
+
+.error {
+    color: #ff8585;
+}
+
+@media (max-width: 42rem) {
+    .container {
+        padding: 1rem;
+    }
+
+    .dialog {
+        padding: 1.25rem;
+    }
+
+    .actions {
+        flex-direction: column-reverse;
+    }
+
+    .actions button {
+        width: 100%;
+    }
+}
