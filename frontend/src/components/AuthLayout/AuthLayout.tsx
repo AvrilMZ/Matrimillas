@@ -69,3 +69,7 @@ export const AuthHeader = ({ title, subtitle }: { title: string; subtitle: strin
 );
 
 export const AuthFooter = ({ children }: React.PropsWithChildren) => <footer className={styles.footer}>{children}</footer>;
+
+export const AuthNotice = ({ children, variant = "info" }: React.PropsWithChildren<{ variant?: "info" | "danger" }>) => (
+    <p className={variant === "danger" ? styles.noticeDanger : styles.notice}>{children}</p>
+);

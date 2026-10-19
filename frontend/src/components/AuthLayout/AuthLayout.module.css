@@ -253,6 +253,34 @@
     font-size: 0.95rem;
 }
 
+/* ---------- Avisos (confirmación / error) ---------- */
+.notice,
+.noticeDanger {
+    margin: 0 0 1.5rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.8rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.notice {
+    border-color: var(--color-accent-alpha-25);
+    color: var(--color-accent);
+    background: var(--color-accent-alpha-10);
+}
+
+.noticeDanger {
+    border-color: var(--color-danger-border);
+    color: var(--color-danger-muted);
+    background: var(--color-danger-alpha-10);
+}
+
+.notice strong,
+.noticeDanger strong {
+    font-weight: 700;
+}
+
 /* ---------- Formulario (estiliza los componentes compartidos solo dentro del auth) ---------- */
 .card form {
     display: grid;
@@ -305,7 +333,7 @@
     box-shadow: 0 0 0 3px var(--color-accent-alpha-25);
 }
 
-/* Checkbox (Remember me / Admin) */
+/* Checkbox (Remember me) */
 .card form > label:has(> input[type="checkbox"]) {
     display: flex;
     align-items: center;

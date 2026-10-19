@@ -1,11 +1,11 @@
+import { Link } from "wouter";
 import { z } from "zod";
 
+import { AuthFooter, AuthHeader } from "@/components/AuthLayout/AuthLayout";
 import { useAppForm } from "@/config/use-app-form";
 
-import styles from "./ForgotPassword.module.css";
-
 export const ForgotPasswordFormSchema = z.object({
-  email: z.string().min(1, "Email must not be empty"),
+  email: z.email("Enter a valid email address"),
 });
 
 export type ForgotPasswordRequest = z.infer<typeof ForgotPasswordFormSchema>;
@@ -27,15 +27,20 @@ export const ForgotPassword = ({ onSubmit, submitError }: Props) => {
   });
 
   return (
-    <main className={styles.container}>
-      <h1 className={styles.title}>Forgot password</h1>
-      <p className={styles.description}>Enter your email address to request a password recovery link.</p>
+    <>
+      <AuthHeader title="Forgot password" subtitle="Enter your email and we'll send you a recovery link." />
 
       <formData.AppForm>
-        <formData.FormContainer extraError={submitError}>
+        <formData.FormContainer extraError={submitError} submitLabel="Send recovery link">
           <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
         </formData.FormContainer>
       </formData.AppForm>
-    </main>
+
+      <AuthFooter>
+        <p>
+          Remember your password? <Link href="/login">Log in</Link>
+        </p>
+      </AuthFooter>
+    </>
   );
 };

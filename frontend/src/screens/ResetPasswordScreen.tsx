@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useLocation, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 
 import { useToken } from "@/TokenContext";
 import { TokenDTO } from "@/api/schemas";
-import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { AuthFooter, AuthHeader, AuthLayout, AuthNotice } from "@/components/AuthLayout/AuthLayout";
 import { ResetPassword, ResetPasswordFormValues } from "@/components/ResetPassword/ResetPassword";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -53,15 +53,24 @@ export const ResetPasswordScreen = () => {
 
   if (!tokenFromUrl) {
     return (
-      <CommonLayout>
-        <p className="text-red-500">Reset token was not provided or is invalid.</p>
-      </CommonLayout>
+      <AuthLayout>
+        <AuthHeader title="Reset password" subtitle="This recovery link can't be used." />
+        <AuthNotice variant="danger">Reset token was not provided or is invalid.</AuthNotice>
+        <AuthFooter>
+          <p>
+            <Link href="/forgot-password">Request a new link</Link>
+          </p>
+          <p>
+            Back to <Link href="/login">Log in</Link>
+          </p>
+        </AuthFooter>
+      </AuthLayout>
     );
   }
 
   return (
-    <CommonLayout>
+    <AuthLayout>
       <ResetPassword onSubmit={handleSubmit} submitError={submitError} />
-    </CommonLayout>
+    </AuthLayout>
   );
 };

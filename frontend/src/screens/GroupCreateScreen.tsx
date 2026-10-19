@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useCreateGroup } from "@/api/model";
 import { GroupCreateDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { getApiError } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -36,7 +37,7 @@ export const GroupCreateScreen = () => {
         <section className={styles.formCard}>
           <formData.AppForm>
             <formData.FormContainer
-              extraError={error && new Error(typeof error.info === "string" ? error.info : error.info?.title)}
+              extraError={getApiError(error)}
             >
               <formData.AppField name="name" children={(field) => <field.TextField label="Group name:" />} />
             </formData.FormContainer>
