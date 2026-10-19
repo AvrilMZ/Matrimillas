@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
@@ -162,5 +163,35 @@ public class TaskRestController {
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException {
         return ResponseEntity.status(201).body(taskService.submitAppeal(appealedSubmissionId, dto, user.userId()));
+    }
+
+    @PutMapping(produces = "application/json", path = "/tasks/{taskId}/valuations/{username}")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Task valuation created or updated"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "User is not allowed to create or update task valuation for another user"),
+                @ApiResponse(responseCode = "404", description = "Task not found"),
+                @ApiResponse(responseCode = "409", description = "Task is not active or voting period is closed")
+            })
+    public ResponseEntity<?> createOrUpdateTaskValuation(
+            @RequestParam Long taskId,
+            @AuthenticationPrincipal JwtUserDetails user,
+            @RequestParam String username,
+            @RequestBody @Valid TaskValuationDTO value)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        if (!user.username().equals(username))
+            throw new MissingPermissionsException("Cannot create or update task valuation for another user.");
+
+        taskService.createOrUpdateTaskValuation(taskId, value.value(), user.userId());
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(produces = "application/json", path = "/tasks/{taskId}/valuations")
+    public ResponseEntity<List<HistoricalTaskValuationDTO>> getHistoricalTaskValuations(
+            Long taskId, @AuthenticationPrincipal JwtUserDetails user)
+            throws NoSuchEntityException, MissingPermissionsException {
+        return ResponseEntity.ok().body(taskService.getHistoricalTaskValuationsWithUser(taskId, user.userId()));
     }
 }

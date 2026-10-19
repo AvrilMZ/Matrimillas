@@ -82,7 +82,8 @@ class TaskRestControllerTest {
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
                 "Household",
-                CREATOR);
+                CREATOR,
+                10L);
     }
 
     private TaskSubmissionDTO submissionDTO() {

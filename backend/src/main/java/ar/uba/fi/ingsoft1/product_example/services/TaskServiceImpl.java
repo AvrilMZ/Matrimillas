@@ -9,20 +9,27 @@ import ar.uba.fi.ingsoft1.product_example.model.task.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
+
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -42,6 +49,8 @@ public class TaskServiceImpl implements TaskService {
     private final TaskSubmissionRepository submissionRepository;
     private final TaskReviewRepository reviewRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final TaskValuationRepository taskValuationRepository;
+    private final HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private final FileService fileService;
 
     @Override
@@ -58,6 +67,7 @@ public class TaskServiceImpl implements TaskService {
 
         Date dueDate = Date.from(Instant.now().plus(1, ChronoUnit.DAYS));
 
+        final var initialValue = 5L;
         taskRepository.saveAll(PREDEFINED_TASKS.stream()
                 .map(title -> new Task(
                         group,
@@ -68,7 +78,8 @@ public class TaskServiceImpl implements TaskService {
                         dueDate,
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.MEDIUM,
-                        null))
+                        null,
+                        initialValue))
                 .toList());
     }
 
@@ -146,7 +157,10 @@ public class TaskServiceImpl implements TaskService {
                 dto.dueDate(),
                 dto.approvalMethod(),
                 dto.priority(),
-                dto.evidenceType().orElse(null));
+                dto.evidenceType().orElse(null),
+                dto.initialValue());
+
+        task.setValuation(taskCreator, createTaskDTO.initialValue());
         return taskRepository.save(task);
     }
 
@@ -271,6 +285,50 @@ public class TaskServiceImpl implements TaskService {
 
     TaskSubmission submitTask(Task task, TaskSubmissionDTO dto, GroupMember submitter) {
         return submissionRepository.save(new TaskSubmission(task, submitter, dto.evidenceUrl(), dto.comment()));
+    }
+
+    @Override
+    public List<HistoricalTaskValuationDTO> getHistoricalTaskValuationsWithUser(Long taskId, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException {
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        Long groupId = task.getGroup().getId();
+        groupService.requireMember(groupId, userId);
+        return historicalTaskValuationRepository.findByTask(task).stream()
+                .map(HistoricalTaskValuationDTO::new)
+                .toList();
+    }
+
+    @Override
+    public void createOrUpdateTaskValuation(Long taskId, long value, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        var task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        var groupMember = groupService.requireMember(task.getGroup().getId(), userId);
+
+        if (task.getStatus() != TaskStatus.ACTIVE)
+            // TODO use a more specific exception type for this case
+            throw new ConflictException("Task valuation can only be created or updated for active tasks.");
+
+        boolean isLastFiveMinutes = Instant.now().atZone(ZoneOffset.UTC).getMinute() >= 55;
+
+        if (isLastFiveMinutes)
+            throw new ConflictException(
+                    "Task valuation cannot be created or updated in the last 5 minutes of the hour.");
+
+        var taskValuation = task.setValuation(groupMember, value);
+        taskValuationRepository.save(taskValuation);
+    }
+
+    // TODO change to every hour
+    @Scheduled(cron = "50 * * * * *")
+    void saveTaskValuationsAtClose() {
+        var activeTasks = taskRepository.findAll().stream()
+                .filter(task -> task.getStatus() == TaskStatus.ACTIVE)
+                .toList();
+
+        for (var task : activeTasks) {
+            var historicalValuation = new HistoricalTaskValuation(task, Instant.now(), task.getAverageValuation());
+            historicalTaskValuationRepository.save(historicalValuation);
+        }
     }
 
     @Override

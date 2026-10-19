@@ -26,10 +26,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -53,6 +50,8 @@ class TaskServiceTest {
     private TaskSubmissionRepository submissionRepository;
     private TaskReviewRepository reviewRepository;
     private GroupMemberRepository groupMemberRepository;
+    private TaskValuationRepository taskValuationRepository;
+    private HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private FileService fileService;
     private Group group;
     private GroupMember creator;
@@ -72,6 +71,8 @@ class TaskServiceTest {
         groupMemberRepository = mock();
         fileService = mock();
         userService = mock();
+        taskValuationRepository = mock();
+        historicalTaskValuationRepository = mock();
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
                 "Creator",
@@ -95,6 +96,8 @@ class TaskServiceTest {
                 submissionRepository,
                 reviewRepository,
                 groupMemberRepository,
+                taskValuationRepository,
+                historicalTaskValuationRepository,
                 fileService);
 
         group = new Group("group-01", creatorUser);
@@ -104,6 +107,7 @@ class TaskServiceTest {
         category = group.addCategory("Household");
         category.setCooldown(Duration.ofDays(1));
         category.setMaxSubmissions(1);
+        final var initialValue = 10L;
         task = new Task(
                 group,
                 category,
@@ -113,7 +117,8 @@ class TaskServiceTest {
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
-                EvidenceType.IMAGE);
+                EvidenceType.IMAGE,
+                initialValue);
         ReflectionTestUtils.setField(task, "id", TASK_ID);
     }
 
@@ -137,7 +142,8 @@ class TaskServiceTest {
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
                         Optional.empty(),
-                        "Household"));
+                        "Household",
+                        10L));
 
         assertEquals("Clean kitchen", result.title());
         verify(taskRepository).save(any(Task.class));
@@ -160,7 +166,8 @@ class TaskServiceTest {
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
                                 Optional.empty(),
-                                "Missing")));
+                                "Missing",
+                                10L)));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
