@@ -6,6 +6,7 @@ import { useCreateTask } from "@/api/model";
 import { TaskDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { Catalog } from "@/components/TaskCatalog/TaskCatalog";
+import { getApiError } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -128,7 +129,7 @@ export const TaskCreateScreen = () => {
             </p>
             <formData.AppForm>
               <formData.FormContainer
-                extraError={error && new Error(typeof error.info === "string" ? error.info : error.info?.title)}
+                extraError={getApiError(error)}
               >
                 <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
                 <formData.AppField

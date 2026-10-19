@@ -30,6 +30,8 @@ export const SelectField = ({
 }) => {
   const id = useId();
   const field = useFieldContext<string>();
+  const { isTouched, errors } = field.state.meta;
+  const showErrors = isTouched || field.form.state.submissionAttempts > 0;
 
   return (
     <>
@@ -51,7 +53,7 @@ export const SelectField = ({
             </option>
           ))}
         </select>
-        <ErrorContainer errors={field.state.meta.errors} />
+        {showErrors && <ErrorContainer errors={errors} />}
       </div>
     </>
   );
@@ -60,6 +62,8 @@ export const SelectField = ({
 const FieldWithType = ({ label, type }: { label: string; type: string }) => {
   const id = useId();
   const field = useFieldContext<string>();
+  const { isTouched, errors } = field.state.meta;
+  const showErrors = isTouched || field.form.state.submissionAttempts > 0;
   return (
     <>
       <label htmlFor={id} className={styles.label}>
@@ -75,7 +79,7 @@ const FieldWithType = ({ label, type }: { label: string; type: string }) => {
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(e.target.value)}
         />
-        <ErrorContainer errors={field.state.meta.errors} />
+        {showErrors && <ErrorContainer errors={errors} />}
       </div>
     </>
   );

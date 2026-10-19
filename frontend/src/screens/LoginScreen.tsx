@@ -5,6 +5,7 @@ import { useLogin } from "@/api/model";
 import { TokenDTO } from "@/api/schemas";
 import { AuthLayout } from "@/components/AuthLayout/AuthLayout";
 import { Login } from "@/components/Login/Login";
+import { getApiError } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
 export const LoginScreen = () => {
@@ -31,7 +32,7 @@ export const LoginScreen = () => {
                     rememberMe.current = shouldRemember;
                     mutate({ data });
                 }}
-                submitError={error && new Error(error?.info?.title)}
+                submitError={getApiError(error)}
             />
         </AuthLayout>
     );

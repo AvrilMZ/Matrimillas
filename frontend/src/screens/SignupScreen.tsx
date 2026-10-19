@@ -1,17 +1,16 @@
 import { Link } from "wouter";
-import { z } from "zod";
 
 import { useToken } from "@/TokenContext";
 import { useSignUp } from "@/api/model";
 import { TokenDTO, UserCreateDTO } from "@/api/schemas";
 import { AuthFooter, AuthHeader, AuthLayout } from "@/components/AuthLayout/AuthLayout";
 import { useRedirectionSearchParam } from "@/components/RedirectToLogin/useRedirectionParam";
+import { getApiError } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
 const SignupFormSchema = UserCreateDTO.extend({
   repeatPassword: UserCreateDTO.shape.password,
-  role: z.string(),
 });
 
 const SignupFormWithMatchingPasswordsSchema = SignupFormSchema.refine((data) => data.password === data.repeatPassword, {
@@ -37,7 +36,6 @@ export const SignupScreen = () => {
       password: "",
       displayName: "",
       repeatPassword: "",
-      role: "USER",
     },
     validators: {
       onChange: SignupFormWithMatchingPasswordsSchema,
@@ -58,7 +56,7 @@ export const SignupScreen = () => {
         <AuthHeader title="Sign Up" subtitle="Create your account and start organizing tasks with your group." />
 
         <formData.AppForm>
-          <formData.FormContainer extraError={error && new Error(error?.info?.title)} submitLabel="Create account">
+          <formData.FormContainer extraError={getApiError(error)} submitLabel="Create account">
             <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
             <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
             <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
@@ -67,19 +65,6 @@ export const SignupScreen = () => {
                 children={(field) => <field.PasswordField label="Repeat password" />}
             />
             <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
-            <formData.AppField
-                name="role"
-                children={(field) => (
-                    <label>
-                      <input
-                          type="checkbox"
-                          checked={field.state.value === "ADMIN"}
-                          onChange={() => field.handleChange(field.state.value === "ADMIN" ? "USER" : "ADMIN")}
-                      />
-                      Admin
-                    </label>
-                )}
-            />
           </formData.FormContainer>
         </formData.AppForm>
 
