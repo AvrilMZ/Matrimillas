@@ -136,6 +136,13 @@ public class GroupServiceImpl implements GroupService {
         return GroupMapper.toGroupMemberDTO(groupMemberRepository.save(target));
     }
 
+    public void changeDebtLimit(long groupId, String requesterUsername, int debtLimit)
+            throws GroupNotFoundException, MissingPermissionsException {
+        Group group = findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        requireAdmin(groupId, requesterUsername);
+        group.changeDebtLimit(debtLimit);
+    }
+
     public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException {
         requireMember(groupId, requesterId);
