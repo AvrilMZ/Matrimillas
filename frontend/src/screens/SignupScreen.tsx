@@ -66,19 +66,6 @@ export const SignupScreen = () => {
             children={(field) => <field.PasswordField label="Repeat password" />}
           />
           <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
-          <formData.AppField
-            name="role"
-            children={(field) => (
-              <label className={styles.checkboxLabel}>
-                <input
-                  type="checkbox"
-                  checked={field.state.value === "ADMIN"}
-                  onChange={() => field.handleChange(field.state.value === "ADMIN" ? "USER" : "ADMIN")}
-                />
-                Admin
-              </label>
-            )}
-          />
         </formData.FormContainer>
       </formData.AppForm>
       </main>
