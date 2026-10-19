@@ -1,6 +1,6 @@
 .container {
   width: min(100%, 52rem);
-  color: #1f2937;
+  color: var(--color-text-inherited);
 }
 
 .list {
@@ -16,10 +16,10 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  border: 1px solid #3a4145;
+  border: 1px solid var(--color-border-card);
   border-radius: 0.75rem;
-  background: #111111;
-  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 18%);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .identity {
@@ -36,14 +36,14 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 50%;
-  color: #176b59;
-  background: #d5eee7;
+  color: var(--color-role-admin);
+  background: var(--color-role-admin-bg);
   font-weight: 800;
 }
 
 .username {
   overflow: hidden;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -52,34 +52,34 @@
 .role {
   border-radius: 999px;
   padding: 0.3rem 0.65rem;
-  color: #c7d0d4;
-  background: #30383c;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-tag);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
 
 .roleADMIN {
-  color: #176b59;
-  background: #d5eee7;
+  color: var(--color-role-admin);
+  background: var(--color-role-admin-bg);
 }
 
 .roleREVIEWER {
-  color: #71512a;
-  background: #fff0c7;
+  color: var(--color-role-reviewer);
+  background: var(--color-role-reviewer-bg);
 }
 
 .roleSelect {
   min-width: 7rem;
-  border: 1px solid #4b595f;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0.45rem;
   padding: 0.5rem;
-  color: #f4f7f8;
-  background: #202426;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
 }
 
 .roleSelect:focus-visible {
-  outline: 2px solid #2d9b80;
+  outline: 2px solid var(--color-accent-border);
   outline-offset: 2px;
 }
 
@@ -88,18 +88,18 @@
   margin: 0;
   padding: 1.25rem;
   border-radius: 0.75rem;
-  background: #111111;
+  background: var(--color-bg-surface);
 }
 
 .emptyState {
-  border: 1px dashed #4b595f;
-  color: #aebdc3;
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-muted);
 }
 
 .error {
-  border: 1px solid #efb8c2;
-  color: #8b3c4a;
-  background: #fff0f2;
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 
 @media (max-width: 42rem) {

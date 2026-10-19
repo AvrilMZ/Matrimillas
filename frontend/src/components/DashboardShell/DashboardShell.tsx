@@ -5,6 +5,7 @@ import { useToken } from "@/TokenContext";
 import { useGetGroups, useGetMembers, useGetUser } from "@/api/model";
 import { orvalFetcher } from "@/orval-fetcher";
 
+import { ThemeToggle } from "../ThemeToggle/ThemeToggle";
 import styles from "./DashboardShell.module.css";
 
 type Tab = { label: string; href: string; active: boolean };
@@ -165,9 +166,12 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
                     ) : (
                         <span className={styles.pageLabel}>Overview</span>
                     )}
-                    <Link href="/profile" className={styles.avatar} aria-label="Profile">
-                        {initial}
-                    </Link>
+                    <div className={styles.topBarActions}>
+                        <ThemeToggle />
+                        <Link href="/profile" className={styles.avatar} aria-label="Profile">
+                            {initial}
+                        </Link>
+                    </div>
                 </header>
 
                 <div className={styles.content}>{children}</div>

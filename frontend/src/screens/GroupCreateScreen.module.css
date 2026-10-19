@@ -1,6 +1,6 @@
 .container {
     width: min(100%, 42rem);
-    color: #f4f7f8;
+    color: var(--color-text-primary);
 }
 
 .header {
@@ -9,7 +9,7 @@
 
 .eyebrow {
     margin: 0 0 0.25rem;
-    color: #8aa3ad;
+    color: var(--color-text-muted-2);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -23,14 +23,14 @@
 
 .description {
     margin: 0.5rem 0 0;
-    color: #aebdc3;
+    color: var(--color-text-muted);
 }
 
 .formCard {
-    border: 1px solid #30383c;
+    border: 1px solid var(--color-border);
     border-radius: 0.75rem;
     padding: 1.5rem;
-    background: #111;
+    background: var(--color-bg-surface);
 }
 
 .formCard form {
@@ -40,7 +40,7 @@
 
 .formCard form > label {
     padding-top: 0.7rem;
-    color: #c7d0d4;
+    color: var(--color-text-tertiary);
     font-weight: 700;
 }
 
@@ -52,42 +52,46 @@
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    border: 1px solid #4b595f;
+    border: 1px solid var(--color-border-strong);
     border-radius: 0.45rem;
     padding: 0.7rem;
-    color: #f4f7f8;
-    background: #202426;
+    color: var(--color-text-primary);
+    background: var(--color-bg-input);
 }
 
 .formCard input:focus {
-    border-color: #62c7a9;
-    outline: 2px solid rgb(98 199 169 / 25%);
+    border-color: var(--color-accent);
+    outline: 2px solid var(--color-accent-alpha-25);
 }
 
 .formCard form > button,
 .cancelButton {
-    border: 1px solid #2d9b80;
+    border: 1px solid var(--color-accent-border);
     border-radius: 0.5rem;
     padding: 0.7rem 1rem;
-    color: #62c7a9;
-    background: #000;
+    color: var(--color-text-on-primary);
+    background: var(--color-bg-button-primary);
     font-weight: 700;
     cursor: pointer;
 }
 
 .formCard form > button:hover,
-.formCard form > button:focus-visible,
+.formCard form > button:focus-visible {
+    border-color: var(--color-accent);
+    color: var(--color-text-on-primary-hover);
+}
+
 .cancelButton:hover,
 .cancelButton:focus-visible {
-    border-color: #62c7a9;
-    color: #8be0c4;
+    border-color: var(--color-accent);
+    color: var(--color-accent-hover);
 }
 
 .cancelButton {
     margin-top: 1rem;
-    border-color: #4b595f;
-    color: #c7d0d4;
-    background: #202426;
+    border-color: var(--color-border-strong);
+    color: var(--color-text-tertiary);
+    background: var(--color-bg-raised);
 }
 
 @media (max-width: 42rem) {

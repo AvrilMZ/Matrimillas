@@ -2,24 +2,24 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid #30383c;
+  border-top: 1px solid var(--color-border);
 }
 
 .item {
-  --priority-color: #8aa3ad;
+  --priority-color: var(--color-text-muted-2);
 
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem 1.5rem;
   padding: 1rem 0.5rem 1rem 1.1rem;
-  border-bottom: 1px solid #30383c;
-  color: #c7d0d4;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-tertiary);
   transition: background-color 0.15s ease;
 }
 
 .item:hover {
-  background: rgb(255 255 255 / 3%);
+  background: var(--color-bg-row-hover);
 }
 
 /* La prioridad se lee en la barra lateral y en el punto del tag */
@@ -35,11 +35,11 @@
 }
 
 .item[data-priority="MEDIUM"] {
-  --priority-color: #e0b44c;
+  --priority-color: var(--color-amber-medium);
 }
 
 .item[data-priority="HIGH"] {
-  --priority-color: #ef7d8e;
+  --priority-color: var(--color-rose-medium);
 }
 
 .main {
@@ -55,7 +55,7 @@
 .titleButton {
   border: 0;
   padding: 0;
-  color: #62c7a9;
+  color: var(--color-accent);
   background: transparent;
   font-size: inherit;
   font-weight: 700;
@@ -65,20 +65,20 @@
 
 .titleButton:hover,
 .titleButton:focus-visible {
-  color: #8be0c4;
+  color: var(--color-accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .titleButton:focus-visible {
-  outline: 2px solid rgb(98 199 169 / 50%);
+  outline: 2px solid var(--color-accent-alpha-50);
   outline-offset: 3px;
   border-radius: 0.25rem;
 }
 
 .category {
   margin: 0.2rem 0 0;
-  color: #aebdc3;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 
@@ -90,7 +90,7 @@
   margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
-  color: #c7d0d4;
+  color: var(--color-text-tertiary);
   font-size: 0.85rem;
 }
 
@@ -102,7 +102,7 @@
   margin: 0 0.6rem;
   vertical-align: middle;
   border-radius: 50%;
-  background: #4b595f;
+  background: var(--color-border-strong);
 }
 
 .priorityTag::before {
@@ -125,23 +125,23 @@
 
 .due {
   margin: 0;
-  color: #c7d0d4;
+  color: var(--color-text-tertiary);
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .due[data-state="today"],
 .due[data-state="soon"] {
-  color: #e0b44c;
+  color: var(--color-amber-medium);
 }
 
 .due[data-state="overdue"] {
-  color: #ef7d8e;
+  color: var(--color-rose-medium);
 }
 
 .dueDate {
   margin: 0;
-  color: #8aa3ad;
+  color: var(--color-text-muted-2);
   font-size: 0.85rem;
 }
 
@@ -151,7 +151,7 @@
   padding: 0.25rem 0.5rem;
   border: 1px solid transparent;
   border-radius: 0.4rem;
-  color: #c98a96;
+  color: var(--color-danger-muted-2);
   background: transparent;
   font-size: 0.85rem;
   cursor: pointer;
@@ -161,12 +161,12 @@
 .item:hover .deleteButton,
 .deleteButton:focus-visible {
   opacity: 1;
-  border-color: #6b3a44;
+  border-color: var(--color-danger-deep);
 }
 
 .deleteButton:hover {
-  color: #efb8c2;
-  background: rgb(239 125 142 / 10%);
+  color: var(--color-danger-on-soft);
+  background: var(--color-danger-alpha-10);
 }
 
 /* Diálogo de confirmación */
@@ -175,15 +175,15 @@
   margin: auto;
   padding: 1.25rem;
   box-sizing: border-box;
-  border: 1px solid #3d4a4e;
+  border: 1px solid var(--color-border-dialog);
   border-radius: 0.75rem;
-  color: #f4f7f8;
-  background: #171b1d;
-  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 35%);
+  color: var(--color-text-primary);
+  background: var(--color-bg-dialog);
+  box-shadow: var(--shadow-dialog);
 }
 
 .confirmDialog::backdrop {
-  background: rgb(15 22 25 / 40%);
+  background: var(--overlay-backdrop-strong);
   backdrop-filter: blur(3px);
 }
 
@@ -208,26 +208,26 @@
 }
 
 .confirmCancel {
-  border: 1px solid #4b595f;
-  color: #c7d0d4;
-  background: #202426;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-input);
 }
 
 .confirmCancel:hover,
 .confirmCancel:focus-visible {
-  border-color: #62c7a9;
-  color: #8be0c4;
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
 }
 
 .confirmDelete {
-  border: 1px solid #8b3c4a;
-  color: #efb8c2;
-  background: rgb(239 125 142 / 10%);
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger-on-soft);
+  background: var(--color-danger-alpha-10);
 }
 
 .confirmDelete:hover:not(:disabled),
 .confirmDelete:focus-visible {
-  background: rgb(239 125 142 / 20%);
+  background: var(--color-danger-alpha-20);
 }
 
 .confirmDelete:disabled {
@@ -241,18 +241,18 @@
 .error {
   padding: 1rem;
   border-radius: 0.75rem;
-  background: #111111;
+  background: var(--color-bg-surface);
 }
 
 .status,
 .empty {
-  color: #aebdc3;
+  color: var(--color-text-muted);
 }
 
 .error {
-  color: #8b3c4a;
-  border: 1px solid #efb8c2;
-  background: #fff0f2;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
 }
 
 @media (max-width: 36rem) {
