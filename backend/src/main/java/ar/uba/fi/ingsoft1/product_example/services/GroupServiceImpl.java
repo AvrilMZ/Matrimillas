@@ -67,7 +67,7 @@ public class GroupServiceImpl implements GroupService {
 
     Group createGroup(GroupCreateDTO data, Long creatorId) throws UserNotFoundException {
         User creator = userService.findById(creatorId);
-        Group group = groupRepository.save(new Group(data.name().trim(), creator));
+        var group = new Group(data.name().trim(), creator);
         group.addCategory(DEFAULT_TASK_CATEGORY);
         group = groupRepository.save(group);
         groupMemberRepository.save(new GroupMember(group, creator, GroupRole.ADMIN));
