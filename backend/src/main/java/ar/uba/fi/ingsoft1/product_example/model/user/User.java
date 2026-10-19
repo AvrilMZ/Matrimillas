@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.user;
 
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -55,6 +56,10 @@ public class User implements UserDetails, UserCredentials {
     @Getter
     private UserRole role;
 
+    @Column(nullable = false)
+    @Getter
+    private int balance = 0;
+
     public User(String username, String displayName, String email, String password, UserRole role) {
         this.username = username;
         this.displayName = displayName;
@@ -66,6 +71,18 @@ public class User implements UserDetails, UserCredentials {
     void updateProfile(String displayName, String email) {
         this.displayName = displayName;
         this.email = email;
+    }
+
+    public void credit(int amount) {
+        this.balance += amount;
+    }
+
+    public void debit(int amount, int debtLimit) throws DebtLimitExceededException {
+        int result = this.balance - amount;
+        if (result < -debtLimit) {
+            throw new DebtLimitExceededException(-debtLimit - result);
+        }
+        this.balance = result;
     }
 
     @Override
