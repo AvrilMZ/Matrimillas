@@ -1,0 +1,81 @@
+.card {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid #30383c;
+  border-radius: 1rem;
+  background: #111111;
+}
+
+.eyebrow {
+  margin: 0 0 0.25rem;
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  color: #f4f7f8;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+  color: #c7d0d4;
+}
+
+.details p {
+  margin: 0;
+}
+
+.details strong,
+.review h3 {
+  color: #f4f7f8;
+}
+
+.badge {
+  color: #62c7a9;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.primaryButton,
+.secondaryButton {
+  border: 1px solid #2d9b80;
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+  color: #62c7a9;
+  background: #000000;
+  cursor: pointer;
+}
+
+.secondaryButton {
+  border-color: #4b595f;
+  color: #c7d0d4;
+  background: #202426;
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible,
+.secondaryButton:hover,
+.secondaryButton:focus-visible {
+  border-color: #62c7a9;
+  color: #8be0c4;
+}
+
+@media (max-width: 42rem) {
+  .details {
+    grid-template-columns: 1fr;
+  }
+}

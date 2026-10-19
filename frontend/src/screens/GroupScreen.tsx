@@ -1,7 +1,7 @@
 import { useLocation, useParams } from "wouter";
 
 import { useGetGroupById, useGetMembers, useGetUser } from "@/api/model";
-import { ActivityList } from "@/components/ActivityList/ActivityList";
+import { TaskList } from "@/components/TaskList/TaskList";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -38,13 +38,13 @@ export const GroupScreen = () => {
               <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/members`)}>
                 Group members
               </button>
-              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/activities/new`)}>
+              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
               New task
               </button>
             </div>
           </header>
           <h2 className={styles.sectionTitle}>Tasks</h2>
-          <ActivityList groupId={Number(id)} />
+          <TaskList groupId={Number(id)} />
         </>
       )}
       </main>
