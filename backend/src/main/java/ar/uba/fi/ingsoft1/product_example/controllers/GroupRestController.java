@@ -15,7 +15,6 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationRequestDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.UpdateMemberRoleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
-import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -41,7 +40,6 @@ class GroupRestController {
 
     private final GroupService groupService;
     private final GroupInvitationService groupInvitationService;
-    private final TaskService taskService;
 
     @GetMapping
     @Operation(summary = "List groups", description = "Returns groups whose names contain the optional search text.")
@@ -86,13 +84,6 @@ class GroupRestController {
     public GroupDTO createGroup(@Valid @NotNull @RequestBody GroupCreateDTO data, Authentication authentication)
             throws UserNotFoundException {
         var group = groupService.createGroupAsGroupDTO(data, authentication.getName());
-        try {
-            taskService.seedTasksForGroup(group.id(), authentication.getName());
-        } catch (NoSuchEntityException e) {
-            // This should not happen, as the group was just created.
-            // If it does due to some kind of race condition we might as well
-            // ignore it as seeding isnt all that important.
-        }
         return group;
     }
 
