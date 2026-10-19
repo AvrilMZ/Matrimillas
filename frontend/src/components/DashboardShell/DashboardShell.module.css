@@ -1,0 +1,270 @@
+.shell {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 1.25rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100vh;
+    padding: 1.25rem;
+    color: #f4f7f8;
+    background: #14181a;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 1.5rem 1rem 1.25rem;
+    border-radius: 1.75rem;
+    background: #060808;
+}
+
+.brand {
+    margin: 0 0 1.5rem 0.75rem;
+    color: #f4f7f8;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+
+.brand:hover {
+    color: #f4f7f8;
+}
+
+.nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.sectionLabel {
+    margin: 1.25rem 0 0.4rem 0.75rem;
+    color: #5d6f76;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.nav > .sectionLabel:first-child {
+    margin-top: 0;
+}
+
+.groups {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #30383c transparent;
+}
+
+/* Item de navegación (links y botón de logout comparten estilo) */
+.navItem {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 0;
+    border-radius: 0.9rem;
+    color: #8aa3ad;
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navItem:hover {
+    color: #f4f7f8;
+    background: #14181a;
+}
+
+.navItem[data-active="true"] {
+    color: #62c7a9;
+    background: rgb(98 199 169 / 10%);
+}
+
+.icon {
+    flex: 0 0 1.15rem;
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.groupAvatar {
+    display: grid;
+    flex: 0 0 1.15rem;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 0.35rem;
+    color: #060808;
+    background: #5d6f76;
+    font-size: 0.65rem;
+    font-weight: 800;
+}
+
+.navItem[data-active="true"] .groupAvatar {
+    background: #62c7a9;
+}
+
+.navText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sidebarFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin-top: 0.5rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid #14181a;
+}
+
+/* ---------- Main area ---------- */
+.main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+.topBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3rem;
+}
+
+.pageLabel {
+    padding: 0 0.5rem;
+    color: #8aa3ad;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.35rem;
+    border-radius: 999px;
+    background: #1c2124;
+}
+
+.tabsTitle {
+    max-width: 12rem;
+    overflow: hidden;
+    padding: 0 1rem 0 0.9rem;
+    color: #f4f7f8;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tab {
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    color: #8aa3ad;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
+    color: #f4f7f8;
+}
+
+.tab[data-active="true"] {
+    color: #f4f7f8;
+    background: #060808;
+}
+
+.avatar {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    color: #060808;
+    background: #62c7a9;
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.avatar:hover {
+    color: #060808;
+    background: #8be0c4;
+}
+
+/* Único contenedor con scroll: las pantallas se renderizan acá adentro */
+.content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #30383c transparent;
+}
+
+@media (max-width: 52rem) {
+    .shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        padding: 0.75rem;
+    }
+
+    .sidebar {
+        padding: 0.75rem;
+        border-radius: 1.25rem;
+    }
+
+    .brand {
+        margin-bottom: 0.5rem;
+    }
+
+    .nav,
+    .groups {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .sectionLabel {
+        display: none;
+    }
+
+    .navItem {
+        width: auto;
+    }
+
+    .sidebarFooter {
+        flex-direction: row;
+        flex-wrap: wrap;
+        border-top: 0;
+    }
+
+    .tabsTitle {
+        display: none;
+    }
+}

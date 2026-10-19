@@ -50,11 +50,9 @@ export const TaskDetailsScreen = () => {
     return (
         <CommonLayout>
             <main className={styles.container}>
-                <button className={styles.backButton} type="button" onClick={() => navigate(`/groups/${groupId}`)}>
-                    Back to group
-                </button>
                 <TaskDetails
                     task={task}
+                    onBack={() => navigate(`/groups/${groupId}`)}
                     onSubmit={() =>
                         navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submit`)
                     }

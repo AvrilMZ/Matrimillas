@@ -16,8 +16,8 @@ export const GroupConfigScreen = () => {
   return (
     <CommonLayout>
       <main className={styles.container}>
-      <p className={styles.eyebrow}>Group settings</p>
-      <h1 className={styles.title}>Group config</h1>
+      <p className={styles.eyebrow}>Settings</p>
+      <h1 className={styles.title}>Settings</h1>
       <div className={styles.tabs} role="tablist" aria-label="Group configuration sections">
         <button className={styles.tab} type="button" role="tab" aria-selected="true">
           Categories

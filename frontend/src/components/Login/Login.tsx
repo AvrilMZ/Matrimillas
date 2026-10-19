@@ -56,7 +56,7 @@ export function Login({ onSubmit, submitError }: Props) {
       </formData.AppForm>
 
       <p>
-        <Link href="/forgot-password">¿Olvidaste tu contraseña?</Link>
+        <Link href="/forgot-password">Forgot your password?</Link>
       </p>
     </main>
   );

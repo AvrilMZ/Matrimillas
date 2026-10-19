@@ -1,37 +1,231 @@
 .container {
-  margin-top: 1.5rem;
+  width: min(100%, 68rem);
+  margin-top: 0;
+  color: #f4f7f8;
+}
+
+/* ---------- Encabezado de la pantalla ---------- */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.headerActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .eyebrow {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.4rem;
   color: #8aa3ad;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .title {
-  margin: 0 0 1rem;
+  margin: 0;
   color: #f4f7f8;
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
+.description {
+  max-width: 34rem;
+  margin: 0.6rem 0 0;
+  color: #8aa3ad;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.count {
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  color: #62c7a9;
+  background: #1f3329;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Mismo botón "volver" que en TaskDetails */
+.backButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+  color: #aebdc3;
+  background: #1c2124;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.backButton::before {
+  content: "←";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.backButton:hover,
+.backButton:focus-visible {
+  color: #f4f7f8;
+  background: #2a3135;
+}
+
+/* ---------- Tarjetas de envíos ---------- */
 .list {
   display: grid;
   gap: 1rem;
 }
 
 .card {
-  padding: 1.25rem;
-  border: 1px solid #30383c;
-  border-radius: 0.75rem;
-  background: #111111;
+  padding: 1.75rem;
+  box-sizing: border-box;
+  border-radius: 1.5rem;
+  background: #1c2124;
   color: #c7d0d4;
 }
 
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cardEyebrow {
+  margin: 0 0 0.4rem;
+  color: #8aa3ad;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .cardTitle {
-  margin-top: 0;
+  margin: 0;
   color: #f4f7f8;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Estado del envío: pendiente (ámbar), aprobado (verde), rechazado (rosa) */
+.statusPill {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  color: #c7d0d4;
+  background: #2a3135;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.statusPill[data-status="PENDING"] {
+  color: #f2cf66;
+  background: #3b3320;
+}
+
+.statusPill[data-status="APPROVED"] {
+  color: #62c7a9;
+  background: #1f3329;
+}
+
+.statusPill[data-status="REJECTED"] {
+  color: #f08cb0;
+  background: #3a2430;
+}
+
+/* Tiles de información: igual que en TaskDetails */
+.details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+}
+
+.details div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1rem 1.15rem;
+  border-radius: 1.1rem;
+  background: #14181a;
+}
+
+.details dt {
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.details dd {
+  margin: 0;
+  overflow: hidden;
+  color: #f4f7f8;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.evidenceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  color: #62c7a9;
+  background: #1f3329;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.evidenceLink::after {
+  content: "↗";
+}
+
+.evidenceLink:hover {
+  color: #8be0c4;
+  background: #26402f;
+}
+
+.comment {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1rem !important;
+  padding: 1rem 1.15rem;
+  border-radius: 1.1rem;
+  background: #14181a;
+}
+
+.comment strong {
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.card p {
+  margin: 0.7rem 0 0;
 }
 
 .card strong,
@@ -39,14 +233,84 @@
   color: #f4f7f8;
 }
 
+.card p strong {
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Revisión ---------- */
 .review {
   margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid #30383c;
+  padding: 1.25rem;
+  border-radius: 1.1rem;
+  background: #14181a;
 }
 
 .review h3 {
-  margin-top: 0;
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.review form {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem 1rem;
+}
+
+.review form > label {
+  padding-top: 0.7rem;
+  color: #c7d0d4;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.review form > div {
+  min-width: 0;
+}
+
+.review input,
+.review select {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 1px solid #30383c;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  color: #f4f7f8;
+  background: #1c2124;
+}
+
+.review input:focus,
+.review select:focus {
+  border-color: #62c7a9;
+  outline: 2px solid rgb(98 199 169 / 25%);
+}
+
+.review form > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.7rem 1.4rem;
+  color: #060808;
+  background: #62c7a9;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review form > button:hover:not(:disabled),
+.review form > button:focus-visible {
+  background: #8be0c4;
+}
+
+.review form > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .status {
@@ -55,10 +319,37 @@
 }
 
 .empty {
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid #30383c;
-  border-radius: 0.75rem;
-  color: #aebdc3;
-  background: #111111;
+  margin: 0;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  color: #8aa3ad;
+  background: #1c2124;
+}
+
+@media (max-width: 42rem) {
+  .header,
+  .cardHeader {
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .card {
+    padding: 1.25rem;
+  }
+
+  .details {
+    grid-template-columns: 1fr;
+  }
+
+  .review form {
+    grid-template-columns: 1fr;
+  }
+
+  .review form > label {
+    padding-top: 0;
+  }
 }
