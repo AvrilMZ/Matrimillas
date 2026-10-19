@@ -35,6 +35,11 @@ export const GroupScreen = () => {
                   Group config
                 </button>  
               }
+              { isAdmin &&
+                <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/invitations`)}>
+                  Invite members
+                </button>
+              }
               <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/members`)}>
                 Group members
               </button>
