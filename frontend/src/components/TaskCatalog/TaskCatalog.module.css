@@ -13,10 +13,10 @@
   gap: 0.65rem;
   width: 100%;
   min-height: 3.5rem;
-  border: 1px solid #30383c;
+  border: 1px solid var(--color-border);
   border-radius: 0.65rem;
   padding: 0.65rem 0.75rem;
-  color: #dbe5e8;
+  color: var(--color-text-secondary);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -24,8 +24,8 @@
 
 .list li button:hover,
 .list li button:focus-visible {
-  border-color: #62c7a9;
-  background: #202426;
+  border-color: var(--color-accent);
+  background: var(--color-bg-raised);
 }
 
 .templateIcon {
@@ -35,8 +35,8 @@
   width: 1.65rem;
   height: 1.65rem;
   border-radius: 0.45rem;
-  color: #62c7a9;
-  background: rgb(98 199 169 / 12%);
+  color: var(--color-accent);
+  background: var(--color-accent-alpha-12);
   font-weight: 800;
 }
 
@@ -48,14 +48,14 @@
 
 .list li strong {
   overflow: hidden;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .templateContent span {
   overflow: hidden;
-  color: #8aa3ad;
+  color: var(--color-text-muted-2);
   font-size: 0.78rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -63,7 +63,7 @@
 
 .templateArrow {
   margin-left: auto;
-  color: #62c7a9;
+  color: var(--color-accent);
 }
 
 @media (max-width: 42rem) {

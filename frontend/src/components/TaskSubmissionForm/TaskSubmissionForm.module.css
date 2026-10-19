@@ -2,14 +2,14 @@
   max-width: 48rem;
   margin-top: 1.5rem;
   padding: 1.5rem;
-  border: 1px solid #30383c;
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
-  background: #111111;
+  background: var(--color-bg-surface);
 }
 
 .eyebrow {
   margin: 0 0 0.25rem;
-  color: #8aa3ad;
+  color: var(--color-text-muted-2);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -18,14 +18,14 @@
 
 .title {
   margin: 0;
-  color: #f4f7f8;
+  color: var(--color-text-primary);
 }
 
 .description {
-  color: #aebdc3;
+  color: var(--color-text-muted);
 }
 
 .status {
-  color: #62c7a9;
+  color: var(--color-accent);
   font-weight: 700;
 }
