@@ -39,6 +39,7 @@ const PREDEFINED_TASKS: TaskDTO[] = [
 function createTemplate(taskId: number, title: string): TaskDTO {
   return {
     taskId,
+    creator: "template",
     status: "ACTIVE",
     title,
     maxMembersPerSubmission: 1,
