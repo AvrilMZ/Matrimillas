@@ -13,37 +13,37 @@ import styles from "./CommonLayout.module.css";
  * así que acá solo se renderiza el contenido. Usuarios deslogueados: barra simple de login/signup.
  */
 export const CommonLayout = ({ children }: React.PropsWithChildren) => {
-    const [tokenState] = useToken();
-    const loggedOut = tokenState.state === "LOGGED_OUT";
+  const [tokenState] = useToken();
+  const loggedOut = tokenState.state === "LOGGED_OUT";
 
-    return (
-        <div className={styles.mainLayout}>
-            {loggedOut && (
-                <ul className={styles.topBar}>
-                    <LoggedOutLinks />
-                    <li>
-                        <ThemeToggle />
-                    </li>
-                </ul>
-            )}
-            <div className={styles.body}>
-                <ErrorBoundary>{children}</ErrorBoundary>
-            </div>
-        </div>
-    );
+  return (
+    <div className={styles.mainLayout}>
+      {loggedOut && (
+        <ul className={styles.topBar}>
+          <LoggedOutLinks />
+          <li>
+            <ThemeToggle />
+          </li>
+        </ul>
+      )}
+      <div className={styles.body}>
+        <ErrorBoundary>{children}</ErrorBoundary>
+      </div>
+    </div>
+  );
 };
 
 const LoggedOutLinks = () => {
-    const returnToQuery = useRedirectionSearchParam();
+  const returnToQuery = useRedirectionSearchParam();
 
-    return (
-        <>
-            <li>
-                <Link href={`/login${returnToQuery}`}>Log in</Link>
-            </li>
-            <li>
-                <Link href={`/signup${returnToQuery}`}>Sign Up</Link>
-            </li>
-        </>
-    );
+  return (
+    <>
+      <li>
+        <Link href={`/login${returnToQuery}`}>Log in</Link>
+      </li>
+      <li>
+        <Link href={`/signup${returnToQuery}`}>Sign Up</Link>
+      </li>
+    </>
+  );
 };

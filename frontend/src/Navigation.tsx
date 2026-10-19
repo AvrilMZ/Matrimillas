@@ -22,86 +22,86 @@ import { TaskSubmitScreen } from "@/screens/TaskSubmitScreen";
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 
 export const Navigation = () => {
-    const [tokenState] = useToken();
-    switch (tokenState.state) {
-        case "LOGGED_IN":
-        case "REFRESHING":
-            return (
-                // El shell se monta una sola vez y envuelve todas las pantallas logueadas
-                <DashboardShell>
-                    <Switch>
-                        <Route path="/profile">
-                            <ProfileScreen />
-                        </Route>
-                        <Route path="/profile/update">
-                            <ProfileUpdateScreen />
-                        </Route>
-                        <Route path="/groups/new">
-                            <GroupCreateScreen />
-                        </Route>
-                        <Route path="/groups/:id/members">
-                            <GroupMembersScreen />
-                        </Route>
-                        <Route path="/groups/:id/config/categories/new">
-                            <CategoryFormScreen />
-                        </Route>
-                        <Route path="/groups/:id/config/categories/:categoryName/edit">
-                            <CategoryFormScreen />
-                        </Route>
-                        <Route path="/groups/:id/config">
-                            <GroupConfigScreen />
-                        </Route>
-                        <Route path="/groups/:id/tasks/new">
-                            <TaskCreateScreen />
-                        </Route>
-                        <Route path="/groups/:id/tasks/:taskId/submit">
-                            <TaskSubmitScreen />
-                        </Route>
-                        <Route path="/groups/:id/tasks/:taskId/submissions">
-                            <TaskSubmissionsScreen />
-                        </Route>
-                        <Route path="/groups/:id/tasks/:taskId">
-                            <TaskDetailsScreen />
-                        </Route>
-                        <Route path="/groups/:id">
-                            <GroupScreen />
-                        </Route>
-                        <Route path="/">
-                            <MainScreen />
-                        </Route>
+  const [tokenState] = useToken();
+  switch (tokenState.state) {
+    case "LOGGED_IN":
+    case "REFRESHING":
+      return (
+        // El shell se monta una sola vez y envuelve todas las pantallas logueadas
+        <DashboardShell>
+          <Switch>
+            <Route path="/profile">
+              <ProfileScreen />
+            </Route>
+            <Route path="/profile/update">
+              <ProfileUpdateScreen />
+            </Route>
+            <Route path="/groups/new">
+              <GroupCreateScreen />
+            </Route>
+            <Route path="/groups/:id/members">
+              <GroupMembersScreen />
+            </Route>
+            <Route path="/groups/:id/config/categories/new">
+              <CategoryFormScreen />
+            </Route>
+            <Route path="/groups/:id/config/categories/:categoryName/edit">
+              <CategoryFormScreen />
+            </Route>
+            <Route path="/groups/:id/config">
+              <GroupConfigScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/new">
+              <TaskCreateScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submit">
+              <TaskSubmitScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submissions">
+              <TaskSubmissionsScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId">
+              <TaskDetailsScreen />
+            </Route>
+            <Route path="/groups/:id">
+              <GroupScreen />
+            </Route>
+            <Route path="/">
+              <MainScreen />
+            </Route>
 
-                        <Route>
-                            <RedirectToDefaultPage />
-                        </Route>
-                    </Switch>
-                </DashboardShell>
-            );
-        case "LOGGED_OUT":
-            return (
-                <Switch>
-                    <Route path="/login">
-                        <LoginScreen />
-                    </Route>
+            <Route>
+              <RedirectToDefaultPage />
+            </Route>
+          </Switch>
+        </DashboardShell>
+      );
+    case "LOGGED_OUT":
+      return (
+        <Switch>
+          <Route path="/login">
+            <LoginScreen />
+          </Route>
 
-                    <Route path="/signup">
-                        <SignupScreen />
-                    </Route>
+          <Route path="/signup">
+            <SignupScreen />
+          </Route>
 
-                    <Route path="/forgot-password">
-                        <ForgotPasswordScreen />
-                    </Route>
+          <Route path="/forgot-password">
+            <ForgotPasswordScreen />
+          </Route>
 
-                    <Route path="/reset-password">
-                        <ResetPasswordScreen />
-                    </Route>
+          <Route path="/reset-password">
+            <ResetPasswordScreen />
+          </Route>
 
-                    <Route>
-                        <RedirectToSignup />
-                    </Route>
-                </Switch>
-            );
-        default:
-            // Make the compiler check this is unreachable
-            return tokenState satisfies never;
-    }
+          <Route>
+            <RedirectToSignup />
+          </Route>
+        </Switch>
+      );
+    default:
+      // Make the compiler check this is unreachable
+      return tokenState satisfies never;
+  }
 };

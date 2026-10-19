@@ -7,10 +7,7 @@ import { orvalFetcher } from "@/orval-fetcher";
 import styles from "./GroupList.module.css";
 
 export const GroupList = () => {
-  const groupsQuery = useGetGroups(
-    {},
-    { fetcher: orvalFetcher },
-  );
+  const groupsQuery = useGetGroups({}, { fetcher: orvalFetcher });
 
   return (
     <section className={styles.container} aria-label="My groups">
