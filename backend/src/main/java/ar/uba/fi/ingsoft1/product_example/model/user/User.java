@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.user;
 
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import jakarta.persistence.*;
 import java.util.ArrayList;
@@ -48,6 +49,10 @@ public class User implements UserDetails, UserCredentials {
     @Getter
     private UserRole role;
 
+    @Column(nullable = false)
+    @Getter
+    private int balance = 0;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter
     private List<GroupMember> groups = new ArrayList<>();
@@ -63,6 +68,18 @@ public class User implements UserDetails, UserCredentials {
     void updateProfile(String displayName, String email) {
         this.displayName = displayName;
         this.email = email;
+    }
+
+    public void credit(int amount) {
+        this.balance += amount;
+    }
+
+    public void debit(int amount, int debtLimit) throws DebtLimitExceededException {
+        int result = this.balance - amount;
+        if (result < -debtLimit) {
+            throw new DebtLimitExceededException(-debtLimit - result);
+        }
+        this.balance = result;
     }
 
     @Override
