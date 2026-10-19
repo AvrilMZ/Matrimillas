@@ -60,9 +60,6 @@ export const TaskSubmissionsScreen = () => {
   return (
     <CommonLayout>
       <main className={styles.container}>
-        <button className={styles.backButton} type="button" onClick={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}`)}>
-          Back to task
-        </button>
         {(submissionsQuery.isPending || membersQuery.isPending || userQuery.isPending) && <p className={styles.status}>Loading submissions...</p>}
         {(submissionsQuery.isError || membersQuery.isError || userQuery.isError) && (
           <p className={styles.error}>Could not load submissions.</p>
@@ -70,6 +67,7 @@ export const TaskSubmissionsScreen = () => {
         {!submissionsQuery.isPending && !submissionsQuery.isError && (
           <TaskSubmissions
             submissions={submissions}
+            onBack={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}`)}
             canReview={canReview}
             onReview={handleReview}
             reviewingSubmissionId={reviewingSubmissionId}

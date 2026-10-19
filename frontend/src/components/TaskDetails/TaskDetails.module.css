@@ -1,47 +1,200 @@
+/* Sin tarjeta envolvente: el encabezado y los tiles van directo sobre el fondo,
+   igual que en TaskSubmissions. */
 .card {
-  margin-top: 1.5rem;
-  padding: 1.5rem;
-  border: 1px solid #30383c;
-  border-radius: 1rem;
-  background: #111111;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Título y pastillas a la izquierda, botón de volver arriba a la derecha */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.heading {
+  min-width: 0;
+}
+
+/* Botón "volver": discreto, con flecha, sin competir con las acciones principales */
+.backButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+  color: #aebdc3;
+  background: #1c2124;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.backButton::before {
+  content: "←";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.backButton:hover,
+.backButton:focus-visible {
+  color: #f4f7f8;
+  background: #2a3135;
 }
 
 .eyebrow {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.4rem;
   color: #8aa3ad;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .title {
-  margin: 0 0 1.5rem;
-  color: #f4f7f8;
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-}
-
-.details {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1.5rem;
-  color: #c7d0d4;
-}
-
-.details p {
   margin: 0;
-}
-
-.details strong,
-.review h3 {
   color: #f4f7f8;
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.badge {
-  color: #62c7a9;
+/* ---------- Pastillas de estado y prioridad ---------- */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  color: #c7d0d4;
+  background: #2a3135;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
+.pill[data-status="ACTIVE"] {
+  color: #62c7a9;
+  background: #1f3329;
+}
+
+.pill[data-status="COMPLETED"] {
+  color: #8ab4f8;
+  background: #1f2d3d;
+}
+
+.pill[data-status="EXPIRED"],
+.pill[data-status="DELETED"] {
+  color: #f08cb0;
+  background: #3a2430;
+}
+
+.pill[data-priority="MEDIUM"] {
+  color: #f2cf66;
+  background: #3b3320;
+}
+
+.pill[data-priority="HIGH"] {
+  color: #f08cb0;
+  background: #3a2430;
+}
+
+/* ---------- Tiles de información ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* Al ir directo sobre el fondo de la página, los tiles toman el color de las tarjetas */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1.15rem 1.35rem;
+  border-radius: 1.5rem;
+  background: #1c2124;
+}
+
+.tile dt {
+  color: #8aa3ad;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tile dd {
+  margin: 0;
+  color: #f4f7f8;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* La fecha de vencimiento ocupa todo el ancho y cambia de color según urgencia */
+.dueTile {
+  position: relative;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  background: #1f2d3d;
+}
+
+.dueTile::after {
+  content: "";
+  position: absolute;
+  top: -1.25rem;
+  right: -1rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 42% 58% 55% 45% / 50% 40% 60% 50%;
+  background: currentColor;
+  opacity: 0.14;
+  transform: rotate(18deg);
+}
+
+.dueTile[data-state="later"] {
+  color: #8ab4f8;
+  background: #1f2d3d;
+}
+
+.dueTile[data-state="soon"] {
+  color: #f2cf66;
+  background: #3b3320;
+}
+
+.dueTile[data-state="overdue"] {
+  color: #f08cb0;
+  background: #3a2430;
+}
+
+.dueTile dd {
+  position: relative;
+  color: #f4f7f8;
+  font-size: 1.35rem;
+}
+
+.hint {
+  position: relative;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* ---------- Acciones ---------- */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -51,31 +204,44 @@
 
 .primaryButton,
 .secondaryButton {
-  border: 1px solid #2d9b80;
-  border-radius: 0.5rem;
-  padding: 0.7rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.75rem 1.4rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: #62c7a9;
-  background: #000000;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.primaryButton {
+  color: #060808;
+  background: #62c7a9;
 }
 
 .secondaryButton {
-  border-color: #4b595f;
-  color: #c7d0d4;
-  background: #202426;
+  color: #dbe5e8;
+  background: #2a3135;
 }
 
 .primaryButton:hover,
-.primaryButton:focus-visible,
+.primaryButton:focus-visible {
+  background: #8be0c4;
+}
+
 .secondaryButton:hover,
 .secondaryButton:focus-visible {
-  border-color: #62c7a9;
-  color: #8be0c4;
+  color: #f4f7f8;
+  background: #374046;
 }
 
 @media (max-width: 42rem) {
-  .details {
+  /* En pantallas angostas el botón de volver pasa arriba del título */
+  .header {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .grid {
     grid-template-columns: 1fr;
   }
 }

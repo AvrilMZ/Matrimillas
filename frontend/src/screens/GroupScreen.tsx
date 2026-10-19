@@ -1,6 +1,6 @@
 import { useLocation, useParams } from "wouter";
 
-import { useGetGroupById, useGetMembers, useGetUser } from "@/api/model";
+import { useGetGroupById } from "@/api/model";
 import { TaskList } from "@/components/TaskList/TaskList";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -12,11 +12,6 @@ export const GroupScreen = () => {
   const { id } = useParams();
 
   const groupQuery = useGetGroupById(Number(id), { fetcher: orvalFetcher });
-  const groupMembers = useGetMembers(Number(id), { fetcher: orvalFetcher });
-  const user = useGetUser({fetcher: orvalFetcher});
-
-  const isAdmin = groupMembers.data?.data.find(member => member.username == user.data?.data.username && member.role == "ADMIN")
-
   return (
     <CommonLayout>
       <main className={styles.container}>
@@ -25,25 +20,11 @@ export const GroupScreen = () => {
       {groupQuery.data && (
         <>
           <header className={styles.header}>
-            <div>
-              <p className={styles.eyebrow}>Group</p>
-              <h1 className={styles.title}>{groupQuery.data.data.name}</h1>
-            </div>
-            <div className={styles.actions}>
-              { isAdmin &&  
-                <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/config`)}>
-                  Group config
-                </button>  
-              }
-              <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/members`)}>
-                Group members
-              </button>
-              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
+            <h1 className={styles.title}>Tasks</h1>
+            <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
               New task
-              </button>
-            </div>
+            </button>
           </header>
-          <h2 className={styles.sectionTitle}>Tasks</h2>
           <TaskList groupId={Number(id)} />
         </>
       )}
