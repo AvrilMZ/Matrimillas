@@ -1,6 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
-import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
@@ -8,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestRespon
 import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserLoginDTO;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

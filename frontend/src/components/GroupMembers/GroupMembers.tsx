@@ -1,7 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import { getGetMembersQueryKey, useChangeMemberRole, useGetMembers, useGetUser } from "@/api/model";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
-import { useQueryClient } from "@tanstack/react-query";
 
 import styles from "./GroupMembers.module.css";
 

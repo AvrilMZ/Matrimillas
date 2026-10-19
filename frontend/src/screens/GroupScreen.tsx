@@ -1,8 +1,8 @@
 import { useLocation, useParams } from "wouter";
 
-import { useGetGroupById, useGetMembers, useGetUser } from "@/api/model";
-import { ActivityList } from "@/components/ActivityList/ActivityList";
+import { useGetGroupById } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { TaskList } from "@/components/TaskList/TaskList";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./GroupScreen.module.css";
@@ -12,41 +12,22 @@ export const GroupScreen = () => {
   const { id } = useParams();
 
   const groupQuery = useGetGroupById(Number(id), { fetcher: orvalFetcher });
-  const groupMembers = useGetMembers(Number(id), { fetcher: orvalFetcher });
-  const user = useGetUser({fetcher: orvalFetcher});
-
-  const isAdmin = groupMembers.data?.data.find(member => member.username == user.data?.data.username && member.role == "ADMIN")
-
   return (
     <CommonLayout>
       <main className={styles.container}>
         {groupQuery.isPending && <p className={styles.status}>Loading...</p>}
         {groupQuery.isError && <GroupAccessError error={groupQuery.error} />}
-      {groupQuery.data && (
-        <>
-          <header className={styles.header}>
-            <div>
-              <p className={styles.eyebrow}>Group</p>
-              <h1 className={styles.title}>{groupQuery.data.data.name}</h1>
-            </div>
-            <div className={styles.actions}>
-              { isAdmin &&  
-                <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/config`)}>
-                  Group config
-                </button>  
-              }
-              <button className={styles.secondaryButton} onClick={() => navigate(`/groups/${id}/members`)}>
-                Group members
+        {groupQuery.data && (
+          <>
+            <header className={styles.header}>
+              <h1 className={styles.title}>Tasks</h1>
+              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
+                New task
               </button>
-              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/activities/new`)}>
-                New activity
-              </button>
-            </div>
-          </header>
-          <h2 className={styles.sectionTitle}>Activities</h2>
-          <ActivityList groupId={Number(id)} />
-        </>
-      )}
+            </header>
+            <TaskList groupId={Number(id)} />
+          </>
+        )}
       </main>
     </CommonLayout>
   );

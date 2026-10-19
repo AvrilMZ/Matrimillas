@@ -4,18 +4,18 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
-import ar.uba.fi.ingsoft1.product_example.model.group.InvitationRequestDTO;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
-import ar.uba.fi.ingsoft1.product_example.model.group.invitation.InvitationDetailsDTO;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.DebtLimitUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationRequestDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.UpdateMemberRoleDTO;
+import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -70,7 +70,7 @@ class GroupRestController {
             Authentication authentication)
             throws NoSuchEntityException, MissingPermissionsException {
         return groupService
-                .getGroupById(id, authentication.getName())
+                .getGroupByIdForUser(id, authentication.getName())
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new NoSuchEntityException(id));
     }
@@ -84,7 +84,8 @@ class GroupRestController {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupDTO.class)))
     public GroupDTO createGroup(@Valid @NotNull @RequestBody GroupCreateDTO data, Authentication authentication)
             throws UserNotFoundException {
-        return groupService.createGroup(data, authentication.getName());
+        var group = groupService.createGroupAsGroupDTO(data, authentication.getName());
+        return group;
     }
 
     @GetMapping("/{id}/members")
@@ -103,7 +104,7 @@ class GroupRestController {
                     long id,
             Authentication authentication)
             throws GroupNotFoundException, MissingPermissionsException {
-        return groupService.getMembers(id, authentication.getName());
+        return groupService.getMembersAsGroupMemberDTO(id, authentication.getName());
     }
 
     @PostMapping("/{groupId}/invitations")
@@ -117,7 +118,7 @@ class GroupRestController {
                     long groupId,
             @Valid @RequestBody InvitationRequestDTO data,
             Authentication authentication)
-            throws GroupNotFoundException, MissingPermissionsException {
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
         groupService.inviteMember(groupId, authentication.getName(), data.recipientName());
     }
 

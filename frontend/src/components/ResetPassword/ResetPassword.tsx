@@ -1,5 +1,7 @@
+import { Link } from "wouter";
 import { z } from "zod";
 
+import { AuthFooter, AuthHeader } from "@/components/AuthLayout/AuthLayout";
 import { useAppForm } from "@/config/use-app-form";
 
 export const ResetPasswordFormSchema = z
@@ -40,18 +42,23 @@ export const ResetPassword = ({ onSubmit, submitError }: Props) => {
 
   return (
     <>
-      <h1 className="text-xl font-bold">Reset Password</h1>
-      <p className="text-sm text-gray-600">Enter your new password to restore access to your account.</p>
+      <AuthHeader title="Reset password" subtitle="Choose a new password for your account." />
 
       <formData.AppForm>
-        <formData.FormContainer extraError={submitError}>
-          <formData.AppField name="password" children={(field) => <field.TextField label="New Password" />} />
+        <formData.FormContainer extraError={submitError} submitLabel="Reset password">
+          <formData.AppField name="password" children={(field) => <field.PasswordField label="New password" />} />
           <formData.AppField
             name="confirmPassword"
-            children={(field) => <field.TextField label="Confirm Password" />}
+            children={(field) => <field.PasswordField label="Confirm password" />}
           />
         </formData.FormContainer>
       </formData.AppForm>
+
+      <AuthFooter>
+        <p>
+          Remember your password? <Link href="/login">Log in</Link>
+        </p>
+      </AuthFooter>
     </>
   );
 };
