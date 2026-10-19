@@ -139,7 +139,9 @@ export const CategoryFormScreen = () => {
     <div className={styles.body}>
       <section className={styles.section}>
         <div className={styles.formIntro}>
-          <span className={styles.icon} aria-hidden="true">+</span>
+          <span className={styles.icon} aria-hidden="true">
+            +
+          </span>
           <div>
             <h2>{isEditing ? "Update category details" : "Set up a new category"}</h2>
             <p>Categories help organize tasks and define how often submissions can be made.</p>
@@ -187,10 +189,17 @@ export const CategoryFormScreen = () => {
               {isEditing ? "Edit category" : "Add category"}
             </h1>
             <p className={styles.description}>
-              {isEditing ? "Change the rules for this category." : "Create a category to keep your group's tasks organized."}
+              {isEditing
+                ? "Change the rules for this category."
+                : "Create a category to keep your group's tasks organized."}
             </p>
           </div>
-          <button className={styles.closeButton} type="button" aria-label="Close" onClick={() => dialogRef.current?.close()}>
+          <button
+            className={styles.closeButton}
+            type="button"
+            aria-label="Close"
+            onClick={() => dialogRef.current?.close()}
+          >
             ×
           </button>
         </header>

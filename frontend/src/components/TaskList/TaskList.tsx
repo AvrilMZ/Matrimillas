@@ -14,12 +14,7 @@ export const TaskList = ({ groupId }: { groupId: number }) => {
   const canDelete = members.some((member) => member.role === "ADMIN");
 
   const task = tasks.map((task) => (
-    <TaskItem
-      key={task.taskId}
-      groupId={groupId}
-      task={task}
-      canDelete={canDelete}
-    ></TaskItem>
+    <TaskItem key={task.taskId} groupId={groupId} task={task} canDelete={canDelete}></TaskItem>
   ));
 
   if (isPending) return <p className={styles.status}>Loading tasks...</p>;

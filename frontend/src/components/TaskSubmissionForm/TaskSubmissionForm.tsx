@@ -43,20 +43,11 @@ export const TaskSubmissionForm = ({ evidenceType, onSubmit, isSubmitting }: Tas
           <formData.AppField
             name="evidenceType"
             children={(field) => (
-              <field.SelectField
-                label="Evidence type:"
-                options={[{ value: evidenceType, label: evidenceType }]}
-              />
+              <field.SelectField label="Evidence type:" options={[{ value: evidenceType, label: evidenceType }]} />
             )}
           />
-          <formData.AppField
-            name="evidenceUrl"
-            children={(field) => <field.TextField label="Evidence URL:" />}
-          />
-          <formData.AppField
-            name="comment"
-            children={(field) => <field.TextField label="Comment:" />}
-          />
+          <formData.AppField name="evidenceUrl" children={(field) => <field.TextField label="Evidence URL:" />} />
+          <formData.AppField name="comment" children={(field) => <field.TextField label="Comment:" />} />
           {isSubmitting && <p className={styles.status}>Submitting...</p>}
         </formData.FormContainer>
       </formData.AppForm>

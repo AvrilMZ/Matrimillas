@@ -1,7 +1,7 @@
 import { useParams } from "wouter";
 
-import { GroupMembers } from "@/components/GroupMembers/GroupMembers";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { GroupMembers } from "@/components/GroupMembers/GroupMembers";
 
 import styles from "./GroupMembersScreen.module.css";
 

@@ -55,32 +55,32 @@ export const SignupScreen = () => {
   return (
     <CommonLayout>
       <main className={styles.container}>
-      <h1 className={styles.title}>Sign Up</h1>
-      <formData.AppForm>
-        <formData.FormContainer extraError={error && new Error(error?.info?.title)}>
-          <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
-          <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
-          <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
-          <formData.AppField
-            name="repeatPassword"
-            children={(field) => <field.PasswordField label="Repeat password" />}
-          />
-          <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
-          <formData.AppField
-            name="role"
-            children={(field) => (
-              <label className={styles.checkboxLabel}>
-                <input
-                  type="checkbox"
-                  checked={field.state.value === "ADMIN"}
-                  onChange={() => field.handleChange(field.state.value === "ADMIN" ? "USER" : "ADMIN")}
-                />
-                Admin
-              </label>
-            )}
-          />
-        </formData.FormContainer>
-      </formData.AppForm>
+        <h1 className={styles.title}>Sign Up</h1>
+        <formData.AppForm>
+          <formData.FormContainer extraError={error && new Error(error?.info?.title)}>
+            <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
+            <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
+            <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
+            <formData.AppField
+              name="repeatPassword"
+              children={(field) => <field.PasswordField label="Repeat password" />}
+            />
+            <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
+            <formData.AppField
+              name="role"
+              children={(field) => (
+                <label className={styles.checkboxLabel}>
+                  <input
+                    type="checkbox"
+                    checked={field.state.value === "ADMIN"}
+                    onChange={() => field.handleChange(field.state.value === "ADMIN" ? "USER" : "ADMIN")}
+                  />
+                  Admin
+                </label>
+              )}
+            />
+          </formData.FormContainer>
+        </formData.AppForm>
       </main>
     </CommonLayout>
   );

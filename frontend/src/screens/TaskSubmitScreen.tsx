@@ -4,6 +4,7 @@ import { useGetTasksForGroup, useSubmitTask } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskSubmissionForm } from "@/components/TaskSubmissionForm/TaskSubmissionForm";
 import { orvalFetcher } from "@/orval-fetcher";
+
 import styles from "./TaskSubmitScreen.module.css";
 
 export const TaskSubmitScreen = () => {
@@ -38,18 +39,34 @@ export const TaskSubmitScreen = () => {
   };
 
   if (taskQuery.isPending) {
-    return <CommonLayout><main className={styles.container}><p>Loading task...</p></main></CommonLayout>;
+    return (
+      <CommonLayout>
+        <main className={styles.container}>
+          <p>Loading task...</p>
+        </main>
+      </CommonLayout>
+    );
   }
 
   const task = taskQuery.data?.data.find((item) => item.taskId === selectedTaskId);
   if (!task) {
-    return <CommonLayout><main className={styles.container}><p>Task not found.</p></main></CommonLayout>;
+    return (
+      <CommonLayout>
+        <main className={styles.container}>
+          <p>Task not found.</p>
+        </main>
+      </CommonLayout>
+    );
   }
 
   return (
     <CommonLayout>
       <main className={styles.container}>
-        <button className={styles.backButton} type="button" onClick={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}`)}>
+        <button
+          className={styles.backButton}
+          type="button"
+          onClick={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}`)}
+        >
           Back to task
         </button>
         <TaskSubmissionForm

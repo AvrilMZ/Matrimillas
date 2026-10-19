@@ -24,9 +24,7 @@ export const TaskSubmissions = ({
         <div>
           <p className={styles.eyebrow}>Task review</p>
           <h1 className={styles.title}>Task submissions</h1>
-          <p className={styles.description}>
-            Review member submissions and track their current status.
-          </p>
+          <p className={styles.description}>Review member submissions and track their current status.</p>
         </div>
         <div className={styles.headerActions}>
           <span className={styles.count}>
@@ -40,17 +38,17 @@ export const TaskSubmissions = ({
       {submissions.length === 0 ? (
         <p className={styles.empty}>No submissions yet.</p>
       ) : (
-      <div className={styles.list}>
-      {submissions.map((submission) => (
-        <SubmissionCard
-          key={submission.id}
-          submission={submission}
-          canReview={canReview(submission)}
-          onReview={onReview}
-          isReviewing={submission.id === reviewingSubmissionId}
-        />
-      ))}
-      </div>
+        <div className={styles.list}>
+          {submissions.map((submission) => (
+            <SubmissionCard
+              key={submission.id}
+              submission={submission}
+              canReview={canReview(submission)}
+              onReview={onReview}
+              isReviewing={submission.id === reviewingSubmissionId}
+            />
+          ))}
+        </div>
       )}
     </section>
   );
