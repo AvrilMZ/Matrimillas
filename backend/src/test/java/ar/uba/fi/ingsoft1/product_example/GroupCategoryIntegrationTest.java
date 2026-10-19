@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -56,8 +57,9 @@ class GroupCategoryIntegrationTest {
         mockMvc.perform(get("/groups/{groupId}/categories", groupId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.length()").value(1),
-                        jsonPath("$[0].name").value("Chores"));
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[?(@.name == 'Tareas del hogar')].name", hasSize(1)),
+                        jsonPath("$[?(@.name == 'Chores')].name", hasSize(1)));
 
         mockMvc.perform(get("/groups/{groupId}/categories/{categoryName}", groupId, "CHORES")
                         .header("Authorization", bearer(accessToken)))
