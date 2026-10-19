@@ -1,7 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.schemas.group;
 
 import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
-import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(name = "GroupDTO", description = "Group returned by the groups API")
@@ -13,8 +12,4 @@ public record GroupDTO(
                         minLength = 3,
                         maxLength = 64,
                         pattern = ValidationPatterns.ALPHANUMERIC)
-                String name) {
-    public GroupDTO(Group group) {
-        this(group.getId(), group.getName());
-    }
-}
+                String name) {}

@@ -1,0 +1,19 @@
+package ar.uba.fi.ingsoft1.product_example.model.task;
+
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
+
+public class TaskMapper {
+    public static TaskDTO mapToDTO(Task task) {
+        return new TaskDTO(
+                task.getId(),
+                task.getStatus(),
+                task.getTitle(),
+                task.getMaxMembersPerSubmission(),
+                task.getDueDate(),
+                task.getApprovalMethod(),
+                task.getPriority(),
+                task.getEvidenceType(),
+                task.getCategoryName(),
+                task.getCreator().getUsername());
+    }
+}

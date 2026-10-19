@@ -17,8 +17,8 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
+import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;

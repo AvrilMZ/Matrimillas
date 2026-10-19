@@ -2,7 +2,6 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
-import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
@@ -12,6 +11,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -53,8 +53,7 @@ public class UserRestController {
     @Operation(summary = "Get the authenticated user")
     ResponseEntity<UserDTO> getUser(Authentication authentication) throws UserNotFoundException {
         return userService
-                .findByUsername(authentication.getName())
-                .map(UserDTO::new)
+                .findByUsernameAsUserDTO(authentication.getName())
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new UserNotFoundException(authentication.getName()));
     }
@@ -79,10 +78,12 @@ public class UserRestController {
     ResponseEntity<?> getUserByUsername(@PathVariable String username, Authentication authentication)
             throws UserNotFoundException {
         return userService
-                .findByUsername(username)
-                .map(user -> authentication.getName().equals(user.getUsername())
-                        ? new UserDTO(user)
-                        : new PublicUserDTO(user))
+                .findByUsernameAsUserDTO(username)
+                .map(userDTO -> {
+                    var loggedUsed = authentication.getName().equals(userDTO.username());
+                    if (!loggedUsed) return new PublicUserDTO(userDTO.username(), userDTO.displayName());
+                    return userDTO;
+                })
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new UserNotFoundException(username));
     }
@@ -115,7 +116,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "409", description = "Email already exists")
     ResponseEntity<Void> updateUser(Authentication authentication, @Valid @NonNull @RequestBody UserUpdateDTO data)
             throws DuplicateEntityException, NoSuchEntityException {
-        userService.updateUser(authentication.getName(), data);
+        userService.updateUserAsUserDTO(authentication.getName(), data);
         return ResponseEntity.noContent().build();
     }
 
