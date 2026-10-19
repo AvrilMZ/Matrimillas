@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  EntityNotFoundProblemDetail,
   ForgotPasswordDTO,
   InvalidRequestResponse
 } from '../../schemas';
@@ -31,10 +32,15 @@ export type forgotPasswordResponse400 = {
   status: 400
 }
 
+export type forgotPasswordResponse404 = {
+  data: EntityNotFoundProblemDetail
+  status: 404
+}
+
 export type forgotPasswordResponseSuccess = (forgotPasswordResponse200) & {
   headers: Headers;
 };
-export type forgotPasswordResponseError = (forgotPasswordResponse400) & {
+export type forgotPasswordResponseError = (forgotPasswordResponse400 | forgotPasswordResponse404) & {
   headers: Headers;
 };
 
@@ -94,7 +100,7 @@ const res = await (fetchFn ?? fetch)(getForgotPasswordUrl(),
 
 export const getForgotPasswordMutationKey = () => ['forgotPassword'] as const;
 
-export const getForgotPasswordMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse; status?: number },
+export const getForgotPasswordMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext> => {
 
@@ -123,13 +129,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type ForgotPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof forgotPassword>>>
     export type ForgotPasswordMutationBody = ForgotPasswordDTO
-    export type ForgotPasswordMutationError = globalThis.Error & { info?: InvalidRequestResponse; status?: number }
+    export type ForgotPasswordMutationError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail; status?: number }
     export type ForgotPasswordMutationVariables = {data: ForgotPasswordDTO}
 
     /**
  * @summary Request password reset link
  */
-export const useForgotPassword = <TError = globalThis.Error & { info?: InvalidRequestResponse; status?: number },
+export const useForgotPassword = <TError = globalThis.Error & { info?: InvalidRequestResponse | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgotPassword>>, TError,ForgotPasswordMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof forgotPassword>>,

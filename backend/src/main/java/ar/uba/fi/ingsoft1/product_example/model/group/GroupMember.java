@@ -1,6 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,6 +33,9 @@ public class GroupMember {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private GroupRole role;
+
+    @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<Task> tasks = new ArrayList<>();
 
     public GroupMember(Group group, String username, GroupRole role) {
         this.group = group;

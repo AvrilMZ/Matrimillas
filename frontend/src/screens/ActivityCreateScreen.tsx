@@ -1,8 +1,8 @@
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
-import { useCreate } from "@/api/model";
-import { ActivityCreateDTO, ActivityDTO } from "@/api/schemas";
+import { useCreateTask } from "@/api/model";
+import { TaskDTO } from "@/api/schemas";
 import { Catalog } from "@/components/ActivityCatalog/ActivityCatalog";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { useAppForm } from "@/config/use-app-form";
@@ -10,17 +10,23 @@ import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./ActivityCreateScreen.module.css";
 
-const ActivityFormSchema = ActivityCreateDTO.extend({
-  name: z.string().min(1, "Name is required"),
-  description: z.string(),
-  deadline: z.iso.date("Deadline is required"),
+const TaskFormSchema = z.object({
+  title: z.string().min(3, "Title must be at least 3 characters"),
+  maxMembersPerSubmission: z
+    .string()
+    .regex(/^[1-9]\d*$/, "At least one member is required"),
+  dueDate: z.iso.date("Due date is required"),
+  approvalMethod: z.enum(["NO_APPROVAL_NEEDED", "ONE_REVIEWER_APPROVED", "ALL_REVIEWERS_APPROVED"]),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  evidenceType: z.enum(["IMAGE", "VIDEO", "DOCUMENT", "NONE"]),
+  categoryName: z.string().min(1, "Category is required"),
 });
 
 export const ActivityCreateScreen = () => {
   const [, navigate] = useLocation();
   const { id } = useParams();
 
-  const { mutate, error } = useCreate({
+  const { mutate, error } = useCreateTask({
     fetcher: orvalFetcher,
     mutation: {
       onSuccess: () => navigate(`/groups/${id}`),
@@ -29,47 +35,108 @@ export const ActivityCreateScreen = () => {
 
   const formData = useAppForm({
     defaultValues: {
-      name: "",
-      description: "",
-      deadline: "",
+      title: "",
+      maxMembersPerSubmission: "1",
+      dueDate: "",
+      approvalMethod: "NO_APPROVAL_NEEDED" as
+        | "NO_APPROVAL_NEEDED"
+        | "ONE_REVIEWER_APPROVED"
+        | "ALL_REVIEWERS_APPROVED",
+      priority: "MEDIUM" as "LOW" | "MEDIUM" | "HIGH",
+      evidenceType: "NONE" as "IMAGE" | "VIDEO" | "DOCUMENT" | "NONE",
+      categoryName: "",
     },
     validators: {
-      onChange: ActivityFormSchema,
+      onChange: TaskFormSchema,
     },
     onSubmit: async ({ value }) =>
       mutate({
         groupId: Number(id),
         data: {
-          name: value.name,
-          description: value.description,
-          deadline: value.deadline,
+          title: value.title,
+          maxMembersPerSubmission: Number(value.maxMembersPerSubmission),
+          dueDate: `${value.dueDate}T00:00:00.000Z`,
+          approvalMethod: value.approvalMethod,
+          priority: value.priority,
+          evidenceType: value.evidenceType,
+          categoryName: value.categoryName,
         },
       }),
   });
 
-  const fillForm = (activity: ActivityDTO) => {
-    formData.setFieldValue("name", activity.name ?? "");
-    formData.setFieldValue("description", activity.description ?? "");
+  const fillForm = (task: TaskDTO) => {
+    formData.setFieldValue("title", task.title);
+    formData.setFieldValue("maxMembersPerSubmission", String(task.maxMembersPerSubmission ?? 1));
+    formData.setFieldValue("dueDate", task.dueDate.slice(0, 10));
+    formData.setFieldValue("approvalMethod", task.approvalMethod);
+    formData.setFieldValue("priority", task.priority);
+    formData.setFieldValue("evidenceType", task.evidenceType);
+    formData.setFieldValue("categoryName", task.categoryName);
   };
 
   return (
     <CommonLayout>
       <main className={styles.container}>
-        <p className={styles.eyebrow}>Group activity</p>
-        <h1 className={styles.title}>Create new activity</h1>
+        <p className={styles.eyebrow}>Group task</p>
+        <h1 className={styles.title}>Create new task</h1>
         <section className={styles.catalogSection}>
-          <h2 className={styles.sectionTitle}>Predefined activities</h2>
-          <Catalog onSelect={fillForm}></Catalog>
+          <h2 className={styles.sectionTitle}>Recent tasks</h2>
+          <p>Select a recent task to reuse its configuration.</p>
+          <Catalog groupId={Number(id)} onSelect={fillForm} />
         </section>
         <section className={styles.formSection}>
-          <h2 className={styles.sectionTitle}>New activity</h2>
+          <h2 className={styles.sectionTitle}>New task</h2>
           <formData.AppForm>
             <formData.FormContainer
               extraError={error && new Error(typeof error.info === "string" ? error.info : error.info?.title)}
             >
-              <formData.AppField name="name" children={(field) => <field.TextField label="Name:" />} />
-              <formData.AppField name="description" children={(field) => <field.TextField label="Description:" />} />
-              <formData.AppField name="deadline" children={(field) => <field.DateField label="Deadline:" />} />
+              <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
+              <formData.AppField
+                name="maxMembersPerSubmission"
+                children={(field) => <field.NumberField label="Maximum members per submission:" />}
+              />
+              <formData.AppField name="dueDate" children={(field) => <field.DateField label="Due date:" />} />
+              <formData.AppField
+                name="approvalMethod"
+                children={(field) => (
+                  <field.SelectField
+                    label="Approval method:"
+                    options={[
+                      { value: "NO_APPROVAL_NEEDED", label: "No approval needed" },
+                      { value: "ONE_REVIEWER_APPROVED", label: "One reviewer" },
+                      { value: "ALL_REVIEWERS_APPROVED", label: "All reviewers" },
+                    ]}
+                  />
+                )}
+              />
+              <formData.AppField
+                name="priority"
+                children={(field) => (
+                  <field.SelectField
+                    label="Priority:"
+                    options={[
+                      { value: "LOW", label: "Low" },
+                      { value: "MEDIUM", label: "Medium" },
+                      { value: "HIGH", label: "High" },
+                    ]}
+                  />
+                )}
+              />
+              <formData.AppField
+                name="evidenceType"
+                children={(field) => (
+                  <field.SelectField
+                    label="Evidence:"
+                    options={[
+                      { value: "NONE", label: "None" },
+                      { value: "IMAGE", label: "Image" },
+                      { value: "VIDEO", label: "Video" },
+                      { value: "DOCUMENT", label: "Document" },
+                    ]}
+                  />
+                )}
+              />
+              <formData.AppField name="categoryName" children={(field) => <field.TextField label="Category:" />} />
             </formData.FormContainer>
           </formData.AppForm>
           <button className={styles.cancelButton} onClick={() => navigate(`/groups/${id}`)}>
