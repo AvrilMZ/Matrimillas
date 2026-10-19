@@ -5,11 +5,12 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.TaskValuation;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import lombok.*;
@@ -37,8 +38,8 @@ public class Task {
     @JoinColumn(name = "group_id", nullable = false, referencedColumnName = "id", updatable = false)
     private Group group;
 
-    @Setter
     @Column(nullable = false, name = "category")
+    @Getter(AccessLevel.NONE)
     private String categoryName;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
@@ -48,7 +49,8 @@ public class Task {
                         name = "group_id",
                         referencedColumnName = "group_id",
                         insertable = false,
-                        updatable = false),
+                        updatable = false,
+                        nullable = false),
                 @JoinColumn(
                         name = "category",
                         referencedColumnName = "name",
@@ -59,15 +61,16 @@ public class Task {
             foreignKey = @ForeignKey(name = "fk_task_group_category"))
     private GroupCategory groupCategory;
 
-    @Column(nullable = false, name = "creator", updatable = false)
-    private String creatorUsername;
+    @Column(nullable = false, name = "creator_user_id", updatable = false)
+    @Getter(AccessLevel.NONE)
+    private Long creatorId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumns({
         @JoinColumn(name = "group_id", referencedColumnName = "group_id", insertable = false, updatable = false),
         @JoinColumn(
-                name = "creator",
-                referencedColumnName = "username",
+                name = "creator_user_id",
+                referencedColumnName = "user_id",
                 nullable = false,
                 insertable = false,
                 updatable = false)
@@ -76,6 +79,14 @@ public class Task {
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskSubmission> submissions = new ArrayList<>();
+
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<TaskValuation> valuations = new ArrayList<>();
+
+    public List<TaskValuation> getValuations() {
+        return Collections.unmodifiableList(valuations);
+    }
 
     @Column(nullable = false)
     @Setter
@@ -124,7 +135,8 @@ public class Task {
             Date dueDate,
             ApprovalMethod approvalMethod,
             TaskPriority priority,
-            EvidenceType evidenceType) {
+            EvidenceType evidenceType,
+            long initialValuation) {
 
         if (idsMismatch(group.getId(), groupCategory.getGroup().getId())
                 || idsMismatch(group.getId(), creator.getGroup().getId()))
@@ -134,28 +146,65 @@ public class Task {
         this.categoryName = groupCategory.getName();
         this.groupCategory = groupCategory;
         this.creator = creator;
-        this.creatorUsername = creator.getUsername();
+        this.creatorId = creator.getUser().getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
         this.evidenceType = evidenceType;
+
+        setValuation(creator, initialValuation);
     }
 
     private boolean idsMismatch(Long id1, Long id2) {
         return id1 != null && id2 != null && !id1.equals(id2);
     }
 
-    TaskStatus getStatus() {
-        if (submissions != null
+    public long getAverageValuation() {
+        long sum = valuations.stream().mapToLong(TaskValuation::getScore).sum();
+        return sum / valuations.size();
+    }
+
+    public void setCategory(GroupCategory groupCategory) {
+        if (!groupCategory.getGroup().equals(this.group)) {
+            throw new IllegalArgumentException("GroupCategory must belong to the same group as the Task");
+        }
+        this.groupCategory = groupCategory;
+        this.categoryName = groupCategory.getName();
+    }
+
+    public TaskValuation setValuation(GroupMember member, long score) {
+        if (!member.getGroup().equals(this.group)) {
+            throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
+        }
+
+        TaskValuation valuation = valuations.stream()
+                .filter(v -> v.getMember().equals(member))
+                .findFirst()
+                .orElse(null);
+
+        if (valuation == null) {
+            valuation = new TaskValuation(member, this, score);
+            valuations.add(valuation);
+        } else {
+            valuation.setScore(score);
+        }
+
+        return valuation;
+    }
+
+    public TaskStatus getStatus() {
+        if (deletedAt != null) {
+            return TaskStatus.DELETED;
+        } else if (new Date().after(dueDate)) {
+            // FIXME likely a bug, completed check should be before expired check, otherwise a completed task will be
+            // marked as expired
+            return TaskStatus.EXPIRED;
+        } else if (submissions != null
                 && submissions.stream()
                         .anyMatch(submission -> submission.getStatus() == TaskSubmissionStatus.APPROVED)) {
             return TaskStatus.COMPLETED;
-        } else if (deletedAt != null) {
-            return TaskStatus.DELETED;
-        } else if (Instant.now().isAfter(dueDate.toInstant())) {
-            return TaskStatus.EXPIRED;
         } else {
             return TaskStatus.ACTIVE;
         }

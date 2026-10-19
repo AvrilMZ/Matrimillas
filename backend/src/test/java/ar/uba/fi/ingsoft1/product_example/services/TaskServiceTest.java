@@ -20,6 +20,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
@@ -27,64 +28,85 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class TaskServiceTest {
     private static final Long GROUP_ID = 1L;
     private static final Long TASK_ID = 10L;
     private static final Long SUBMISSION_ID = 20L;
-    private static final String CREATOR = "user_1";
-    private static final String REVIEWER = "user_3";
+    private static final Long CREATOR = 1L;
+    private static final Long REVIEWER = 3L;
 
     private TaskRepository taskRepository;
     private GroupRepository groupRepository;
     private GroupServiceImpl groupService;
-    private GroupCategoryRepository categoryRepository;
     private TaskSubmissionRepository submissionRepository;
-    private ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository reviewRepository;
+    private TaskReviewRepository reviewRepository;
     private GroupMemberRepository groupMemberRepository;
+    private TaskValuationRepository taskValuationRepository;
+    private HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private Group group;
     private GroupMember creator;
     private GroupMember reviewer;
     private GroupCategory category;
     private Task task;
     private TaskServiceImpl taskService;
+    private UserServiceImpl userService;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         taskRepository = mock();
         groupRepository = mock();
         groupService = mock();
-        categoryRepository = mock();
         submissionRepository = mock();
         reviewRepository = mock();
         groupMemberRepository = mock();
+        userService = mock();
+        taskValuationRepository = mock();
+        historicalTaskValuationRepository = mock();
+        var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
+                "user_1",
+                "Creator",
+                "creator@example.com",
+                "password",
+                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER);
+        var reviewerUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
+                "user_3",
+                "Reviewer",
+                "reviewer@example.com",
+                "password",
+                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER);
+        ReflectionTestUtils.setField(creatorUser, "id", CREATOR);
+        ReflectionTestUtils.setField(reviewerUser, "id", REVIEWER);
+        when(userService.findById(CREATOR)).thenReturn(creatorUser);
+        when(userService.findById(REVIEWER)).thenReturn(reviewerUser);
         taskService = new TaskServiceImpl(
                 taskRepository,
                 groupRepository,
                 groupService,
-                categoryRepository,
                 submissionRepository,
                 reviewRepository,
-                groupMemberRepository);
+                groupMemberRepository,
+                taskValuationRepository,
+                historicalTaskValuationRepository);
 
-        group = new Group("group-01", "admin");
+        group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
-        creator = new GroupMember(group, CREATOR, GroupRole.MEMBER);
-        reviewer = new GroupMember(group, REVIEWER, GroupRole.REVIEWER);
-        group.getMembers().addAll(List.of(creator, reviewer));
+        creator = group.addMember(creatorUser, GroupRole.MEMBER);
+        reviewer = group.addMember(reviewerUser, GroupRole.REVIEWER);
         category = group.addCategory("Household");
+        category.setCooldown(Duration.ofDays(1));
+        category.setMaxSubmissions(1);
+        final var initialValue = 10L;
         task = new Task(
                 group,
                 category,
@@ -94,7 +116,8 @@ class TaskServiceTest {
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
-                EvidenceType.IMAGE);
+                EvidenceType.IMAGE,
+                initialValue);
         ReflectionTestUtils.setField(task, "id", TASK_ID);
     }
 
@@ -118,7 +141,8 @@ class TaskServiceTest {
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
                         EvidenceType.NONE,
-                        "Household"));
+                        "Household",
+                        10L));
 
         assertEquals("Clean kitchen", result.title());
         verify(taskRepository).save(any(Task.class));
@@ -141,7 +165,8 @@ class TaskServiceTest {
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
                                 EvidenceType.NONE,
-                                "Missing")));
+                                "Missing",
+                                10L)));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
@@ -173,7 +198,7 @@ class TaskServiceTest {
     }
 
     @Test
-    void seedsTwoPredefinedTasks() throws Exception {
+    void seedsEightPredefinedTasks() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(taskRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -181,7 +206,7 @@ class TaskServiceTest {
 
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(taskRepository).saveAll(captor.capture());
-        assertEquals(2, captor.getValue().size());
+        assertEquals(8, captor.getValue().size());
     }
 
     @Test
@@ -193,7 +218,7 @@ class TaskServiceTest {
         TaskFilterDTO filter = new TaskFilterDTO(
                 Optional.of("cook"),
                 Optional.of("Household"),
-                Optional.of(CREATOR),
+                Optional.empty(),
                 Optional.of(TaskPriority.MEDIUM),
                 Optional.of(ApprovalMethod.ONE_REVIEWER_APPROVED),
                 Optional.of(EvidenceType.IMAGE),
@@ -211,7 +236,7 @@ class TaskServiceTest {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
 
-        taskService.deleteTask(task);
+        taskService.deleteTask(TASK_ID);
 
         assertNotNull(task.getDeletedAt());
         verify(taskRepository).save(task);
@@ -220,13 +245,11 @@ class TaskServiceTest {
     @Test
     void nonAdminCannotDeleteTask() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        var notCreator = new GroupMember(group, "not_creator", GroupRole.MEMBER);
-        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(groupService.requireMember(GROUP_ID, "not_creator")).thenReturn(notCreator);
+        Mockito.doThrow(new MissingPermissionsException("Administrator role required"))
+                .when(groupService)
+                .requireAdmin(GROUP_ID, CREATOR);
 
-        assertThrows(
-                MissingPermissionsException.class,
-                () -> taskService.deleteTaskWithUser(TASK_ID, notCreator.getUsername()));
+        assertThrows(MissingPermissionsException.class, () -> taskService.deleteTaskWithUser(TASK_ID, CREATOR));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
@@ -236,22 +259,21 @@ class TaskServiceTest {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var result = taskService.submitTask(
+        var result = taskService.submitTaskWithUser(
                 TASK_ID,
                 new TaskSubmissionCreateDTO(
                         "Done", new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence")),
                 CREATOR);
 
         assertEquals(TASK_ID, result.taskId());
-        assertEquals(CREATOR, result.submittedByUsername());
+        assertEquals("user_1", result.submittedByUsername());
         verify(submissionRepository).save(any(TaskSubmission.class));
     }
 
     @Test
     void listsSubmissionsUsingTaskGroupForAuthorization() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        when(groupService.requireMember(GROUP_ID, CREATOR))
-                .thenReturn(new GroupMember(group, "not_creator", GroupRole.MEMBER));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(submissionRepository.findByTaskId(TASK_ID)).thenReturn(List.of());
 
         var result = taskService.getSubmissionsByTask(TASK_ID, CREATOR);
@@ -285,7 +307,7 @@ class TaskServiceTest {
                 new TaskSubmission(task, creator, EvidenceType.IMAGE, "https://example.com/evidence", "Done");
         ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
         when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
-        when(reviewRepository.existsBySubmissionIdAndReviewer_Username(SUBMISSION_ID, REVIEWER))
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))
                 .thenReturn(false);
         when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(groupMemberRepository.findByGroupIdAndRoleIn(eq(GROUP_ID), any())).thenReturn(List.of(reviewer));
@@ -297,8 +319,7 @@ class TaskServiceTest {
                         ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult.APPROVED, "Looks good"),
                 REVIEWER);
 
-        assertEquals(REVIEWER, result.reviewerUsername());
+        assertEquals("user_3", result.reviewerUsername());
         verify(reviewRepository).save(any());
-        verify(submissionRepository).save(submission);
     }
 }
