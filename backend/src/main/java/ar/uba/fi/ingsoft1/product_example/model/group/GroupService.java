@@ -149,6 +149,13 @@ public class GroupService {
         return new GroupMemberDTO(groupMemberRepository.save(target));
     }
 
+    public void changeDebtLimit(long groupId, String requesterUsername, int debtLimit)
+            throws GroupNotFoundException, MissingPermissionsException {
+        Group group = findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        requireAdmin(groupId, requesterUsername);
+        group.changeDebtLimit(debtLimit);
+    }
+
     public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, String requesterUsername)
             throws NoSuchEntityException, MissingPermissionsException {
         requireMember(groupId, requesterUsername);

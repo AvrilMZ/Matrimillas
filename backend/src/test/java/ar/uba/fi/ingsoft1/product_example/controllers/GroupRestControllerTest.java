@@ -60,6 +60,7 @@ class GroupRestControllerTest {
     private static final String MEMBERS_URL = "/groups/1/members";
     private static final String INVITATIONS_URL = "/groups/1/invitations";
     private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER;
+    private static final String DEBT_LIMIT_URL = "/groups/1/debt-limit";
 
     @Autowired
     private MockMvc mockMvc;
@@ -86,6 +87,10 @@ class GroupRestControllerTest {
 
     private MockHttpServletRequestBuilder patchRoleRequest(String body) {
         return patch(MEMBER_ROLE_URL).content(body).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private MockHttpServletRequestBuilder patchDebtLimitRequest(String body) {
+        return patch(DEBT_LIMIT_URL).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
     /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
@@ -416,5 +421,51 @@ class GroupRestControllerTest {
                 .thenThrow(new AdminRoleConflictException("The ADMIN role cannot be assigned to another member"));
 
         mockMvc.perform(patchRoleRequest("{\"role\":\"ADMIN\"}")).andExpect(status().isConflict());
+    }
+
+    /* ====== DEBT LIMIT TESTS - SCRUM-42 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateDebtLimitReturnsNoContent() throws Exception {
+        mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNoContent());
+
+        verify(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateDebtLimitWithNegativeValueReturnsBadRequest() throws Exception {
+        mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":-1}")).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changeDebtLimit(any(Long.class), any(), any(Integer.class));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateDebtLimitWithoutValueReturnsBadRequest() throws Exception {
+        mockMvc.perform(patchDebtLimitRequest("{}")).andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changeDebtLimit(any(Long.class), any(), any(Integer.class));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER)
+    void updateDebtLimitWithoutPermissionReturnsForbidden() throws Exception {
+        String message = "Insufficient Permissions: Only the admin of the group can do this action";
+        doThrow(new MissingPermissionsException(message))
+                .when(groupService)
+                .changeDebtLimit(GROUP_ID, GROUP_MEMBER, 50);
+
+        mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN)
+    void updateDebtLimitForMissingGroupReturnsNotFound() throws Exception {
+        doThrow(new GroupNotFoundException(GROUP_ID)).when(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
+
+        mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNotFound());
     }
 }

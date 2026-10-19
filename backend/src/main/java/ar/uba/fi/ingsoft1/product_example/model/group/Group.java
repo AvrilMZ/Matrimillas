@@ -24,6 +24,9 @@ public class Group {
     @Column(name = "created_by_username", nullable = false)
     private String usernameCreator;
 
+    @Column(name = "debt_limit", nullable = false)
+    private int debtLimit = 0;
+
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<GroupCategory> categories = new ArrayList<>();
 
@@ -34,6 +37,10 @@ public class Group {
 
     public boolean wasCreatedBy(String username) {
         return this.usernameCreator.equals(username);
+    }
+
+    public void changeDebtLimit(int debtLimit) {
+        this.debtLimit = debtLimit;
     }
 
     public GroupCategory addCategory(String categoryName) {
