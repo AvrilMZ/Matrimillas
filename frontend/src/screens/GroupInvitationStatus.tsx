@@ -1,7 +1,11 @@
 
 import { useLocation, useParams } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { useGetInvitationDetails } from "@/api/model";
+import {
+    useAcceptInvitation,
+    useGetInvitationDetails,
+} from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -10,6 +14,7 @@ import styles from "./GroupInvitationStatus.module.css";
 export const GroupInvitationStatus = () => {
     const [, navigate] = useLocation();
     const { token } = useParams();
+    const queryClient = useQueryClient();
 
     const invitationQuery = useGetInvitationDetails(token ?? "", {
         fetcher: orvalFetcher,
@@ -18,8 +23,27 @@ export const GroupInvitationStatus = () => {
         },
     });
 
+    const acceptMutation = useAcceptInvitation({
+        fetcher: orvalFetcher,
+        mutation: {
+            onSuccess: async () => {
+                await queryClient.invalidateQueries();
+
+                navigate("/");
+            },
+        },
+    });
+
     const handleCancel = () => {
         navigate("/");
+    };
+
+    const handleAccept = () => {
+        if (!token || acceptMutation.isPending) return;
+
+        acceptMutation.mutate({
+            token,
+        });
     };
 
     if (!token) {
@@ -45,22 +69,17 @@ export const GroupInvitationStatus = () => {
     }
 
     if (invitationQuery.isError) {
-        const status = invitationQuery.error.status;
-
         return (
             <CommonLayout>
                 <main className={styles.container}>
                     <section className={styles.dialog} role="alert">
-                        <h1 className={styles.title}>Invitation unavailable</h1>
-
+                        <h1 className={styles.title}>
+                            Invitation unavailable
+                        </h1>
                         <p className={styles.description}>
-                            {status === 410
-                                ? "This invitation has expired or has already been accepted."
-                                : status === 404
-                                    ? "This invitation could not be found."
-                                    : "We could not load the invitation. Please try again later."}
+                            We could not load this invitation. It may be invalid,
+                            expired, or already used.
                         </p>
-
                         <button
                             className={styles.secondaryButton}
                             type="button"
@@ -115,22 +134,29 @@ export const GroupInvitationStatus = () => {
                         </div>
                     </div>
 
+                    {acceptMutation.isError && (
+                        <p className={styles.error} role="alert">
+                            The invitation could not be accepted. Please try again.
+                        </p>
+                    )}
+
                     <div className={styles.actions}>
                         <button
                             className={styles.primaryButton}
                             type="button"
-                            onClick={() => {
-                                // Invitation acceptance will be implemented
-                                // as part of acceptance criterion 2.
-                            }}
+                            onClick={handleAccept}
+                            disabled={acceptMutation.isPending}
                         >
-                            Accept
+                            {acceptMutation.isPending
+                                ? "Accepting..."
+                                : "Accept"}
                         </button>
 
                         <button
                             className={styles.secondaryButton}
                             type="button"
                             onClick={handleCancel}
+                            disabled={acceptMutation.isPending}
                         >
                             Cancel
                         </button>
