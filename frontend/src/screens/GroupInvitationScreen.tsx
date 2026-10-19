@@ -1,29 +1,29 @@
 
 import { useState } from "react";
 import { useLocation, useParams } from "wouter";
+
 import {
     useGetMembers,
     useGetUser,
     useInvite,
 } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
-import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
+
+import styles from "./GroupInvitationScreen.module.css";
 
 export const GroupInvitationScreen = () => {
     const [, navigate] = useLocation();
     const { id } = useParams();
-
     const groupId = Number(id);
 
     const [recipientName, setRecipientName] = useState("");
-    const [permissionError, setPermissionError] = useState(false);
 
-    const membersQuery = useGetMembers(groupId, {
+    const groupMembers = useGetMembers(groupId, {
         fetcher: orvalFetcher,
     });
 
-    const userQuery = useGetUser({
+    const user = useGetUser({
         fetcher: orvalFetcher,
     });
 
@@ -31,179 +31,161 @@ export const GroupInvitationScreen = () => {
         fetcher: orvalFetcher,
     });
 
+    const isAdmin = groupMembers.data?.data.find(
+        (member) =>
+            member.username === user.data?.data.username &&
+            member.role === "ADMIN",
+    );
+
+    const handleInvite = () => {
+        const recipient = recipientName.trim();
+
+        if (!recipient || inviteMutation.isPending) return;
+
+        inviteMutation.mutate(
+            {
+                groupId,
+                data: { recipientName: recipient },
+            },
+            {
+                onSuccess: () => setRecipientName(""),
+            },
+        );
+    };
+
     if (!Number.isInteger(groupId) || groupId <= 0) {
         return (
             <CommonLayout>
-                <h1>Invitar miembro</h1>
-                <p role="alert">El identificador del grupo no es válido.</p>
+                <main className={styles.container}>
+                    <p className={styles.error}>
+                        Invalid group identifier.
+                    </p>
+                </main>
             </CommonLayout>
         );
     }
 
     return (
         <CommonLayout>
-            <h1>Invitar miembro</h1>
-            <p>
-                Invitá a una persona al grupo mediante su nombre de usuario
-                o correo electrónico.
-            </p>
+            <main className={styles.container}>
+                <header className={styles.header}>
+                    <div>
+                        <p className={styles.eyebrow}>Group</p>
+                        <h1 className={styles.title}>Invite members</h1>
+                    </div>
 
-            <QueryBoundary query={membersQuery}>
-                {(response) => {
-                    const members = response.data;
-                    const currentUsername = userQuery.data?.data.username;
+                    <button
+                        className={styles.cancelButton}
+                        type="button"
+                        onClick={() => navigate(`/groups/${id}`)}
+                    >
+                        Cancel
+                    </button>
+                </header>
 
-                    const currentMember = members.find(
-                        (member) =>
-                            member.username === currentUsername &&
-                            member.role === "ADMIN",
-                    );
+                {(groupMembers.isPending || user.isPending) && (
+                    <p className={styles.status}>Loading...</p>
+                )}
 
-                    const isAdmin = currentMember !== undefined;
+                {(groupMembers.isError || user.isError) && (
+                    <p className={styles.error} role="alert">
+                        We could not verify your group permissions.
+                        Please try again later.
+                    </p>
+                )}
 
-                    if (!isAdmin) {
-                        return (
-                            <section>
-                                <p role="alert">
-                                    No tenés permisos para invitar miembros a este grupo.
-                                </p>
+                {groupMembers.data && user.data && !isAdmin && (
+                    <p className={styles.error} role="alert">
+                        You do not have permission to invite members to this group.
+                    </p>
+                )}
 
-                                <button
-                                    type="button"
-                                    onClick={() => navigate(`/groups/${id}`)}
-                                >
-                                    Volver al grupo
-                                </button>
-                            </section>
-                        );
-                    }
+                {groupMembers.data && user.data && isAdmin && (
+                    <section className={styles.formSection}>
+                        <h2 className={styles.sectionTitle}>
+                            New invitation
+                        </h2>
 
-                    const handleSubmit = (
-                        event: React.FormEvent<HTMLFormElement>,
-                    ) => {
-                        event.preventDefault();
-                        setPermissionError(false);
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                handleInvite();
+                            }}
+                        >
+                            <label htmlFor="recipientName">
+                                Username or email:
+                            </label>
 
-                        const recipient = recipientName.trim();
-
-                        if (!recipient || inviteMutation.isPending) {
-                            return;
-                        }
-
-                        inviteMutation.mutate(
-                            {
-                                groupId,
-                                data: {
-                                    recipientName: recipient,
-                                },
-                            },
-                            {
-                                onSuccess: () => {
-                                    setRecipientName("");
-                                },
-                                onError: (error) => {
-                                    if (error.status === 403) {
-                                        setPermissionError(true);
+                            <div>
+                                <input
+                                    id="recipientName"
+                                    name="recipientName"
+                                    type="text"
+                                    autoComplete="off"
+                                    value={recipientName}
+                                    onChange={(event) =>
+                                        setRecipientName(event.target.value)
                                     }
-                                },
-                            },
-                        );
-                    };
-
-                    return (
-                        <section aria-labelledby="invitation-heading">
-                            <h2 id="invitation-heading">Nueva invitación</h2>
-
-                            <form onSubmit={handleSubmit}>
-                                <div>
-                                    <label htmlFor="recipientName">
-                                        Nombre de usuario o correo electrónico
-                                    </label>
-
-                                    <input
-                                        id="recipientName"
-                                        name="recipientName"
-                                        type="text"
-                                        autoComplete="off"
-                                        value={recipientName}
-                                        onChange={(event) =>
-                                            setRecipientName(event.target.value)
-                                        }
-                                        placeholder="usuario o correo@ejemplo.com"
-                                        required
-                                        disabled={inviteMutation.isPending}
-                                    />
-                                </div>
-
-                                <button
-                                    type="submit"
-                                    disabled={
-                                        !recipientName.trim() ||
-                                        inviteMutation.isPending
-                                    }
-                                >
-                                    {inviteMutation.isPending
-                                        ? "Enviando..."
-                                        : "Enviar invitación"}
-                                </button>
-                            </form>
-
-                            {inviteMutation.isSuccess && (
-                                <p role="status">
-                                    La invitación fue enviada correctamente.
-                                </p>
-                            )}
-
-                            {inviteMutation.isError && (
-                                <p role="alert">
-                                    {getInviteErrorMessage(
-                                        inviteMutation.error,
-                                        permissionError,
-                                    )}
-                                </p>
-                            )}
+                                    placeholder="Username or email@example.com"
+                                    required
+                                    disabled={inviteMutation.isPending}
+                                />
+                            </div>
 
                             <button
-                                type="button"
-                                onClick={() => navigate(`/groups/${id}`)}
+                                type="submit"
+                                disabled={
+                                    !recipientName.trim() ||
+                                    inviteMutation.isPending
+                                }
                             >
-                                Volver al grupo
+                                {inviteMutation.isPending
+                                    ? "Sending..."
+                                    : "Send invitation"}
                             </button>
-                        </section>
-                    );
-                }}
-            </QueryBoundary>
+                        </form>
+
+                        {inviteMutation.isSuccess && (
+                            <p className={styles.success} role="status">
+                                The invitation request was processed successfully.
+                            </p>
+                        )}
+
+                        {inviteMutation.isError && (
+                            <p className={styles.error} role="alert">
+                                {getInviteErrorMessage(inviteMutation.error)}
+                            </p>
+                        )}
+                    </section>
+                )}
+            </main>
         </CommonLayout>
     );
 };
 
-function getInviteErrorMessage(
-    error: { status?: number; info?: unknown },
-    permissionError: boolean,
-): string {
-    if (permissionError || error.status === 403) {
-        return "No tenés permisos para invitar miembros.";
+function getInviteErrorMessage(error: {
+    status?: number;
+    info?: unknown;
+}): string {
+    if (error.status === 403) {
+        return "You do not have permission to invite members.";
     }
 
     if (error.status === 404) {
-        return "No se encontró el grupo o el usuario.";
+        return "The group or user could not be found.";
     }
 
     if (error.status === 409) {
-        return "El usuario ya pertenece al grupo o tiene una invitación pendiente.";
-    }
-
-    if (typeof error.info === "string") {
-        return error.info;
+        return "The user is already a group member or has a pending invitation.";
     }
 
     if (
         error.info &&
         typeof error.info === "object" &&
-        "detail" in error.info
+        "title" in error.info
     ) {
-        return String(error.info.detail);
+        return String(error.info.title);
     }
 
-    return "No se pudo enviar la invitación. Intentá nuevamente.";
+    return "The invitation could not be sent. Please try again.";
 }
