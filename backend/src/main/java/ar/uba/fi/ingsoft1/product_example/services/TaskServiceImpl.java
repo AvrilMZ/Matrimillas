@@ -10,15 +10,14 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
-
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -27,7 +26,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;

@@ -41,5 +41,4 @@ public record CreateTaskDTO(
                 String categoryName,
         @Schema(example = "2", minimum = "1", description = "Value of the task")
                 @Min(value = 1, message = "Value must be at least 1")
-                @NotBlank
                 long initialValue) {}

@@ -13,6 +13,7 @@ export const createTaskDTOTitleMax = 64;
 export const createTaskDTOCategoryNameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
 
 
+
 export const CreateTaskDTO = zod.object({
   "title": zod.string().min(createTaskDTOTitleMin).max(createTaskDTOTitleMax).describe('Task title between 3 and 64 characters'),
   "maxMembersPerSubmission": zod.int().min(1).optional().describe('Maximum number of members per submission'),
@@ -20,7 +21,8 @@ export const CreateTaskDTO = zod.object({
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).describe('Method used to approve task submissions'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).describe('Task priority'),
   "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Type of evidence required for a submission'),
-  "categoryName": zod.string().regex(createTaskDTOCategoryNameRegExp).describe('Category of the task')
+  "categoryName": zod.string().regex(createTaskDTOCategoryNameRegExp).describe('Category of the task'),
+  "initialValue": zod.int().min(1).optional().describe('Value of the task')
 });
 
 export type CreateTaskDTO = zod.input<typeof CreateTaskDTO>;

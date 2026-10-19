@@ -176,9 +176,9 @@ public class TaskRestController {
                 @ApiResponse(responseCode = "409", description = "Task is not active or voting period is closed")
             })
     public ResponseEntity<?> createOrUpdateTaskValuation(
-            @RequestParam Long taskId,
+            @PathVariable Long taskId,
             @AuthenticationPrincipal JwtUserDetails user,
-            @RequestParam String username,
+            @PathVariable String username,
             @RequestBody @Valid TaskValuationDTO value)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException {
         if (!user.username().equals(username))
@@ -190,7 +190,7 @@ public class TaskRestController {
 
     @GetMapping(produces = "application/json", path = "/tasks/{taskId}/valuations")
     public ResponseEntity<List<HistoricalTaskValuationDTO>> getHistoricalTaskValuations(
-            Long taskId, @AuthenticationPrincipal JwtUserDetails user)
+            @PathVariable Long taskId, @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
         return ResponseEntity.ok().body(taskService.getHistoricalTaskValuationsWithUser(taskId, user.userId()));
     }
