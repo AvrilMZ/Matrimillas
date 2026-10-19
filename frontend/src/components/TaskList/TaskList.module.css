@@ -1,0 +1,275 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #30383c;
+}
+
+.item {
+  --priority-color: #8aa3ad;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem 0.5rem 1rem 1.1rem;
+  border-bottom: 1px solid #30383c;
+  color: #c7d0d4;
+  transition: background-color 0.15s ease;
+}
+
+.item:hover {
+  background: rgb(255 255 255 / 3%);
+}
+
+/* La prioridad se lee en la barra lateral y en el punto del tag */
+.item::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--priority-color);
+}
+
+.item[data-priority="MEDIUM"] {
+  --priority-color: #e0b44c;
+}
+
+.item[data-priority="HIGH"] {
+  --priority-color: #ef7d8e;
+}
+
+.main {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.titleButton {
+  border: 0;
+  padding: 0;
+  color: #62c7a9;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.titleButton:hover,
+.titleButton:focus-visible {
+  color: #8be0c4;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.titleButton:focus-visible {
+  outline: 2px solid rgb(98 199 169 / 50%);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+.category {
+  margin: 0.2rem 0 0;
+  color: #aebdc3;
+  font-size: 0.9rem;
+}
+
+/* Atributos como texto corrido, no como líneas "Label: VALOR" */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: #c7d0d4;
+  font-size: 0.85rem;
+}
+
+.tags li + li::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 0.6rem;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #4b595f;
+}
+
+.priorityTag::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--priority-color);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.due {
+  margin: 0;
+  color: #c7d0d4;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.due[data-state="today"],
+.due[data-state="soon"] {
+  color: #e0b44c;
+}
+
+.due[data-state="overdue"] {
+  color: #ef7d8e;
+}
+
+.dueDate {
+  margin: 0;
+  color: #8aa3ad;
+  font-size: 0.85rem;
+}
+
+/* Acción destructiva discreta: se resalta al pasar el mouse sobre la fila */
+.deleteButton {
+  margin-top: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  color: #c98a96;
+  background: transparent;
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.item:hover .deleteButton,
+.deleteButton:focus-visible {
+  opacity: 1;
+  border-color: #6b3a44;
+}
+
+.deleteButton:hover {
+  color: #efb8c2;
+  background: rgb(239 125 142 / 10%);
+}
+
+/* Diálogo de confirmación */
+.confirmDialog {
+  width: min(100% - 2rem, 24rem);
+  margin: auto;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  border: 1px solid #3d4a4e;
+  border-radius: 0.75rem;
+  color: #f4f7f8;
+  background: #171b1d;
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 35%);
+}
+
+.confirmDialog::backdrop {
+  background: rgb(15 22 25 / 40%);
+  backdrop-filter: blur(3px);
+}
+
+.confirmText {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.confirmCancel,
+.confirmDelete {
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmCancel {
+  border: 1px solid #4b595f;
+  color: #c7d0d4;
+  background: #202426;
+}
+
+.confirmCancel:hover,
+.confirmCancel:focus-visible {
+  border-color: #62c7a9;
+  color: #8be0c4;
+}
+
+.confirmDelete {
+  border: 1px solid #8b3c4a;
+  color: #efb8c2;
+  background: rgb(239 125 142 / 10%);
+}
+
+.confirmDelete:hover:not(:disabled),
+.confirmDelete:focus-visible {
+  background: rgb(239 125 142 / 20%);
+}
+
+.confirmDelete:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Estados de la lista (sin cambios) */
+.status,
+.empty,
+.error {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #111111;
+}
+
+.status,
+.empty {
+  color: #aebdc3;
+}
+
+.error {
+  color: #8b3c4a;
+  border: 1px solid #efb8c2;
+  background: #fff0f2;
+}
+
+@media (max-width: 36rem) {
+  .item {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    text-align: left;
+  }
+
+  .deleteButton {
+    margin: 0 0 0 auto;
+  }
+}

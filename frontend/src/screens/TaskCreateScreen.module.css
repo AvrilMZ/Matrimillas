@@ -1,0 +1,217 @@
+.dialog {
+  width: min(100% - 2rem, 42rem);
+  max-height: min(44rem, calc(100dvh - 2rem));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #3d4a4e;
+  border-radius: 1rem;
+  color: #f4f7f8;
+  background: #171b1d;
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 35%);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: rgb(15 22 25 / 24%);
+  backdrop-filter: none;
+}
+
+/* Header fijo */
+.dialogHeader {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #30383c;
+}
+
+/* Único elemento con scroll */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.25rem 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: #4b595f transparent;
+}
+
+.body::-webkit-scrollbar {
+  width: 0.45rem;
+}
+
+.body::-webkit-scrollbar-thumb {
+  border-radius: 1rem;
+  background: #4b595f;
+}
+
+.section {
+  padding: 1.25rem 0;
+}
+
+.section + .section {
+  border-top: 1px solid #30383c;
+}
+
+.closeButton {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 1px solid #4b595f;
+  border-radius: 50%;
+  color: #c7d0d4;
+  background: #202426;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.closeButton:hover,
+.closeButton:focus-visible {
+  border-color: #62c7a9;
+  color: #8be0c4;
+}
+
+.eyebrow {
+  margin: 0 0 0.2rem;
+  color: #8aa3ad;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: #f4f7f8;
+  font-size: 1.4rem;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.25rem;
+  color: #f4f7f8;
+  font-size: 1.05rem;
+}
+
+.sectionDescription {
+  margin: 0 0 1rem;
+  color: #aebdc3;
+  font-size: 0.9rem;
+}
+
+.templateCount {
+  flex: 0 0 auto;
+  border: 1px solid #38564e;
+  border-radius: 999px;
+  padding: 0.3rem 0.6rem;
+  color: #62c7a9;
+  background: rgb(98 199 169 / 8%);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Form */
+.section form {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.9rem 1rem;
+}
+
+.section form > label {
+  padding-top: 0.7rem;
+}
+
+.section form > div {
+  min-width: 0;
+}
+
+.section label {
+  color: #c7d0d4;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.section input,
+.section form select {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 1px solid #4b595f;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  color: #f4f7f8;
+  background: #202426;
+}
+
+.section form select {
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.section input:focus,
+.section form select:focus {
+  border-color: #62c7a9;
+  outline: 2px solid rgb(98 199 169 / 25%);
+}
+
+/* Submit al final del formulario */
+.section form > button {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  border: 1px solid #2d9b80;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: #62c7a9;
+  background: #000;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.section form > button:hover,
+.section form > button:focus-visible {
+  border-color: #62c7a9;
+  color: #8be0c4;
+}
+
+@media (max-width: 42rem) {
+  .dialog {
+    width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 0.75rem;
+  }
+
+  .sectionHeading {
+    flex-direction: column;
+  }
+
+  .section form {
+    grid-template-columns: 1fr;
+  }
+
+  .section form > label {
+    padding-top: 0;
+  }
+}
