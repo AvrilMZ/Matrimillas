@@ -260,7 +260,7 @@ class TaskServiceTest {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
-        when(fileService.storeFile(eq(file), any())).thenReturn("/tmp/evidence.png");
+        when(fileService.storeFile(eq(file), any())).thenReturn("/api/evidence/evidence.png");
 
         var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
@@ -275,11 +275,11 @@ class TaskServiceTest {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
-        when(fileService.storeFile(eq(file), any())).thenReturn("/tmp/stored-evidence.png");
+        when(fileService.storeFile(eq(file), any())).thenReturn("/api/evidence/stored-evidence.png");
 
         var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
-        assertEquals("/tmp/stored-evidence.png", result.evidenceUrl());
+        assertEquals("/api/evidence/stored-evidence.png", result.evidenceUrl());
         verify(fileService).storeFile(eq(file), any());
     }
 

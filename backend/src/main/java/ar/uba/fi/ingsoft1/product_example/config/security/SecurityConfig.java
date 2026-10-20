@@ -59,6 +59,8 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/groups/invitations/**")
                         .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/evidence/**")
+                        .permitAll()
                         .requestMatchers("/groups/**")
                         .authenticated()
                         .requestMatchers("/tasks/**")

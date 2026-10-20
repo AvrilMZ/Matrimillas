@@ -6,7 +6,6 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Date;
@@ -18,9 +17,7 @@ public record ModifyTaskDTO(
                         description = "Task title between 3 and 64 characters",
                         minLength = 3,
                         maxLength = 64)
-                Optional<
-                                @Size(min = 3, max = 64, message = "Title must be between 3 and 64 characters") String>
-                        title,
+                Optional<@Size(min = 3, max = 64, message = "Title must be between 3 and 64 characters") String> title,
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 Optional<@Min(value = 1, message = "Maximum members per submission must be at least 1") Integer>
                         maxMembersPerSubmission,
