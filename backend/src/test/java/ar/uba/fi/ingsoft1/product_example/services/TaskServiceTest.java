@@ -399,6 +399,27 @@ class TaskServiceTest {
     }
 
     @Test
+    void rejectsSubmissionWhenActivityParticipantLimitHasBeenExceeded() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        assertTrue(task.addParticipant(reviewer));
+        ReflectionTestUtils.setField(task, "maxParticipants", 1);
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+
+        var error = assertThrows(
+                ConflictException.class,
+                () -> taskService.submitTaskWithUser(
+                        TASK_ID,
+                        new TaskSubmissionCreateDTO(
+                                "Done", new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence")),
+                        CREATOR));
+
+        assertTrue(error.getMessage().contains("participant limit"));
+        assertTrue(error.getMessage().contains("Evidence was not saved"));
+        verify(submissionRepository, never()).save(any(TaskSubmission.class));
+    }
+
+    @Test
     void submissionStoresUploadedEvidenceFile() throws Exception {
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
