@@ -193,6 +193,13 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    public Long getTaskIdForSubmission(Long submissionId) throws NoSuchEntityException {
+        var submission =
+                submissionRepository.findById(submissionId).orElseThrow(() -> new NoSuchEntityException(submissionId));
+        return submission.getTask().getId();
+    }
+
+    @Override
     public Long getGroupIdForTask(Long taskId) throws NoSuchEntityException {
         Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         return task.getGroup().getId();
@@ -233,18 +240,27 @@ public class TaskServiceImpl implements TaskService {
                         "You have reached the maximum number of submissions for this task category within the cooldown period.");
         }
 
-        String evidenceUrl = null;
+        String evidenceFilename = null;
         if (task.getEvidenceType().isPresent()) {
             if (dto.file() == null || dto.file().isEmpty())
                 throw new InvalidEvidenceException("Evidence file is required for this task");
-            evidenceUrl = storeEvidenceFile(dto.file(), task.getEvidenceType().get());
+            evidenceFilename =
+                    createEvidenceFilename(dto.file(), task.getEvidenceType().get());
         }
 
-        TaskSubmission submission = new TaskSubmission(task, submitter, evidenceUrl, dto.comment());
-        return TaskSubmissionDTO.fromEntity(submissionRepository.save(submission));
+        TaskSubmission submission = submissionRepository.save(new TaskSubmission(task, submitter, null, dto.comment()));
+
+        if (evidenceFilename != null) {
+            String evidenceUrl = fileService.storeFile(
+                    dto.file(), "submissions/%d/evidence".formatted(submission.getId()), evidenceFilename);
+            submission.setEvidenceUrl(evidenceUrl);
+        }
+
+        return TaskSubmissionDTO.fromEntity(submission);
     }
 
-    private String storeEvidenceFile(MultipartFile file, EvidenceType evidenceType) throws InvalidEvidenceException {
+    private String createEvidenceFilename(MultipartFile file, EvidenceType evidenceType)
+            throws InvalidEvidenceException {
         String originalFilename =
                 StringUtils.cleanPath(file.getOriginalFilename() == null ? "" : file.getOriginalFilename());
 
@@ -256,8 +272,7 @@ public class TaskServiceImpl implements TaskService {
         }
 
         String extension = originalFilename.substring(originalFilename.lastIndexOf('.') + 1);
-        String storedFilename = UUID.randomUUID() + "." + extension;
-        return fileService.storeFile(file, storedFilename);
+        return UUID.randomUUID() + "." + extension;
     }
 
     TaskSubmission submitTask(Task task, TaskSubmissionDTO dto, GroupMember submitter) {

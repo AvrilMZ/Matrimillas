@@ -6,7 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,8 +16,6 @@ import org.springframework.web.util.UriUtils;
 
 @Service
 public class FileServiceImpl implements FileService {
-
-    private static final String EVIDENCE_PATH = "/evidence";
 
     private final Path storageDirectory;
     private final String contextPath;
@@ -30,37 +30,61 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public String storeFile(MultipartFile file, String fileName) {
-        Path targetLocation = storageDirectory.resolve(fileName).normalize();
+    public String storeFile(MultipartFile file, String directory, String fileName) {
+        Path directoryPath = resolveDirectory(directory);
+        Path targetLocation = directoryPath.resolve(fileName).normalize();
 
-        if (!targetLocation.startsWith(storageDirectory)) {
+        if (!targetLocation.startsWith(directoryPath)) {
             throw new FileStorageException("Invalid evidence file path");
         }
 
         try {
-            Files.createDirectories(storageDirectory);
+            Files.createDirectories(directoryPath);
             file.transferTo(targetLocation);
         } catch (IOException ex) {
             throw new FileStorageException("Could not store evidence file", ex);
         }
 
-        return buildFileUrl(fileName);
+        return buildFileUrl(directory, fileName);
     }
 
     @Override
-    public Optional<Path> resolveFilepath(String fileName) {
+    public Optional<Path> resolveFilepath(String directory, String fileName) {
         if (fileName == null || fileName.isBlank()) return Optional.empty();
 
-        Path filePath = storageDirectory.resolve(fileName).normalize();
-        if (!filePath.startsWith(storageDirectory) || !Files.isRegularFile(filePath)) {
+        Path directoryPath;
+        try {
+            directoryPath = resolveDirectory(directory);
+        } catch (FileStorageException ex) {
+            return Optional.empty();
+        }
+
+        Path filePath = directoryPath.resolve(fileName).normalize();
+        if (!filePath.startsWith(directoryPath) || !Files.isRegularFile(filePath)) {
             return Optional.empty();
         }
         return Optional.of(filePath);
     }
 
-    private String buildFileUrl(String fileName) {
+    private Path resolveDirectory(String directory) {
+        if (directory == null || directory.isBlank()) {
+            throw new FileStorageException("Invalid evidence directory");
+        }
+
+        Path directoryPath = storageDirectory.resolve(directory).normalize();
+        if (!directoryPath.startsWith(storageDirectory) || directoryPath.equals(storageDirectory)) {
+            throw new FileStorageException("Invalid evidence directory");
+        }
+        return directoryPath;
+    }
+
+    private String buildFileUrl(String directory, String fileName) {
+        String encodedDirectory = Arrays.stream(directory.split("/"))
+                .filter(segment -> !segment.isBlank())
+                .map(segment -> UriUtils.encodePathSegment(segment, StandardCharsets.UTF_8))
+                .collect(Collectors.joining("/"));
         String encodedFileName = UriUtils.encodePathSegment(fileName, StandardCharsets.UTF_8);
-        return contextPath + EVIDENCE_PATH + "/" + encodedFileName;
+        return contextPath + "/" + encodedDirectory + "/" + encodedFileName;
     }
 
     private static String normalizeContextPath(String contextPath) {

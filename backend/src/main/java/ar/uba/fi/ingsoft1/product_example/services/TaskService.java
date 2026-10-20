@@ -16,6 +16,8 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import java.util.List;
 
 public interface TaskService {
+    Long getTaskIdForSubmission(Long submissionId) throws NoSuchEntityException;
+
     Long getGroupIdForTask(Long taskId) throws NoSuchEntityException;
 
     List<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)

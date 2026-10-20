@@ -258,9 +258,14 @@ class TaskServiceTest {
     void submissionIsAssociatedWithTaskAndGroupMember() throws Exception {
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission submission = invocation.getArgument(0);
+            ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+            return submission;
+        });
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
-        when(fileService.storeFile(eq(file), any())).thenReturn("/api/evidence/evidence.png");
+        when(fileService.storeFile(eq(file), eq("submissions/20/evidence"), any()))
+                .thenReturn("/submissions/20/evidence/evidence.png");
 
         var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
@@ -273,14 +278,19 @@ class TaskServiceTest {
     void submissionStoresUploadedEvidenceFile() throws Exception {
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission submission = invocation.getArgument(0);
+            ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+            return submission;
+        });
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
-        when(fileService.storeFile(eq(file), any())).thenReturn("/api/evidence/stored-evidence.png");
+        when(fileService.storeFile(eq(file), eq("submissions/20/evidence"), any()))
+                .thenReturn("/submissions/20/evidence/stored-evidence.png");
 
         var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
-        assertEquals("/api/evidence/stored-evidence.png", result.evidenceUrl());
-        verify(fileService).storeFile(eq(file), any());
+        assertEquals("/submissions/20/evidence/stored-evidence.png", result.evidenceUrl());
+        verify(fileService).storeFile(eq(file), eq("submissions/20/evidence"), any());
     }
 
     @Test
@@ -293,7 +303,7 @@ class TaskServiceTest {
                 InvalidEvidenceException.class,
                 () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
 
-        verify(fileService, never()).storeFile(any(), any());
+        verify(fileService, never()).storeFile(any(), any(), any());
         verify(submissionRepository, never()).save(any(TaskSubmission.class));
     }
 
