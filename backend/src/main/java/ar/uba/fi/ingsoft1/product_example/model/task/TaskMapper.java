@@ -9,6 +9,7 @@ public class TaskMapper {
                 task.getStatus(),
                 task.getTitle(),
                 task.getMaxMembersPerSubmission(),
+                task.getMaxParticipants(),
                 task.getDueDate(),
                 task.getApprovalMethod(),
                 task.getPriority(),

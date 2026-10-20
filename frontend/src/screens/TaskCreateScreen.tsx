@@ -15,6 +15,7 @@ import styles from "./TaskCreateScreen.module.css";
 const TaskFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   maxMembersPerSubmission: z.string().regex(/^[1-9]\d*$/, "At least one member is required"),
+  maxParticipants: z.string().regex(/^[1-9]\d*$/, "At least one participant is required"),
   dueDate: z.iso.date("Due date is required"),
   approvalMethod: z.enum(["NO_APPROVAL_NEEDED", "ONE_REVIEWER_APPROVED", "ALL_REVIEWERS_APPROVED"]),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
@@ -46,6 +47,7 @@ export const TaskCreateScreen = () => {
     defaultValues: {
       title: "",
       maxMembersPerSubmission: "1",
+      maxParticipants: "1",
       dueDate: "",
       approvalMethod: "NO_APPROVAL_NEEDED" as "NO_APPROVAL_NEEDED" | "ONE_REVIEWER_APPROVED" | "ALL_REVIEWERS_APPROVED",
       priority: "MEDIUM" as "LOW" | "MEDIUM" | "HIGH",
@@ -62,6 +64,7 @@ export const TaskCreateScreen = () => {
         data: {
           title: value.title,
           maxMembersPerSubmission: Number(value.maxMembersPerSubmission),
+          maxParticipants: Number(value.maxParticipants),
           dueDate: `${value.dueDate}T00:00:00.000Z`,
           approvalMethod: value.approvalMethod,
           priority: value.priority,
@@ -75,6 +78,7 @@ export const TaskCreateScreen = () => {
   const fillForm = (task: TaskDTO) => {
     formData.setFieldValue("title", task.title);
     formData.setFieldValue("maxMembersPerSubmission", String(task.maxMembersPerSubmission ?? 1));
+    formData.setFieldValue("maxParticipants", String(task.maxParticipants ?? 1));
     formData.setFieldValue("dueDate", task.dueDate.slice(0, 10));
     formData.setFieldValue("approvalMethod", task.approvalMethod);
     formData.setFieldValue("priority", task.priority);
@@ -137,6 +141,10 @@ export const TaskCreateScreen = () => {
                 <formData.AppField
                   name="maxMembersPerSubmission"
                   children={(field) => <field.NumberField label="Maximum members per submission:" />}
+                />
+                <formData.AppField
+                  name="maxParticipants"
+                  children={(field) => <field.NumberField label="Maximum participants (including creator):" />}
                 />
                 <formData.AppField name="dueDate" children={(field) => <field.DateField label="Due date:" />} />
                 <formData.AppField

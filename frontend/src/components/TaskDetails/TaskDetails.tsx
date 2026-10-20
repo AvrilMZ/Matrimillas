@@ -107,6 +107,11 @@ export const TaskDetails = ({ task, onBack, onSubmit, onViewSubmissions }: TaskD
           <dt>Members per submission</dt>
           <dd>{task.maxMembersPerSubmission ?? 1}</dd>
         </div>
+
+        <div className={styles.tile}>
+          <dt>Maximum participants</dt>
+          <dd>{task.maxParticipants ?? 1}</dd>
+        </div>
       </dl>
 
       <div className={styles.actions}>
