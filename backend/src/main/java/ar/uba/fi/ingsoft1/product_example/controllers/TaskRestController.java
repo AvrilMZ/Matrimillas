@@ -103,11 +103,11 @@ public class TaskRestController {
             })
     public ResponseEntity<TaskDTO> assignParticipant(
             @PathVariable Long taskId,
-            @RequestBody(required = false) TaskParticipantDTO dto,
+            @RequestBody(required = false) AssignTaskParticipantDTO dto,
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException {
-        return ResponseEntity.ok(taskService.assignParticipantWithUser(
-                taskId, dto == null ? null : dto.username(), user.userId()));
+        return ResponseEntity.ok(
+                taskService.assignParticipantWithUser(taskId, dto == null ? null : dto.username(), user.userId()));
     }
 
     @PostMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
@@ -116,7 +116,9 @@ public class TaskRestController {
                 @ApiResponse(responseCode = "201", description = "Task submitted"),
                 @ApiResponse(responseCode = "403", description = "User is not allowed to submit a task"),
                 @ApiResponse(responseCode = "404", description = "Task not found"),
-                @ApiResponse(responseCode = "409", description = "Task is not active or its participant limit has been exceeded"),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Task is not active or its participant limit has been exceeded"),
                 @ApiResponse(responseCode = "429", description = "User is in cooldown period for submissions")
             })
     public ResponseEntity<TaskSubmissionDTO> submitTask(

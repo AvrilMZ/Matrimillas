@@ -61,6 +61,11 @@ public class TaskSubmission {
         this.comment = comment;
     }
 
+    public TaskReview addReview(TaskReview review) {
+        reviews.add(review);
+        return review;
+    }
+
     public TaskSubmissionStatus getStatus() {
         for (TaskReview review : reviews)
             if (review.getResult() == TaskReviewResult.REJECTED) return TaskSubmissionStatus.REJECTED;

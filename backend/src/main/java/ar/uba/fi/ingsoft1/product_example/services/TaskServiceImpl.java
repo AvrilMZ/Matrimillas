@@ -215,8 +215,8 @@ public class TaskServiceImpl implements TaskService {
             return;
         }
 
-        var lastAssignment = taskParticipantRepository
-                .findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(participant, category);
+        var lastAssignment = taskParticipantRepository.findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(
+                participant, category);
         if (lastAssignment.isEmpty()) {
             return;
         }
@@ -322,13 +322,18 @@ public class TaskServiceImpl implements TaskService {
                             taskCategory.getName(), submitterId, end.minus(cooldown));
 
             if (submissionsWithinCooldown >= maxSubmissions) {
-                throw new SubmissionCooldownException("You have reached the maximum number of submissions for this task category within the cooldown period.");
+                throw new SubmissionCooldownException(
+                        "You have reached the maximum number of submissions for this task category within the cooldown period.");
             }
         }
 
         TaskSubmission submission = new TaskSubmission(
                 task, submitter, dto.evidence().type(), dto.evidence().url(), dto.comment());
-        return TaskSubmissionDTO.fromEntity(submissionRepository.save(submission));
+        TaskSubmission savedSubmission = submissionRepository.save(submission);
+        if (savedSubmission.getStatus() == TaskSubmissionStatus.APPROVED && task.distributePoints()) {
+            taskRepository.save(task);
+        }
+        return TaskSubmissionDTO.fromEntity(savedSubmission);
     }
 
     TaskSubmission submitTask(Task task, TaskSubmissionDTO dto, GroupMember submitter) {
@@ -426,6 +431,13 @@ public class TaskServiceImpl implements TaskService {
 
         TaskReview review = new TaskReview(submission, reviewerMember, dto.result(), dto.comment());
         reviewRepository.save(submission.addReview(review));
+        if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
+            Task task = taskRepository
+                    .findByIdForUpdate(submission.getTask().getId())
+                    .orElseThrow(
+                            () -> new NoSuchEntityException(submission.getTask().getId()));
+            if (task.distributePoints()) taskRepository.save(task);
+        }
         return TaskReviewDTO.fromEntity(review);
     }
 }

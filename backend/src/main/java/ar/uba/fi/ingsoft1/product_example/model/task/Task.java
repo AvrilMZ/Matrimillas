@@ -106,6 +106,9 @@ public class Task {
     @Min(value = 1, message = "maxParticipants must be at least 1")
     private int maxParticipants = 1;
 
+    @Column(nullable = false)
+    private boolean pointsDistributed;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Date postedDate = new Date();
@@ -156,7 +159,7 @@ public class Task {
         this.categoryName = groupCategory.getName();
         this.groupCategory = groupCategory;
         this.creator = creator;
-        this.creatorId = creator.getUser().getId();
+        this.creatorId = creator.getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
         if (maxParticipants < 1) {
@@ -181,7 +184,8 @@ public class Task {
             throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
         }
         if (participantAssignments.stream()
-                .anyMatch(assignment -> assignment.getParticipant().getUsername().equals(participant.getUsername()))) {
+                .anyMatch(
+                        assignment -> assignment.getParticipant().getUsername().equals(participant.getUsername()))) {
             return false;
         }
         if (participantAssignments.size() >= maxParticipants) {
@@ -192,7 +196,22 @@ public class Task {
     }
 
     public List<GroupMember> getParticipants() {
-        return participantAssignments.stream().map(TaskParticipant::getParticipant).toList();
+        return participantAssignments.stream()
+                .map(TaskParticipant::getParticipant)
+                .toList();
+    }
+
+    public boolean distributePoints() {
+        if (pointsDistributed) return false;
+        long totalPoints = getAverageValuation();
+        long pointsPerParticipant = totalPoints / participantAssignments.size();
+        long remainingPoints = totalPoints % participantAssignments.size();
+
+        for (int index = 0; index < participantAssignments.size(); index++) {
+            participantAssignments.get(index).awardPoints(pointsPerParticipant + (index < remainingPoints ? 1 : 0));
+        }
+        pointsDistributed = true;
+        return true;
     }
 
     public long getAverageValuation() {

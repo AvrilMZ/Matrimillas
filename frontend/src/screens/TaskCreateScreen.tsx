@@ -132,9 +132,7 @@ export const TaskCreateScreen = () => {
               Define the rules for this task and how submissions will be reviewed.
             </p>
             <formData.AppForm>
-              <formData.FormContainer
-                extraError={getApiError(error)}
-              >
+              <formData.FormContainer extraError={getApiError(error)}>
                 <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
                 <formData.AppField
                   name="maxMembersPerSubmission"

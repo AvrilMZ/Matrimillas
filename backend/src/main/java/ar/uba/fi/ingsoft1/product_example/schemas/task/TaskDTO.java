@@ -31,9 +31,8 @@ public record TaskDTO(
                 int maxParticipants,
         @Schema(description = "Usernames of the members assigned to the task")
                 @NotNull(message = "Participants are required")
-                List<String> participants,
-        @Schema(description = "Username of the activity creator")
-                @NotBlank(message = "Creator username is required")
+                List<TaskParticipantDTO> participants,
+        @Schema(description = "Username of the activity creator") @NotBlank(message = "Creator username is required")
                 String creatorUsername,
         @Schema(
                         example = "2030-01-01T12:00:00.000Z",

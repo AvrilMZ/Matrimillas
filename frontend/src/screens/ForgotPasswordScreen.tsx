@@ -35,10 +35,7 @@ export const ForgotPasswordScreen = () => {
 
   return (
     <AuthLayout>
-      <ForgotPassword
-        onSubmit={(data) => mutate({ data })}
-        submitError={getApiError(error)}
-      />
+      <ForgotPassword onSubmit={(data) => mutate({ data })} submitError={getApiError(error)} />
     </AuthLayout>
   );
 };

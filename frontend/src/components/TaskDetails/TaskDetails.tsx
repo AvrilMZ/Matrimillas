@@ -81,9 +81,9 @@ export const TaskDetails = ({
   onViewSubmissions,
 }: TaskDetailsProps) => {
   const due = getDueInfo(task.dueDate);
-  const isParticipant = task.participants.includes(currentUsername);
+  const isParticipant = task.participants.some((participant) => participant.username === currentUsername);
   const assignableMembers = members.filter(
-    (member) => member.username && !task.participants.includes(member.username),
+    (member) => member.username && !task.participants.some((participant) => participant.username === member.username),
   );
 
   return (
@@ -138,7 +138,11 @@ export const TaskDetails = ({
           <dd>
             {task.participants.length} / {task.maxParticipants}
           </dd>
-          <span>{task.participants.join(", ")}</span>
+          <span>
+            {task.participants
+              .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
+              .join(", ")}
+          </span>
         </div>
       </dl>
 

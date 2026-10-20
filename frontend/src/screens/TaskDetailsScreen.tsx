@@ -2,12 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 
-import {
-  getGetTasksForGroupQueryKey,
-  useGetMembers,
-  useGetTasksForGroup,
-  useGetUser,
-} from "@/api/model";
+import { getGetTasksForGroupQueryKey, useGetMembers, useGetTasksForGroup, useGetUser } from "@/api/model";
 import { assignTaskParticipant } from "@/api/model/tasks/assign-task-participant";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskDetails } from "@/components/TaskDetails/TaskDetails";
