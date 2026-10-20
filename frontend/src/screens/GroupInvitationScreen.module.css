@@ -1,7 +1,8 @@
 
 .container {
     width: min(100%, 68rem);
-    color: #f4f7f8;
+    box-sizing: border-box;
+    color: var(--color-text-primary);
 }
 
 .header {
@@ -11,12 +12,12 @@
     gap: 1.5rem;
     margin-bottom: 1.5rem;
     padding-bottom: 1.5rem;
-    border-bottom: 1px solid #b4bec2;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .eyebrow {
     margin: 0 0 0.25rem;
-    color: #8aa3ad;
+    color: var(--color-text-muted-2);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -25,21 +26,21 @@
 
 .title {
     margin: 0;
-    color: #f4f7f8;
+    color: var(--color-text-primary);
     font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
 
 .formSection {
     margin-bottom: 1.5rem;
     padding: 1.25rem;
-    border: 1px solid #30383c;
+    border: 1px solid var(--color-border);
     border-radius: 0.75rem;
-    background: #111111;
+    background: var(--color-bg-surface);
 }
 
 .sectionTitle {
     margin: 0 0 1rem;
-    color: #f4f7f8;
+    color: var(--color-text-primary);
     font-size: 1.15rem;
 }
 
@@ -59,7 +60,7 @@
 }
 
 .formSection label {
-    color: #c7d0d4;
+    color: var(--color-text-primary);
     font-weight: 700;
 }
 
@@ -67,36 +68,37 @@
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    border: 1px solid #4b595f;
+    border: 1px solid var(--color-border-strong);
     border-radius: 0.45rem;
     padding: 0.7rem;
-    color: #f4f7f8;
-    background: #202426;
+    color: var(--color-text-primary);
+    background: var(--color-bg-surface);
+}
+
+.formSection input::placeholder {
+    color: var(--color-text-muted);
 }
 
 .formSection input:focus {
-    border-color: #62c7a9;
+    border-color: var(--color-accent);
     outline: 2px solid rgb(98 199 169 / 25%);
 }
 
 .formSection form > button {
     grid-column: 1 / -1;
-    border: 1px solid #2d9b80;
+    border: 1px solid var(--color-accent-border);
     border-radius: 0.5rem;
     padding: 0.7rem 1rem;
-    color: #62c7a9;
-    background: #000000;
+    color: var(--color-text-on-primary);
+    background: var(--color-bg-button-primary);
     font-weight: 700;
     cursor: pointer;
 }
 
 .formSection form > button:hover,
-.formSection form > button:focus-visible,
-.cancelButton:hover,
-.cancelButton:focus-visible {
-    border-color: #62c7a9;
-    color: #8be0c4;
-    background: #000000;
+.formSection form > button:focus-visible {
+    border-color: var(--color-accent);
+    color: var(--color-text-on-primary-hover);
 }
 
 .formSection form > button:disabled {
@@ -105,28 +107,34 @@
 }
 
 .cancelButton {
-    border: 1px solid #4b595f;
+    border: 1px solid var(--color-border-strong);
     border-radius: 0.5rem;
     padding: 0.7rem 1rem;
-    color: #c7d0d4;
-    background: #202426;
+    color: var(--color-text-tertiary);
+    background: var(--color-bg-raised);
     font-weight: 700;
     cursor: pointer;
 }
 
+.cancelButton:hover,
+.cancelButton:focus-visible {
+    border-color: var(--color-accent);
+    color: var(--color-accent-hover);
+}
+
 .status {
     margin: 1.5rem 0;
-    color: #c7d0d4;
+    color: var(--color-text-muted);
 }
 
 .error {
     margin: 1.25rem 0;
-    color: #ff8585;
+    color: #dc4545;
 }
 
 .success {
     margin: 1.25rem 0 0;
-    color: #62c7a9;
+    color: #16815f;
 }
 
 @media (max-width: 42rem) {
