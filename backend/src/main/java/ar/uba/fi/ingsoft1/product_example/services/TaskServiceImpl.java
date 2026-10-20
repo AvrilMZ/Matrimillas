@@ -14,14 +14,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupCategoryRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
@@ -283,5 +277,47 @@ public class TaskServiceImpl implements TaskService {
         if (task.getGroup().getId() == null || !task.getGroup().getId().equals(groupId)) {
             throw new NoSuchEntityException(task.getId());
         }
+    }
+
+    @Override
+    public TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, String username)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        TaskSubmission appealedSubmission = submissionRepository
+                .findById(appealedSubmissionId)
+                .orElseThrow(() -> new TaskSubmissionNotFoundException(appealedSubmissionId));
+        Long groupId = appealedSubmission.getTask().getGroup().getId();
+        groupService.requireMember(groupId, username);
+
+        if (!username.equals(appealedSubmission.getSubmittedBy().getUsername())) {
+            throw new MissingPermissionsException("Only the submitter can appeal for this task submission.");
+        }
+
+        if (appealedSubmission.getStatus() != TaskSubmissionStatus.REJECTED) {
+            throw new ConflictException("You cannot appeal for a non rejected submission.");
+        }
+
+        if (appealedSubmission.getAppealOf() != null) {
+            throw new ConflictException("The rejection of an appeal is final.");
+        }
+
+        if (submissionRepository.existsByAppealOfId(appealedSubmissionId)) {
+            throw new ConflictException("You have already appealed for this task submission.");
+        }
+
+        EvidenceType evidenceType = appealedSubmission.getEvidenceType();
+        String evidenceUrl = appealedSubmission.getEvidenceUrl();
+        if (dto.evidence() != null) {
+            evidenceType = dto.evidence().type();
+            evidenceUrl = dto.evidence().url();
+        }
+
+        String comment = appealedSubmission.getComment();
+        if (dto.comment() != null && !dto.comment().isBlank()) {
+            comment = dto.comment();
+        }
+
+        TaskSubmission appeal = new TaskSubmission(appealedSubmission, evidenceType, evidenceUrl, comment);
+        submissionRepository.save(appeal);
+        return TaskSubmissionDTO.fromEntity(appeal);
     }
 }

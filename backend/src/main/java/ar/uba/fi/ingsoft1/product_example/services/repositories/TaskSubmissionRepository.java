@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TaskSubmissionRepository extends JpaRepository<TaskSubmission, Long> {
     List<TaskSubmission> findByTaskId(Long taskId);
+
+    boolean existsByAppealOfId(Long appealedSubmissionId);
 }

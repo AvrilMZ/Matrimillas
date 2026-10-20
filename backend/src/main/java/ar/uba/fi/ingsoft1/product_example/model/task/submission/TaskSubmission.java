@@ -33,6 +33,10 @@ public class TaskSubmission {
     })
     private GroupMember submittedBy;
 
+    @OneToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "appealed_submission_id", nullable = true, updatable = false, unique = true)
+    private TaskSubmission appealOf;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "evidence_type", nullable = false)
     private EvidenceType evidenceType;
@@ -59,6 +63,11 @@ public class TaskSubmission {
         this.evidenceType = evidenceType;
         this.evidenceUrl = evidenceUrl;
         this.comment = comment;
+    }
+
+    public TaskSubmission(TaskSubmission appealOf, EvidenceType evidenceType, String evidenceUrl, String comment) {
+        this(appealOf.getTask(), appealOf.getSubmittedBy(), evidenceType, evidenceUrl, comment);
+        this.appealOf = appealOf;
     }
 
     public TaskSubmissionStatus getStatus() {
