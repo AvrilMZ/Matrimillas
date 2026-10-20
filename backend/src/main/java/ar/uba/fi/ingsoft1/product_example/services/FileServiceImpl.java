@@ -18,15 +18,12 @@ import org.springframework.web.util.UriUtils;
 public class FileServiceImpl implements FileService {
 
     private final Path storageDirectory;
-    private final String contextPath;
 
     public FileServiceImpl(
             @Value(
                             "${app.evidence.storage-directory:${app.file.storage-directory:${file.storage.directory:./uploads}}}")
-                    String storageDirectory,
-            @Value("${server.servlet.context-path:}") String contextPath) {
+                    String storageDirectory) {
         this.storageDirectory = Paths.get(storageDirectory).toAbsolutePath().normalize();
-        this.contextPath = normalizeContextPath(contextPath);
     }
 
     @Override
@@ -84,12 +81,6 @@ public class FileServiceImpl implements FileService {
                 .map(segment -> UriUtils.encodePathSegment(segment, StandardCharsets.UTF_8))
                 .collect(Collectors.joining("/"));
         String encodedFileName = UriUtils.encodePathSegment(fileName, StandardCharsets.UTF_8);
-        return contextPath + "/" + encodedDirectory + "/" + encodedFileName;
-    }
-
-    private static String normalizeContextPath(String contextPath) {
-        if (contextPath == null || contextPath.isBlank() || contextPath.equals("/")) return "";
-        String normalized = contextPath.startsWith("/") ? contextPath : "/" + contextPath;
-        return normalized.endsWith("/") ? normalized.substring(0, normalized.length() - 1) : normalized;
+        return "/" + encodedDirectory + "/" + encodedFileName;
     }
 }

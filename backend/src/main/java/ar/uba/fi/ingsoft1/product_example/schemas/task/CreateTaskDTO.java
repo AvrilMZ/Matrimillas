@@ -18,6 +18,7 @@ public record CreateTaskDTO(
                 @NotBlank(message = "Title is required")
                 @Size(min = 3, max = 64, message = "Title must be between 3 and 64 characters")
                 String title,
+        // FIXME documented as optional because a primitive int is never required, but @Min(1) rejects omission
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
                 int maxMembersPerSubmission,

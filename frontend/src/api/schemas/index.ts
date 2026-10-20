@@ -30,7 +30,6 @@ export * from './RateLimitedProblemDetail.zod';
 export * from './RefreshDTO.zod';
 export * from './ResetPasswordDTO.zod';
 export * from './TaskDTO.zod';
-export * from './TaskEvidenceDTO.zod';
 export * from './TaskReviewCreateDTO.zod';
 export * from './TaskReviewDTO.zod';
 export * from './TaskSubmissionCreateDTO.zod';

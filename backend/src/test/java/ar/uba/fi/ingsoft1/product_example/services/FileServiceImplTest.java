@@ -21,19 +21,19 @@ class FileServiceImplTest {
 
     @Test
     void storesFileUnderDirectoryEncodingSubmissionId() {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "/api");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
         var url = fileService.storeFile(file, SUBMISSION_DIRECTORY, "stored-evidence.png");
 
-        assertEquals("/api/submissions/42/evidence/stored-evidence.png", url);
+        assertEquals("/submissions/42/evidence/stored-evidence.png", url);
         assertTrue(Files.exists(storageDirectory.resolve(SUBMISSION_DIRECTORY).resolve("stored-evidence.png")));
     }
 
     @Test
     void createsSubmissionDirectoryWhenMissing() {
         var directory = storageDirectory.resolve("nested");
-        var fileService = new FileServiceImpl(directory.toString(), "");
+        var fileService = new FileServiceImpl(directory.toString());
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
         var url = fileService.storeFile(file, SUBMISSION_DIRECTORY, "stored-evidence.png");
@@ -45,7 +45,7 @@ class FileServiceImplTest {
 
     @Test
     void rejectsFileNamesOutsideSubmissionDirectoryOnStore() {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
         assertThrows(
@@ -54,7 +54,7 @@ class FileServiceImplTest {
 
     @Test
     void rejectsDirectoriesOutsideStorageDirectoryOnStore() {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
         assertThrows(FileStorageException.class, () -> fileService.storeFile(file, "../escaped", "evidence.png"));
@@ -62,7 +62,7 @@ class FileServiceImplTest {
 
     @Test
     void loadsStoredFile() throws Exception {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
         Path submissionDirectory = storageDirectory.resolve(SUBMISSION_DIRECTORY);
         Files.createDirectories(submissionDirectory);
         Path storedFile = submissionDirectory.resolve("stored-evidence.png");
@@ -75,7 +75,7 @@ class FileServiceImplTest {
 
     @Test
     void doesNotLoadMissingFile() {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
 
         assertTrue(
                 fileService.resolveFilepath(SUBMISSION_DIRECTORY, "missing.png").isEmpty());
@@ -83,7 +83,7 @@ class FileServiceImplTest {
 
     @Test
     void doesNotLoadFilesOutsideSubmissionDirectory() {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
 
         assertTrue(fileService
                 .resolveFilepath(SUBMISSION_DIRECTORY, "../escaped.png")
@@ -92,7 +92,7 @@ class FileServiceImplTest {
 
     @Test
     void doesNotLoadFilesFromOutsideStorageDirectory() {
-        var fileService = new FileServiceImpl(storageDirectory.toString(), "");
+        var fileService = new FileServiceImpl(storageDirectory.toString());
 
         assertTrue(fileService.resolveFilepath("../escaped", "evidence.png").isEmpty());
     }

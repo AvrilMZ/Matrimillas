@@ -23,7 +23,7 @@ public record GroupCategoryDTO(
                         example = "5",
                         minimum = "1",
                         description = "Maximum number of submissions for the group category",
-                        nullable = true)
+                        types = {"integer", "null"})
                 Optional<@Min(value = 1, message = "Maximum submissions must be at least 1") Integer> maxSubmissions,
         @Schema(
                         type = "string",
@@ -31,5 +31,5 @@ public record GroupCategoryDTO(
                         example = "PT1H",
                         description =
                                 "Cooldown period between submissions for the group category in ISO-8601 duration format",
-                        nullable = true)
+                        types = {"string", "null"})
                 Optional<Duration> cooldown) {}

@@ -100,7 +100,7 @@ export const TaskDetails = ({ task, onBack, onSubmit, onViewSubmissions }: TaskD
 
         <div className={styles.tile}>
           <dt>Evidence required</dt>
-          <dd>{EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType}</dd>
+          <dd>{task.evidenceType ? (EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType) : "None"}</dd>
         </div>
 
         <div className={styles.tile}>

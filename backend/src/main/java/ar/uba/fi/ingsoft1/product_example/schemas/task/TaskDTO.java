@@ -37,7 +37,13 @@ public record TaskDTO(
                 ApprovalMethod approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
                 TaskPriority priority,
-        @Schema(example = "IMAGE", description = "Type of evidence required for a submission") @Nullable
+        @Schema(
+                        example = "IMAGE",
+                        description = "Type of evidence required for a submission. "
+                                + "null means the task requires no evidence.",
+                        types = {"string", "null"},
+                        requiredMode = Schema.RequiredMode.REQUIRED)
+                @Nullable
                 EvidenceType evidenceType,
         @Schema(example = "MyCategory", description = "Category of the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
