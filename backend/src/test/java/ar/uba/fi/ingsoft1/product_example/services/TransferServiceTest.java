@@ -1,0 +1,228 @@
+package ar.uba.fi.ingsoft1.product_example.services;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.transfer.PointTransfer;
+import ar.uba.fi.ingsoft1.product_example.model.transfer.SelfTransferException;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
+import ar.uba.fi.ingsoft1.product_example.schemas.transfer.TransferCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.transfer.TransferDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.PointTransferRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/**
+ * Unit Tests
+ * SCRUM-98: Direct point transfer between members
+ * SCRUM-42: Negative balance limit (applied to transfers)
+ */
+class TransferServiceTest {
+
+    private static final Long GROUP_ID = 1L;
+    private static final Long MISSING_GROUP_ID = 99L;
+    private static final int DEBT_LIMIT = 50;
+    private static final String ANA = "ana";
+    private static final String BOB = "bob";
+    private static final String OUTSIDER = "outsider";
+
+    private GroupServiceImpl groupService;
+    private GroupMemberRepository groupMemberRepository;
+    private UserRepository userRepository;
+    private PointTransferRepository transferRepository;
+
+    private TransferServiceImpl transferService;
+
+    private Group group;
+    private User ana;
+    private User bob;
+
+    @BeforeEach
+    void setup() throws Exception {
+        groupService = mock();
+        groupMemberRepository = mock();
+        userRepository = mock();
+        transferRepository = mock();
+
+        transferService =
+                new TransferServiceImpl(groupService, groupMemberRepository, userRepository, transferRepository);
+
+        group = new Group("Family", ANA);
+        ReflectionTestUtils.setField(group, "id", GROUP_ID);
+        group.changeDebtLimit(DEBT_LIMIT);
+
+        ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER);
+        bob = new User(BOB, "Bob", "bob@test.com", "password", UserRole.USER);
+
+        stubGroupWithMembers();
+    }
+
+    /**
+     * Ana and Bob are both members of the group;
+     */
+    private void stubGroupWithMembers() throws Exception {
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, ANA)).thenReturn(new GroupMember(group, ANA, GroupRole.ADMIN));
+        when(groupService.requireMember(GROUP_ID, BOB)).thenReturn(new GroupMember(group, BOB, GroupRole.MEMBER));
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, ANA)).thenReturn(true);
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, BOB)).thenReturn(true);
+        when(userRepository.findByUsername(ANA)).thenReturn(Optional.of(ana));
+        when(userRepository.findByUsername(BOB)).thenReturn(Optional.of(bob));
+        when(transferRepository.save(any(PointTransfer.class))).thenAnswer(call -> call.getArgument(0));
+    }
+
+    /* ====== SUCCESSFUL TRANSFERS - SCRUM-98 ====== */
+
+    @Test
+    void transferMovesPointsFromSenderToReceiver() throws Exception {
+        ana.credit(30);
+
+        transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 10));
+
+        assertEquals(20, ana.getBalance());
+        assertEquals(10, bob.getBalance());
+    }
+
+    @Test
+    void transferIsRecordedInHistory() throws Exception {
+        ana.credit(30);
+
+        TransferDTO result = transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 10));
+
+        ArgumentCaptor<PointTransfer> saved = ArgumentCaptor.forClass(PointTransfer.class);
+        verify(transferRepository).save(saved.capture());
+        assertEquals(group, saved.getValue().getGroup());
+        assertEquals(ANA, saved.getValue().getFromUsername());
+        assertEquals(BOB, saved.getValue().getToUsername());
+        assertEquals(10, saved.getValue().getAmount());
+
+        assertEquals(GROUP_ID, result.groupId());
+        assertEquals(10, result.amount());
+    }
+
+    /* ====== DEBT LIMIT - SCRUM-98 / SCRUM-42 ====== */
+
+    @Test
+    void transferWithinGroupDebtLimitLeavesSenderNegative() throws Exception {
+        transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 30));
+
+        assertEquals(-30, ana.getBalance());
+        assertEquals(30, bob.getBalance());
+    }
+
+    @Test
+    void transferBeyondGroupDebtLimitIsRejectedAndNothingChanges() {
+        assertThrows(
+                DebtLimitExceededException.class,
+                () -> transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 60)));
+
+        assertEquals(0, ana.getBalance());
+        assertEquals(0, bob.getBalance());
+        verify(transferRepository, never()).save(any(PointTransfer.class));
+    }
+
+    @Test
+    void memberAtDebtLimitCanReceivePointsAndSpendAgain() throws Exception {
+        ana.debit(50, DEBT_LIMIT);
+        bob.credit(20);
+
+        transferService.transfer(GROUP_ID, BOB, new TransferCreateDTO(ANA, 20));
+        assertEquals(-30, ana.getBalance());
+
+        transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 20));
+        assertEquals(-50, ana.getBalance());
+    }
+
+    /* ====== INVALID TRANSFERS ====== */
+
+    @Test
+    void selfTransferIsRejected() {
+        assertThrows(
+                SelfTransferException.class,
+                () -> transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(ANA, 10)));
+
+        verify(transferRepository, never()).save(any(PointTransfer.class));
+    }
+
+    @Test
+    void transferToNonMemberFailsWithNotFound() {
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(false);
+
+        assertThrows(
+                MemberNotFoundException.class,
+                () -> transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(OUTSIDER, 10)));
+
+        assertEquals(0, ana.getBalance());
+    }
+
+    @Test
+    void nonMemberCannotTransfer() throws Exception {
+        when(groupService.requireMember(GROUP_ID, OUTSIDER))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> transferService.transfer(GROUP_ID, OUTSIDER, new TransferCreateDTO(BOB, 10)));
+
+        assertEquals(0, bob.getBalance());
+    }
+
+    @Test
+    void transferInMissingGroupFailsWithNotFound() {
+        when(groupService.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(
+                GroupNotFoundException.class,
+                () -> transferService.transfer(MISSING_GROUP_ID, ANA, new TransferCreateDTO(BOB, 10)));
+    }
+
+    /* ====== HISTORY ====== */
+
+    @Test
+    void getTransfersReturnsGroupHistory() throws Exception {
+        PointTransfer transfer = new PointTransfer(group, ANA, BOB, 10);
+        when(transferRepository.findByGroupId(GROUP_ID)).thenReturn(List.of(transfer));
+
+        List<TransferDTO> history = transferService.getTransfers(GROUP_ID, BOB);
+
+        assertEquals(1, history.size());
+        assertEquals(ANA, history.get(0).fromUsername());
+        assertEquals(BOB, history.get(0).toUsername());
+        assertEquals(10, history.get(0).amount());
+    }
+
+    @Test
+    void nonMemberCannotSeeTransferHistory() throws Exception {
+        when(groupService.requireMember(GROUP_ID, OUTSIDER))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class, () -> transferService.getTransfers(GROUP_ID, OUTSIDER));
+    }
+
+    @Test
+    void getTransfersOfMissingGroupFailsWithNotFound() {
+        when(groupService.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(GroupNotFoundException.class, () -> transferService.getTransfers(MISSING_GROUP_ID, ANA));
+    }
+}
