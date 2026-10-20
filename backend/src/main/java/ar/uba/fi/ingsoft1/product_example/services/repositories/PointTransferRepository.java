@@ -5,5 +5,5 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PointTransferRepository extends JpaRepository<PointTransfer, Long> {
-    List<PointTransfer> findByGroupIdOrderByCreatedAtDesc(Long groupId);
+    List<PointTransfer> findByGroupId(Long groupId);
 }
