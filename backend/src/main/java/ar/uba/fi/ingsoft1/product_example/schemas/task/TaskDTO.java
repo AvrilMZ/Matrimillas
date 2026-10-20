@@ -25,6 +25,9 @@ public record TaskDTO(
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
                 int maxMembersPerSubmission,
+        @Schema(example = "1", minimum = "1", description = "Maximum number of participants, including the creator")
+        @Min(value = 1, message = "Maximum participants must be at least 1")
+        int maxParticipants,
         @Schema(
                         example = "2030-01-01T12:00:00.000Z",
                         description = "Date by which the task must be completed",

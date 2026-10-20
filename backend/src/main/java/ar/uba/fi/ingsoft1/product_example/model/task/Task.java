@@ -24,6 +24,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
             @CheckConstraint(
                     name = "task_max_members_per_submission_at_least_1",
                     constraint = "max_members_per_submission >= 1"),
+            @CheckConstraint(name = "task_max_participants_at_least_1", constraint = "max_participants >= 1"),
             @CheckConstraint(name = "task_due_date_after_posted_date", constraint = "due_date >= posted_date")
         })
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -97,6 +98,10 @@ public class Task {
     @Setter
     private int maxMembersPerSubmission;
 
+    @Column(nullable = false)
+    @Min(value = 1, message = "maxParticipants must be at least 1")
+    private int maxParticipants = 1;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private Date postedDate = new Date();
@@ -132,6 +137,7 @@ public class Task {
             GroupMember creator,
             String title,
             int maxMembersPerSubmission,
+            int maxParticipants,
             Date dueDate,
             ApprovalMethod approvalMethod,
             TaskPriority priority,
@@ -149,6 +155,7 @@ public class Task {
         this.creatorId = creator.getUser().getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
+        this.maxParticipants = maxParticipants;
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
