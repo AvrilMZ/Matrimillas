@@ -3,6 +3,8 @@ import { useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
+    getGetGroupsQueryKey,
+    getGetInvitationDetailsQueryKey,
     useAcceptInvitation,
     useGetInvitationDetails,
 } from "@/api/model";
@@ -20,6 +22,7 @@ export const GroupInvitationStatus = () => {
         fetcher: orvalFetcher,
         query: {
             enabled: Boolean(token),
+            retry: false,
         },
     });
 
@@ -27,7 +30,16 @@ export const GroupInvitationStatus = () => {
         fetcher: orvalFetcher,
         mutation: {
             onSuccess: async () => {
-                await queryClient.invalidateQueries();
+                if (token) {
+                    queryClient.removeQueries({
+                        queryKey: getGetInvitationDetailsQueryKey(token),
+                        exact: true,
+                    });
+                }
+
+                await queryClient.invalidateQueries({
+                    queryKey: getGetGroupsQueryKey(),
+                });
 
                 navigate("/");
             },
@@ -41,18 +53,27 @@ export const GroupInvitationStatus = () => {
     const handleAccept = () => {
         if (!token || acceptMutation.isPending) return;
 
-        acceptMutation.mutate({
-            token,
-        });
+        acceptMutation.mutate({ token });
     };
 
     if (!token) {
         return (
             <CommonLayout>
                 <main className={styles.container}>
-                    <p className={styles.error} role="alert">
-                        The invitation link is invalid.
-                    </p>
+                    <section className={styles.dialog} role="alert">
+                        <h1 className={styles.title}>Invalid invitation</h1>
+                        <p className={styles.description}>
+                            The invitation link is invalid.
+                        </p>
+                        <div className={styles.actions}>
+                            <button
+                                className={styles.secondaryButton}
+                                onClick={handleCancel}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </section>
                 </main>
             </CommonLayout>
         );
@@ -69,24 +90,31 @@ export const GroupInvitationStatus = () => {
     }
 
     if (invitationQuery.isError) {
+        const status = (
+            invitationQuery.error as { status?: number }
+        ).status;
+
+        const message =
+            status === 410
+                ? "This invitation has expired or has already been accepted."
+                : status === 404
+                    ? "This invitation could not be found."
+                    : "The invitation could not be loaded. Please try again later.";
+
         return (
             <CommonLayout>
                 <main className={styles.container}>
                     <section className={styles.dialog} role="alert">
-                        <h1 className={styles.title}>
-                            Invitation unavailable
-                        </h1>
-                        <p className={styles.description}>
-                            We could not load this invitation. It may be invalid,
-                            expired, or already used.
-                        </p>
-                        <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={handleCancel}
-                        >
-                            Cancel
-                        </button>
+                        <h1 className={styles.title}>Invitation unavailable</h1>
+                        <p className={styles.description}>{message}</p>
+                        <div className={styles.actions}>
+                            <button
+                                className={styles.secondaryButton}
+                                onClick={handleCancel}
+                            >
+                                Cancel
+                            </button>
+                        </div>
                     </section>
                 </main>
             </CommonLayout>
@@ -103,19 +131,15 @@ export const GroupInvitationStatus = () => {
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="invitation-title"
-                    aria-describedby="invitation-description"
                 >
                     <p className={styles.eyebrow}>Group invitation</p>
 
                     <h1 id="invitation-title" className={styles.title}>
-                        You have been invited!
+                        Join {invitation.groupName}?
                     </h1>
 
-                    <p
-                        id="invitation-description"
-                        className={styles.description}
-                    >
-                        You have been invited to join the following group.
+                    <p className={styles.description}>
+                        You have been invited to join this group.
                     </p>
 
                     <div className={styles.details}>
@@ -127,7 +151,7 @@ export const GroupInvitationStatus = () => {
                         </div>
 
                         <div className={styles.detailItem}>
-                            <span className={styles.label}>Administrator</span>
+                            <span className={styles.label}>Invited by</span>
                             <span className={styles.value}>
                 {invitation.inviterUsername}
               </span>
@@ -143,18 +167,14 @@ export const GroupInvitationStatus = () => {
                     <div className={styles.actions}>
                         <button
                             className={styles.primaryButton}
-                            type="button"
                             onClick={handleAccept}
                             disabled={acceptMutation.isPending}
                         >
-                            {acceptMutation.isPending
-                                ? "Accepting..."
-                                : "Accept"}
+                            {acceptMutation.isPending ? "Accepting..." : "Accept"}
                         </button>
 
                         <button
                             className={styles.secondaryButton}
-                            type="button"
                             onClick={handleCancel}
                             disabled={acceptMutation.isPending}
                         >
