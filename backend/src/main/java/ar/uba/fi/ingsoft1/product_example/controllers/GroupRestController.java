@@ -6,13 +6,8 @@ import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationRequestDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.UpdateMemberRoleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
+import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,6 +35,7 @@ class GroupRestController {
 
     private final GroupService groupService;
     private final GroupInvitationService groupInvitationService;
+    private final BonusRuleService bonusRuleService;
 
     @GetMapping
     @Operation(summary = "List groups", description = "Returns groups whose names contain the optional search text.")
@@ -83,8 +79,7 @@ class GroupRestController {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupDTO.class)))
     public GroupDTO createGroup(@Valid @NotNull @RequestBody GroupCreateDTO data, Authentication authentication)
             throws UserNotFoundException {
-        var group = groupService.createGroupAsGroupDTO(data, authentication.getName());
-        return group;
+        return groupService.createGroupAsGroupDTO(data, authentication.getName());
     }
 
     @GetMapping("/{id}/members")
@@ -179,5 +174,26 @@ class GroupRestController {
             throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
                     AdminRoleConflictException {
         return groupService.changeMemberRole(groupId, authentication.getName(), username, data.role());
+    }
+
+    @PostMapping(path = "/{groupId}/bonus-rules", produces = "application/json")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            summary = "Create a bonus rule for a group",
+            description = "Allows the group administrator to configure contextual bonus rules (e.g. sum or product factor based on system conditions or date ranges).")
+    @ApiResponse(
+            responseCode = "201",
+            description = "Bonus rule created",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = BonusRuleDTO.class)))
+    @ApiResponse(responseCode = "400", description = "Invalid rule parameters or date range")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not an administrator or owner of the group")
+    @ApiResponse(responseCode = "404", description = "Group not found")
+    public BonusRuleDTO createBonusRule(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+            long groupId,
+            @Valid @NotNull @RequestBody BonusRuleCreateDTO data,
+            Authentication authentication)
+            throws GroupNotFoundException, MissingPermissionsException {
+        return bonusRuleService.createBonusRule(groupId, data, authentication.getName());
     }
 }
