@@ -216,8 +216,8 @@ public class TaskServiceImpl implements TaskService {
             return;
         }
 
-        var lastAssignment = taskParticipantRepository
-                .findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(participant, category);
+        var lastAssignment = taskParticipantRepository.findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(
+                participant, category);
         if (lastAssignment.isEmpty()) {
             return;
         }
@@ -340,7 +340,8 @@ public class TaskServiceImpl implements TaskService {
                             taskCategory.getName(), submitterId, end.minus(cooldown));
 
             if (submissionsWithinCooldown >= maxSubmissions) {
-                throw new SubmissionCooldownException("You have reached the maximum number of submissions for this task category within the cooldown period.");
+                throw new SubmissionCooldownException(
+                        "You have reached the maximum number of submissions for this task category within the cooldown period.");
             }
         }
 
@@ -481,6 +482,15 @@ public class TaskServiceImpl implements TaskService {
         submission.getReviews().add(review);
         TaskReview savedReview = reviewRepository.save(review);
         submissionRepository.save(submission);
+        if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
+            Task task = taskRepository
+                    .findByIdForUpdate(submission.getTask().getId())
+                    .orElseThrow(
+                            () -> new NoSuchEntityException(submission.getTask().getId()));
+            if (task.distributePoints()) {
+                taskRepository.save(task);
+            }
+        }
         return TaskReviewDTO.fromEntity(savedReview);
     }
 

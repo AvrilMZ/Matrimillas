@@ -40,6 +40,7 @@ function createTemplate(taskId: number, title: string): TaskDTO {
   return {
     taskId,
     creator: "template",
+    creatorUsername: "template",
     status: "ACTIVE",
     title,
     maxMembersPerSubmission: 1,

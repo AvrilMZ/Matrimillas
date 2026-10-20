@@ -27,6 +27,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNo
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.HistoricalTaskValuationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -81,7 +83,7 @@ class TaskRestControllerTest {
                 "Cook dinner",
                 1,
                 1,
-                List.of(CREATOR),
+                List.of(new TaskParticipantDTO(CREATOR, 0)),
                 CREATOR,
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.NO_APPROVAL_NEEDED,

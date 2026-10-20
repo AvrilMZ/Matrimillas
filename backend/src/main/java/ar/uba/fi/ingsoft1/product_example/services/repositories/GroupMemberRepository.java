@@ -11,7 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
 
-    @Query("""
+    @Query(
+            """
             select member
             from GroupMember member
             where member.id = :id
