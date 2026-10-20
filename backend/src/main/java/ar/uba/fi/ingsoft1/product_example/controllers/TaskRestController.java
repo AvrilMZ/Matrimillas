@@ -12,6 +12,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionAppealDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -137,5 +138,27 @@ public class TaskRestController {
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException {
         return ResponseEntity.status(201).body(taskService.reviewSubmission(submissionId, dto, user.userId()));
+    }
+
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "201", description = "Appeal created"),
+                @ApiResponse(responseCode = "400", description = "Missing new evidence or comment"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "User is not the submitter or not a member of the group"),
+                @ApiResponse(responseCode = "404", description = "Submission not found"),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Submission is not rejected, is already an appeal or has already been appealed")
+            })
+    @PostMapping(produces = "application/json", path = "/submissions/{appealedSubmissionId}/appeal")
+    public ResponseEntity<TaskSubmissionDTO> submitAppeal(
+            @PathVariable Long appealedSubmissionId,
+            @Valid @RequestBody TaskSubmissionAppealDTO dto,
+            Authentication authentication)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        return ResponseEntity.status(201)
+                .body(taskService.submitAppeal(appealedSubmissionId, dto, authentication.getName()));
     }
 }
