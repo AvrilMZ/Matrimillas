@@ -13,7 +13,7 @@ import { orvalFetcher } from "@/orval-fetcher";
 import styles from "./GroupInvitationScreen.module.css";
 
 export const GroupInvitationScreen = () => {
-    const [, navigate] = useLocation();
+    const [,] = useLocation();
     const { id } = useParams();
     const groupId = Number(id);
 
@@ -70,17 +70,9 @@ export const GroupInvitationScreen = () => {
             <main className={styles.container}>
                 <header className={styles.header}>
                     <div>
-                        <p className={styles.eyebrow}>Group</p>
+                        <p className={styles.eyebrow}>Invite</p>
                         <h1 className={styles.title}>Invite members</h1>
                     </div>
-
-                    <button
-                        className={styles.cancelButton}
-                        type="button"
-                        onClick={() => navigate(`/groups/${id}`)}
-                    >
-                        Cancel
-                    </button>
                 </header>
 
                 {(groupMembers.isPending || user.isPending) && (

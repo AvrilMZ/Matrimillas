@@ -67,12 +67,12 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id">
               <GroupScreen />
+            </Route>
             <Route path="/groups/:id/invitations">
               <GroupInvitationScreen />
             </Route>
-            <Route path="/groups/invitations/:tokenId">
+            <Route path="/groups/invitations/:token">
               <GroupInvitationStatus />
-            </Route>
             </Route>
             <Route path="/">
               <MainScreen />
