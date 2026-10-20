@@ -17,7 +17,7 @@ public interface TaskService {
             throws NoSuchEntityException, MissingPermissionsException;
 
     TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
-            throws NoSuchEntityException, MissingPermissionsException;
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 
     TaskDTO assignParticipantWithUser(Long taskId, String username, Long assignerId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException;

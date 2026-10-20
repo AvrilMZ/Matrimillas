@@ -80,13 +80,14 @@ public class TaskRestController {
             value = {
                 @ApiResponse(responseCode = "201", description = "Task created"),
                 @ApiResponse(responseCode = "403", description = "User is not a member of the group"),
-                @ApiResponse(responseCode = "404", description = "Group not found")
+                @ApiResponse(responseCode = "404", description = "Group not found"),
+                @ApiResponse(responseCode = "409", description = "Creator is in the category cooldown period")
             })
     ResponseEntity<TaskDTO> createTask(
             @PathVariable Long groupId,
             @Valid @RequestBody CreateTaskDTO createTaskDTO,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
 
         var taskDTO = taskService.createTaskWithUser(groupId, user.userId(), createTaskDTO);
         return ResponseEntity.created(URI.create("/tasks/" + taskDTO.taskId())).body(taskDTO);

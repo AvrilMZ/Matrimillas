@@ -12,6 +12,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -47,6 +48,7 @@ public class TaskServiceImpl implements TaskService {
     private final GroupMemberRepository groupMemberRepository;
     private final TaskValuationRepository taskValuationRepository;
     private final HistoricalTaskValuationRepository historicalTaskValuationRepository;
+    private final TaskParticipantRepository taskParticipantRepository;
 
     @Override
     public void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException {
@@ -126,12 +128,13 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
         groupService.requireMember(groupId, creatorId);
         return TaskMapper.mapToDTO(createTask(groupId, creatorId, createTaskDTO));
     }
 
-    Task createTask(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO) throws NoSuchEntityException {
+    Task createTask(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
+            throws NoSuchEntityException, ConflictException {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
         var dto = createTaskDTO;
         var category = group.getCategories().stream()
@@ -144,6 +147,10 @@ public class TaskServiceImpl implements TaskService {
                 .findFirst()
                 .orElseThrow(() -> new NoSuchEntityException(creatorId));
 
+        taskCreator = groupMemberRepository
+                .findByIdForUpdate(taskCreator.getId())
+                .orElseThrow(() -> new NoSuchEntityException(creatorId));
+        ensureCategoryCooldownElapsed(category, taskCreator);
         var task = new Task(
                 group,
                 category,
@@ -184,16 +191,58 @@ public class TaskServiceImpl implements TaskService {
         }
 
         GroupMember targetParticipant = participant;
+        String targetUsername = targetParticipant.getUsername();
         boolean alreadyAssigned = task.getParticipants().stream()
-                .anyMatch(member -> member.getUsername().equals(targetParticipant.getUsername()));
+                .anyMatch(member -> member.getUsername().equals(targetUsername));
         if (alreadyAssigned) {
             return TaskMapper.mapToDTO(task);
         }
 
+        targetParticipant = groupMemberRepository
+                .findByIdForUpdate(targetParticipant.getId())
+                .orElseThrow(() -> new NoSuchEntityException(targetUsername));
+        ensureCategoryCooldownElapsed(task.getGroupCategory(), targetParticipant);
         if (!task.addParticipant(targetParticipant)) {
             throw new ConflictException("This activity has reached its maximum participant capacity.");
         }
         return TaskMapper.mapToDTO(taskRepository.save(task));
+    }
+
+    private void ensureCategoryCooldownElapsed(GroupCategory category, GroupMember participant)
+            throws ConflictException {
+        Duration cooldown = category.getCooldown();
+        if (cooldown == null || cooldown.isZero() || cooldown.isNegative()) {
+            return;
+        }
+
+        var lastAssignment = taskParticipantRepository
+                .findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(participant, category);
+        if (lastAssignment.isEmpty()) {
+            return;
+        }
+
+        Instant availableAt = lastAssignment.get().getAssignedAt().plus(cooldown);
+        Duration remaining = Duration.between(Instant.now(), availableAt);
+        if (!remaining.isNegative() && !remaining.isZero()) {
+            throw new ConflictException(
+                    "You can join another activity in this category in " + formatRemainingTime(remaining) + ".");
+        }
+    }
+
+    private String formatRemainingTime(Duration remaining) {
+        long seconds = remaining.getSeconds() + (remaining.getNano() > 0 ? 1 : 0);
+        long days = seconds / 86_400;
+        long hours = (seconds % 86_400) / 3_600;
+        long minutes = (seconds % 3_600) / 60;
+        long remainingSeconds = seconds % 60;
+        List<String> parts = new java.util.ArrayList<>();
+        if (days > 0) parts.add(days + (days == 1 ? " day" : " days"));
+        if (hours > 0) parts.add(hours + (hours == 1 ? " hour" : " hours"));
+        if (minutes > 0) parts.add(minutes + (minutes == 1 ? " minute" : " minutes"));
+        if (remainingSeconds > 0 || parts.isEmpty()) {
+            parts.add(remainingSeconds + (remainingSeconds == 1 ? " second" : " seconds"));
+        }
+        return String.join(", ", parts);
     }
 
     @Override
@@ -257,9 +306,9 @@ public class TaskServiceImpl implements TaskService {
         var taskCategory = task.getGroupCategory();
         final var end = Instant.now();
 
-        if (taskCategory.isCooldownEnabled()) {
-            var cooldown = taskCategory.getCooldown().get();
-            var maxSubmissions = taskCategory.getMaxSubmissions().get();
+        Duration cooldown = taskCategory.getCooldown();
+        Integer maxSubmissions = taskCategory.getMaxSubmissions();
+        if (cooldown != null && maxSubmissions != null) {
             var submissionsWithinCooldown =
                     submissionRepository.countSubmissionsByCategoryAndSubmitter_UserIdAndCreatedAtAfter(
                             taskCategory.getName(), submitterId, end.minus(cooldown));

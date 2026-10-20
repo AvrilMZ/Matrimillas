@@ -81,15 +81,9 @@ public class Task {
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskSubmission> submissions = new ArrayList<>();
 
-    @ManyToMany
-    @JoinTable(
-            name = "task_participants",
-            joinColumns = @JoinColumn(name = "task_id"),
-            inverseJoinColumns = @JoinColumn(name = "group_member_id"),
-            uniqueConstraints = @UniqueConstraint(
-                    name = "uk_task_participant",
-                    columnNames = {"task_id", "group_member_id"}))
-    private List<GroupMember> participants = new ArrayList<>();
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("assignedAt ASC")
+    private List<TaskParticipant> participantAssignments = new ArrayList<>();
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
@@ -169,7 +163,7 @@ public class Task {
             throw new IllegalArgumentException("maxParticipants must be at least 1");
         }
         this.maxParticipants = maxParticipants;
-        this.participants.add(creator);
+        this.participantAssignments.add(new TaskParticipant(this, creator));
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
@@ -186,14 +180,19 @@ public class Task {
         if (!participant.getGroup().equals(group)) {
             throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
         }
-        if (participants.stream().anyMatch(existing -> existing.getUsername().equals(participant.getUsername()))) {
+        if (participantAssignments.stream()
+                .anyMatch(assignment -> assignment.getParticipant().getUsername().equals(participant.getUsername()))) {
             return false;
         }
-        if (participants.size() >= maxParticipants) {
+        if (participantAssignments.size() >= maxParticipants) {
             return false;
         }
-        participants.add(participant);
+        participantAssignments.add(new TaskParticipant(this, participant));
         return true;
+    }
+
+    public List<GroupMember> getParticipants() {
+        return participantAssignments.stream().map(TaskParticipant::getParticipant).toList();
     }
 
     public long getAverageValuation() {
