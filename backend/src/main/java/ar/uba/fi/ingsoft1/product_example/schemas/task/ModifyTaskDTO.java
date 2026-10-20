@@ -19,7 +19,6 @@ public record ModifyTaskDTO(
                         minLength = 3,
                         maxLength = 64)
                 Optional<
-                                @NotBlank(message = "Title cannot be blank")
                                 @Size(min = 3, max = 64, message = "Title must be between 3 and 64 characters") String>
                         title,
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")

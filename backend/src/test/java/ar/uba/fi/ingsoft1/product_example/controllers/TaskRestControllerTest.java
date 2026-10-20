@@ -2,12 +2,10 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,10 +20,10 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -40,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -92,7 +91,7 @@ class TaskRestControllerTest {
                 TASK_ID,
                 CREATOR,
                 "Done",
-                new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence"),
+                "https://example.com/evidence",
                 TaskSubmissionStatus.PENDING,
                 Instant.now(),
                 null);
@@ -119,29 +118,36 @@ class TaskRestControllerTest {
 
     @Test
     @WithMockUser(username = CREATOR)
-    void submitTaskReturnsCreated() throws Exception {
+    void submitTaskWithMultipartFileReturnsCreated() throws Exception {
         when(taskService.submitTaskWithUser(eq(TASK_ID), any(), eq(1L))).thenReturn(submissionDTO());
 
-        mockMvc.perform(post("/tasks/10/submissions")
-                        .content("{\"comment\":\"Done\","
-                                + "\"evidence\":{\"type\":\"IMAGE\",\"url\":\"https://example.com/evidence\"}}")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpectAll(
-                        status().isCreated(),
-                        jsonPath("$.taskId").value(TASK_ID),
-                        jsonPath("$.submittedByUsername").value(CREATOR),
-                        jsonPath("$.evidence.type").value("IMAGE"));
+        mockMvc.perform(multipart("/tasks/10/submissions")
+                        .file(new MockMultipartFile("file", "evidence.png", "image/png", "evidence".getBytes()))
+                        .param("type", "IMAGE")
+                        .param("comment", "Done"))
+                .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
     }
 
     @Test
     @WithMockUser(username = CREATOR)
-    void submitTaskWithoutEvidenceReturnsBadRequest() throws Exception {
-        mockMvc.perform(post("/tasks/10/submissions")
-                        .content("{\"comment\":\"No attachment\"}")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isBadRequest());
+    void submitTaskWithoutEvidenceTypeReturnsCreated() throws Exception {
+        when(taskService.submitTaskWithUser(eq(TASK_ID), any(), eq(1L))).thenReturn(submissionDTO());
 
-        verify(taskService, never()).submitTaskWithUser(any(), any(), any());
+        mockMvc.perform(multipart("/tasks/10/submissions").param("comment", "No attachment"))
+                .andExpect(status().isCreated());
+
+        verify(taskService, times(1)).submitTaskWithUser(any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void submitTaskWithMissingEvidenceReturnsBadRequest() throws Exception {
+        doThrow(new InvalidEvidenceException("Evidence file is required"))
+                .when(taskService)
+                .submitTaskWithUser(eq(TASK_ID), any(), eq(1L));
+
+        mockMvc.perform(multipart("/tasks/10/submissions").param("type", "IMAGE"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

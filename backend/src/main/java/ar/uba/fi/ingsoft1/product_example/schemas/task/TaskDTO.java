@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.*;
 import java.util.Date;
 
@@ -36,8 +37,7 @@ public record TaskDTO(
                 ApprovalMethod approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
                 TaskPriority priority,
-        @Schema(example = "IMAGE", description = "Type of evidence required for a submission")
-                @NotNull(message = "Evidence type is required")
+        @Schema(example = "IMAGE", description = "Type of evidence required for a submission") @Nullable
                 EvidenceType evidenceType,
         @Schema(example = "MyCategory", description = "Category of the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")

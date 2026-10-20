@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
@@ -22,6 +23,7 @@ import java.net.URI;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -99,10 +101,14 @@ public class TaskRestController {
         return ResponseEntity.created(URI.create("/tasks/" + taskDTO.taskId())).body(taskDTO);
     }
 
-    @PostMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
+    @PostMapping(
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            path = "/tasks/{taskId}/submissions")
     @ApiResponses(
             value = {
                 @ApiResponse(responseCode = "201", description = "Task submitted"),
+                @ApiResponse(responseCode = "400", description = "The evidence file is missing or has an invalid type"),
                 @ApiResponse(responseCode = "403", description = "User is not allowed to submit a task"),
                 @ApiResponse(responseCode = "404", description = "Task not found"),
                 @ApiResponse(responseCode = "409", description = "Task is not active"),
@@ -110,9 +116,10 @@ public class TaskRestController {
             })
     public ResponseEntity<TaskSubmissionDTO> submitTask(
             @PathVariable Long taskId,
-            @Valid @RequestBody TaskSubmissionCreateDTO dto,
+            @Valid @ModelAttribute TaskSubmissionCreateDTO dto,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException,
+                    InvalidEvidenceException {
         return ResponseEntity.status(201).body(taskService.submitTaskWithUser(taskId, dto, user.userId()));
     }
 

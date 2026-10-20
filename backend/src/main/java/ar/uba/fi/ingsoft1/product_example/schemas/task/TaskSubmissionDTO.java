@@ -9,7 +9,7 @@ public record TaskSubmissionDTO(
         Long taskId,
         String submittedByUsername,
         String comment,
-        TaskEvidenceDTO evidence,
+        String evidenceUrl,
         TaskSubmissionStatus status,
         Instant createdAt,
         Instant completedAt) {
@@ -19,7 +19,7 @@ public record TaskSubmissionDTO(
                 submission.getTask().getId(),
                 submission.getSubmitter().getUser().getUsername(),
                 submission.getComment(),
-                new TaskEvidenceDTO(submission.getEvidenceType(), submission.getEvidenceUrl()),
+                submission.getEvidenceUrl(),
                 submission.getStatus(),
                 submission.getCreatedAt(),
                 submission.getCompletedAt());

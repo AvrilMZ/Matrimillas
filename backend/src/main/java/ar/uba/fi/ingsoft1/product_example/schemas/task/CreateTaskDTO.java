@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.util.Date;
+import java.util.Optional;
 
 public record CreateTaskDTO(
         @Schema(
@@ -32,8 +33,7 @@ public record CreateTaskDTO(
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
                 TaskPriority priority,
         @Schema(example = "IMAGE", description = "Type of evidence required for a submission")
-                @NotNull(message = "Evidence type is required")
-                EvidenceType evidenceType,
+                Optional<EvidenceType> evidenceType,
         @Schema(example = "MyCategory", description = "Category of the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
                 @NotBlank(message = "Category is required")

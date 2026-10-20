@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
@@ -34,7 +35,8 @@ public interface TaskService {
     void deleteTaskWithUser(Long taskId, Long userId) throws NoSuchEntityException, MissingPermissionsException;
 
     TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long userId)
-            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException;
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException,
+                    InvalidEvidenceException;
 
     List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;

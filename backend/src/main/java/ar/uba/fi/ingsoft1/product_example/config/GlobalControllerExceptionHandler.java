@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.*;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -139,6 +140,22 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
     public ProblemDetail handleConflict(ConflictException ex) {
         var problem = new ConflictProblemDetail();
         problem.setDetail(ex.getMessage());
+        return problem;
+    }
+
+    @ApiResponse(
+            responseCode = "400",
+            description = "The evidence file is missing or has an invalid type",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ExceptionHandler(InvalidEvidenceException.class)
+    public ProblemDetail handleInvalidEvidence(InvalidEvidenceException ex) {
+        var problem = new ValidationProblemDetail();
+        problem.setDetail(ex.getMessage());
+        // TODO grab fieldname from exception
+        problem.setErrors(List.of(new ValidationError("file", ex.getMessage())));
         return problem;
     }
 
