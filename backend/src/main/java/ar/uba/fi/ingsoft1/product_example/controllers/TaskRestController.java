@@ -116,7 +116,7 @@ public class TaskRestController {
                 @ApiResponse(responseCode = "201", description = "Task submitted"),
                 @ApiResponse(responseCode = "403", description = "User is not allowed to submit a task"),
                 @ApiResponse(responseCode = "404", description = "Task not found"),
-                @ApiResponse(responseCode = "409", description = "Task is not active"),
+                @ApiResponse(responseCode = "409", description = "Task is not active or its participant limit has been exceeded"),
                 @ApiResponse(responseCode = "429", description = "User is in cooldown period for submissions")
             })
     public ResponseEntity<TaskSubmissionDTO> submitTask(

@@ -287,11 +287,17 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long submitterId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException {
-        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        Task task = taskRepository.findByIdForUpdate(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         Long groupId = task.getGroup().getId();
         GroupMember submitter = groupService.requireMember(groupId, submitterId);
 
-        if (task.getStatus() != TaskStatus.ACTIVE) throw new ConflictException("Cannot submit to a non-active task");
+        if (task.getStatus() != TaskStatus.ACTIVE) {
+            throw new ConflictException("Cannot submit to a non-active task");
+        }
+
+        if (task.getParticipants().size() > task.getMaxParticipants()) {
+            throw new ConflictException("The activity participant limit has been exceeded. Evidence was not saved.");
+        }
 
         var pastSubmissions = task.getSubmissions().stream()
                 .filter(submission -> submission.getSubmitter().equals(submitter))
@@ -301,7 +307,9 @@ public class TaskServiceImpl implements TaskService {
                 .filter(submission -> submission.getStatus().equals(TaskSubmissionStatus.PENDING))
                 .findFirst();
 
-        if (pendingSubmission.isPresent()) throw new DuplicateSubmissionException(pendingSubmission.get());
+        if (pendingSubmission.isPresent()) {
+            throw new DuplicateSubmissionException(pendingSubmission.get());
+        }
 
         var taskCategory = task.getGroupCategory();
         final var end = Instant.now();
@@ -313,9 +321,9 @@ public class TaskServiceImpl implements TaskService {
                     submissionRepository.countSubmissionsByCategoryAndSubmitter_UserIdAndCreatedAtAfter(
                             taskCategory.getName(), submitterId, end.minus(cooldown));
 
-            if (submissionsWithinCooldown >= maxSubmissions)
-                throw new SubmissionCooldownException(
-                        "You have reached the maximum number of submissions for this task category within the cooldown period.");
+            if (submissionsWithinCooldown >= maxSubmissions) {
+                throw new SubmissionCooldownException("You have reached the maximum number of submissions for this task category within the cooldown period.");
+            }
         }
 
         TaskSubmission submission = new TaskSubmission(

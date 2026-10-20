@@ -3,6 +3,7 @@ import { useLocation, useParams } from "wouter";
 import { useGetTasksForGroup, useSubmitTask } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskSubmissionForm } from "@/components/TaskSubmissionForm/TaskSubmissionForm";
+import { getApiError } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./TaskSubmitScreen.module.css";
@@ -74,7 +75,11 @@ export const TaskSubmitScreen = () => {
           onSubmit={handleSubmit}
           isSubmitting={submissionMutation.isPending}
         />
-        {submissionMutation.isError && <p className={styles.error}>Could not submit the task. Please try again.</p>}
+        {submissionMutation.isError && (
+          <p className={styles.error}>
+            {getApiError(submissionMutation.error)?.message ?? "Could not submit the task. Please try again."}
+          </p>
+        )}
       </main>
     </CommonLayout>
   );
