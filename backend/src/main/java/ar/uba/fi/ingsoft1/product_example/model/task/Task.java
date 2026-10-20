@@ -81,6 +81,16 @@ public class Task {
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskSubmission> submissions = new ArrayList<>();
 
+    @ManyToMany
+    @JoinTable(
+            name = "task_participants",
+            joinColumns = @JoinColumn(name = "task_id"),
+            inverseJoinColumns = @JoinColumn(name = "group_member_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_task_participant",
+                    columnNames = {"task_id", "group_member_id"}))
+    private List<GroupMember> participants = new ArrayList<>();
+
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
     private List<TaskValuation> valuations = new ArrayList<>();
@@ -155,7 +165,11 @@ public class Task {
         this.creatorId = creator.getUser().getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
+        if (maxParticipants < 1) {
+            throw new IllegalArgumentException("maxParticipants must be at least 1");
+        }
         this.maxParticipants = maxParticipants;
+        this.participants.add(creator);
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
@@ -166,6 +180,20 @@ public class Task {
 
     private boolean idsMismatch(Long id1, Long id2) {
         return id1 != null && id2 != null && !id1.equals(id2);
+    }
+
+    public boolean addParticipant(GroupMember participant) {
+        if (!participant.getGroup().equals(group)) {
+            throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
+        }
+        if (participants.stream().anyMatch(existing -> existing.getUsername().equals(participant.getUsername()))) {
+            return false;
+        }
+        if (participants.size() >= maxParticipants) {
+            return false;
+        }
+        participants.add(participant);
+        return true;
     }
 
     public long getAverageValuation() {

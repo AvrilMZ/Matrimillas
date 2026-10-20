@@ -10,6 +10,8 @@ public class TaskMapper {
                 task.getTitle(),
                 task.getMaxMembersPerSubmission(),
                 task.getMaxParticipants(),
+                task.getParticipants().stream().map(member -> member.getUsername()).toList(),
+                task.getCreator().getUsername(),
                 task.getDueDate(),
                 task.getApprovalMethod(),
                 task.getPriority(),

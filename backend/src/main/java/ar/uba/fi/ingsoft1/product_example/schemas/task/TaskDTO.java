@@ -8,6 +8,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.util.Date;
+import java.util.List;
 
 public record TaskDTO(
         @Schema(example = "1", description = "Unique identifier of the task") @NotBlank(message = "Task ID is required")
@@ -26,8 +27,14 @@ public record TaskDTO(
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
                 int maxMembersPerSubmission,
         @Schema(example = "1", minimum = "1", description = "Maximum number of participants, including the creator")
-        @Min(value = 1, message = "Maximum participants must be at least 1")
-        int maxParticipants,
+                @Min(value = 1, message = "Maximum participants must be at least 1")
+                int maxParticipants,
+        @Schema(description = "Usernames of the members assigned to the task")
+                @NotNull(message = "Participants are required")
+                List<String> participants,
+        @Schema(description = "Username of the activity creator")
+                @NotBlank(message = "Creator username is required")
+                String creatorUsername,
         @Schema(
                         example = "2030-01-01T12:00:00.000Z",
                         description = "Date by which the task must be completed",
