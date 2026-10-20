@@ -103,6 +103,24 @@ public class TaskRestController {
         return ResponseEntity.created(URI.create("/tasks/" + taskDTO.taskId())).body(taskDTO);
     }
 
+    @PostMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Participant assigned"),
+                    @ApiResponse(responseCode = "400", description = "The evidence file is missing or has an invalid type"),
+                    @ApiResponse(responseCode = "403", description = "User is not allowed to assign this participant"),
+                @ApiResponse(responseCode = "404", description = "Task or group member not found"),
+                @ApiResponse(responseCode = "409", description = "Task has reached its participant capacity")
+            })
+    public ResponseEntity<TaskDTO> assignParticipant(
+            @PathVariable Long taskId,
+            @RequestBody(required = false) TaskParticipantDTO dto,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        return ResponseEntity.ok(taskService.assignParticipantWithUser(
+                taskId, dto == null ? null : dto.username(), user.userId()));
+    }
+
     @PostMapping(
             produces = MediaType.APPLICATION_JSON_VALUE,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,

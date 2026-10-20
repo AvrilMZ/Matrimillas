@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
@@ -188,6 +189,57 @@ class TaskServiceTest {
                                 "Missing",
                                 10L)));
         verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void assignsGroupMemberWhenCapacityIsAvailable() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.save(task)).thenReturn(task);
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+
+        var assigned = taskService.assignParticipantWithUser(TASK_ID, null, REVIEWER);
+
+        assertEquals(List.of(creator.getUsername(), reviewer.getUsername()), assigned.participants());
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void onlyCreatorCanAssignAnotherParticipant() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        var anotherMember = new GroupMember(group, "other_member", GroupRole.MEMBER);
+        group.getMembers().add(anotherMember);
+        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.assignParticipantWithUser(TASK_ID, anotherMember.getUsername(), REVIEWER));
+        verify(taskRepository, never()).save(task);
+    }
+
+    @Test
+    void creatorCanAssignAnotherParticipant() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.save(task)).thenReturn(task);
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+
+        var assigned = taskService.assignParticipantWithUser(TASK_ID, reviewer.getUsername(), CREATOR);
+
+        assertEquals(List.of(creator.getUsername(), reviewer.getUsername()), assigned.participants());
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void rejectsAssignmentWhenCapacityIsFull() throws Exception {
+        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.assignParticipantWithUser(TASK_ID, null, REVIEWER));
+        verify(taskRepository, never()).save(task);
     }
 
     @Test

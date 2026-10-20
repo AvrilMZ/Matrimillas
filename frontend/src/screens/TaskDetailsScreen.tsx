@@ -1,9 +1,18 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 
-import { useGetTasksForGroup } from "@/api/model";
+import {
+  getGetTasksForGroupQueryKey,
+  useGetMembers,
+  useGetTasksForGroup,
+  useGetUser,
+} from "@/api/model";
+import { assignTaskParticipant } from "@/api/model/tasks/assign-task-participant";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskDetails } from "@/components/TaskDetails/TaskDetails";
 import { TaskValuationGraph } from "@/components/TaskValuationGraph/TaskValuationGraph";
+import { getApiError } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./TaskDetailsScreen.module.css";
@@ -14,8 +23,19 @@ export const TaskDetailsScreen = () => {
 
   const groupId = Number(id);
   const selectedTaskId = Number(taskId);
+  const queryClient = useQueryClient();
+  const [selectedAssignee, setSelectedAssignee] = useState("");
 
   const tasksQuery = useGetTasksForGroup(groupId, {}, { fetcher: orvalFetcher });
+  const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
+  const userQuery = useGetUser({ fetcher: orvalFetcher });
+  const assignmentMutation = useMutation({
+    mutationFn: (username?: string) => assignTaskParticipant(selectedTaskId, username, orvalFetcher),
+    onSuccess: () => {
+      setSelectedAssignee("");
+      return queryClient.invalidateQueries({ queryKey: getGetTasksForGroupQueryKey(groupId, {}) });
+    },
+  });
 
   if (tasksQuery.isPending) {
     return (
@@ -43,16 +63,43 @@ export const TaskDetailsScreen = () => {
     );
   }
 
+  if (membersQuery.isPending || userQuery.isPending) {
+    return (
+      <CommonLayout>
+        <p className={styles.status}>Loading participants...</p>
+      </CommonLayout>
+    );
+  }
+
+  if (membersQuery.isError || userQuery.isError) {
+    return (
+      <CommonLayout>
+        <p className={styles.error}>Could not load participants.</p>
+      </CommonLayout>
+    );
+  }
+
+  const currentUsername = userQuery.data.data.username ?? "";
+
   return (
     <CommonLayout>
       <main className={styles.container}>
         <TaskDetails
           task={task}
+          currentUsername={currentUsername}
+          members={membersQuery.data.data}
+          canAssignOthers={task.creatorUsername === currentUsername}
+          selectedAssignee={selectedAssignee}
+          assignmentPending={assignmentMutation.isPending}
+          onJoin={() => assignmentMutation.mutate()}
+          onSelectAssignee={setSelectedAssignee}
+          onAssignSelected={() => assignmentMutation.mutate(selectedAssignee)}
           onBack={() => navigate(`/groups/${groupId}`)}
           onSubmit={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submit`)}
           onViewSubmissions={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submissions`)}
         />
         <TaskValuationGraph taskId={selectedTaskId} />
+        {assignmentMutation.isError && <p className={styles.error}>{getApiError(assignmentMutation.error)?.message}</p>}
       </main>
     </CommonLayout>
   );

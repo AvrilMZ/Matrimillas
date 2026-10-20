@@ -164,6 +164,41 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    public TaskDTO assignParticipantWithUser(Long taskId, String username, Long assignerId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        Task task = taskRepository.findByIdForUpdate(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
+        Long groupId = task.getGroup().getId();
+        GroupMember assigner = groupService.requireMember(groupId, assignerId);
+
+        if (task.getStatus() != TaskStatus.ACTIVE) {
+            throw new ConflictException("Participants can only be assigned to active activities.");
+        }
+
+        GroupMember participant = assigner;
+        if (username != null && !username.equals(assigner.getUsername())) {
+            if (!task.getCreator().getUsername().equals(assigner.getUsername())) {
+                throw new MissingPermissionsException("Only the activity creator can assign another participant.");
+            }
+            participant = task.getGroup().getMembers().stream()
+                    .filter(member -> member.getUsername().equals(username))
+                    .findFirst()
+                    .orElseThrow(() -> new NoSuchEntityException(username));
+        }
+
+        GroupMember targetParticipant = participant;
+        boolean alreadyAssigned = task.getParticipants().stream()
+                .anyMatch(member -> member.getUsername().equals(targetParticipant.getUsername()));
+        if (alreadyAssigned) {
+            return TaskMapper.mapToDTO(task);
+        }
+
+        if (!task.addParticipant(targetParticipant)) {
+            throw new ConflictException("This activity has reached its maximum participant capacity.");
+        }
+        return TaskMapper.mapToDTO(taskRepository.save(task));
+    }
+
+    @Override
     public TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
         groupService.requireAdmin(getGroupIdForTask(taskId), userId);
