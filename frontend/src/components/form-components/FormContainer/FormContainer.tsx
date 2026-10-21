@@ -7,24 +7,24 @@ import { useFormContext } from "@/config/form-context";
 import styles from "./FormContainer.module.css";
 
 export const FormContainer = ({
-                                  extraError,
-                                  submitLabel,
-                                  children,
-                              }: React.PropsWithChildren<{ extraError: Error | null; submitLabel?: string }>) => {
-    const form = useFormContext();
+  extraError,
+  submitLabel,
+  children,
+}: React.PropsWithChildren<{ extraError: Error | null; submitLabel?: string }>) => {
+  const form = useFormContext();
 
-    return (
-        <form
-            className={styles.form}
-            onSubmit={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                form.handleSubmit();
-            }}
-        >
-            {children}
-            {extraError && <ErrorContainer errors={[extraError]} />}
-            <SubmitButton label={submitLabel} />
-        </form>
-    );
+  return (
+    <form
+      className={styles.form}
+      onSubmit={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        form.handleSubmit();
+      }}
+    >
+      {children}
+      {extraError && <ErrorContainer errors={[extraError]} />}
+      <SubmitButton label={submitLabel} />
+    </form>
+  );
 };

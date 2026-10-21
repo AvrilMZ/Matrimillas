@@ -52,9 +52,9 @@ describe("ThemeToggle", () => {
 
   test("toggles from dark to light on click", () => {
     render(
-        <ThemeProvider>
-          <ThemeToggle />
-        </ThemeProvider>,
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
     );
 
     const button = screen.getByRole("button", { name: "Switch to light mode" });
