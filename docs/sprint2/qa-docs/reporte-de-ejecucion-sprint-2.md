@@ -42,7 +42,7 @@ Los tickets **SCRUM-112, SCRUM-116, SCRUM-118, SCRUM-119 y SCRUM-120** quedaron 
 | Momento | Cobertura |
 | --- | --- |
 | Al cierre del Sprint 1 (referencia) | 81,96 % |
-| Al cierre del Sprint 2 | `[completar]` |
+| Al cierre del Sprint 2 | 83,93% |
 
 ### Verificación en el pipeline
 
