@@ -12,8 +12,6 @@ import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./TaskCreateScreen.module.css";
 
-const DEFAULT_INITIAL_VALUE = 5;
-
 const TaskFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   maxMembersPerSubmission: z.string().regex(/^[1-9]\d*$/, "At least one member is required"),
@@ -73,7 +71,6 @@ export const TaskCreateScreen = () => {
           evidenceType: value.evidenceType === "NONE" ? undefined : value.evidenceType,
           initialValue: Number(value.initialValue),
           categoryName: value.categoryName,
-          initialValue: DEFAULT_INITIAL_VALUE,
         },
       }),
   });

@@ -33,7 +33,6 @@ import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -665,6 +664,7 @@ class TaskServiceTest {
                 creator,
                 "Tidy up",
                 1,
+                1,
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
@@ -922,6 +922,7 @@ class TaskServiceTest {
                 category,
                 creator,
                 title,
+                1,
                 1,
                 dueDate,
                 ApprovalMethod.ONE_REVIEWER_APPROVED,

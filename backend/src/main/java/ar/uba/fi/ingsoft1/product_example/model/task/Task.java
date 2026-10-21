@@ -166,7 +166,7 @@ public class Task {
         this.categoryName = groupCategory.getName();
         this.groupCategory = groupCategory;
         this.creator = creator;
-        this.creatorId = creator.getId();
+        this.creatorId = creator.getUser().getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
         if (maxParticipants < 1) {
