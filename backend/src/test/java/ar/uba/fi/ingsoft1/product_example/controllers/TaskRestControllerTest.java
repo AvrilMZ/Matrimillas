@@ -94,7 +94,9 @@ class TaskRestControllerTest {
                 "https://example.com/evidence",
                 TaskSubmissionStatus.PENDING,
                 Instant.now(),
-                null);
+                null,
+                null,
+                false);
     }
 
     private TaskReviewDTO reviewDTO() {

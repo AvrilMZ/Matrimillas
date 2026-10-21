@@ -42,6 +42,9 @@ public class TaskSubmission {
     @JoinColumn(name = "appealed_submission_id", nullable = true, updatable = false, unique = true)
     private TaskSubmission appealOf;
 
+    @OneToOne(mappedBy = "appealOf")
+    private TaskSubmission appealedBy;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "evidence_type")
     private EvidenceType evidenceType;
@@ -77,6 +80,7 @@ public class TaskSubmission {
         this.evidenceUrl = evidenceUrl;
         this.comment = comment;
         this.appealOf = appealOf;
+        appealOf.appealedBy = this; // Bidirectional relationship between the original Submission and its appeal
     }
 
     public TaskSubmissionStatus getStatus() {
@@ -86,6 +90,10 @@ public class TaskSubmission {
         if (getTask().getApprovalMethod().meetsConditionsForApproval(this)) return TaskSubmissionStatus.APPROVED;
 
         return TaskSubmissionStatus.PENDING;
+    }
+
+    public boolean canBeAppealed() {
+        return appealedBy == null && appealOf == null && getStatus() == TaskSubmissionStatus.REJECTED;
     }
 
     public List<GroupMember> getEligibleReviewers() {
