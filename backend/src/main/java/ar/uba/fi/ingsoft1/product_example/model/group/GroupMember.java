@@ -1,6 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,7 +16,7 @@ import lombok.NoArgsConstructor;
         uniqueConstraints =
                 @UniqueConstraint(
                         name = "uk_group_user",
-                        columnNames = {"group_id", "username"}))
+                        columnNames = {"group_id", "user_id"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupMember {
 
@@ -24,20 +28,36 @@ public class GroupMember {
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
 
-    @Column(nullable = false)
-    private String username;
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private GroupRole role;
 
-    public GroupMember(Group group, String username, GroupRole role) {
+    @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<Task> tasks = new ArrayList<>();
+
+    public GroupMember(Group group, User user, GroupRole role) {
         this.group = group;
-        this.username = username;
+        this.user = user;
         this.role = role;
     }
 
     public boolean isAdmin() {
         return role == GroupRole.ADMIN;
+    }
+
+    public boolean canReview() {
+        return role.canReview();
+    }
+
+    public boolean canManageGroup() {
+        return role.canManageGroup();
+    }
+
+    public void changeRole(GroupRole newRole) {
+        this.role = newRole;
     }
 }

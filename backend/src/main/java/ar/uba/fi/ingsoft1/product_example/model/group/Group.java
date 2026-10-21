@@ -1,6 +1,12 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,7 +16,6 @@ import lombok.NoArgsConstructor;
 @Table(name = "groups")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Group {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -18,15 +23,48 @@ public class Group {
     @Column(nullable = false)
     private String name;
 
-    @Column(name = "created_by_username", nullable = false)
-    private String usernameCreator;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "creator_id", nullable = false)
+    private User creator;
 
-    public Group(String name, String usernameCreator) {
-        this.name = name;
-        this.usernameCreator = usernameCreator;
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<GroupCategory> categories = new ArrayList<>();
+
+    public List<GroupCategory> getCategories() {
+        return Collections.unmodifiableList(categories);
     }
 
-    public boolean wasCreatedBy(String username) {
-        return this.usernameCreator.equals(username);
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<Task> tasks = new ArrayList<>();
+
+    public List<Task> getTasks() {
+        return Collections.unmodifiableList(tasks);
+    }
+
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<GroupMember> members = new ArrayList<>();
+
+    public List<GroupMember> getMembers() {
+        return Collections.unmodifiableList(members);
+    }
+
+    public Group(String name, User creator) {
+        this.name = name;
+        this.creator = creator;
+    }
+
+    public GroupCategory addCategory(String categoryName) {
+        var category = new GroupCategory(this, categoryName);
+        categories.add(category);
+        return category;
+    }
+
+    public GroupMember addMember(User user, GroupRole role) {
+        var member = new GroupMember(this, user, role);
+        members.add(member);
+        return member;
     }
 }

@@ -1,0 +1,282 @@
+.shell {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: 1.25rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  padding: 1.25rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 1.5rem 1rem 1.25rem;
+  border-radius: 1.75rem;
+  background: var(--color-bg-sidebar);
+}
+
+.brand {
+  margin: 0 0 1.5rem 0.75rem;
+  color: var(--color-text-primary);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--color-text-primary);
+}
+
+.nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sectionLabel {
+  margin: 1.25rem 0 0.4rem 0.75rem;
+  color: var(--color-text-faint);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nav > .sectionLabel:first-child {
+  margin-top: 0;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+/* Item de navegación (links y botón de logout comparten estilo) */
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0.9rem;
+  color: var(--color-text-muted-2);
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.navItem:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-inset);
+}
+
+.navItem[data-active="true"] {
+  color: var(--color-accent);
+  background: var(--color-accent-alpha-10);
+}
+
+.icon {
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.groupAvatar {
+  display: grid;
+  flex: 0 0 1.15rem;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.35rem;
+  color: var(--color-text-on-neutral);
+  background: var(--color-bg-avatar-neutral);
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+.navItem[data-active="true"] .groupAvatar {
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
+}
+
+.navText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebarFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.5rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* ---------- Main area ---------- */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+}
+
+.topBarActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pageLabel {
+  padding: 0 0.5rem;
+  color: var(--color-text-muted-2);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.35rem;
+  border-radius: 999px;
+  background: var(--color-bg-surface-alt);
+}
+
+.tabsTitle {
+  max-width: 12rem;
+  overflow: hidden;
+  padding: 0 1rem 0 0.9rem;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab {
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  color: var(--color-text-muted-2);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tab:hover {
+  color: var(--color-text-primary);
+}
+
+.tab[data-active="true"] {
+  color: var(--color-text-primary);
+  background: var(--color-bg-sidebar);
+}
+
+.avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.avatar:hover {
+  color: var(--color-text-on-accent);
+  background: var(--color-accent-hover);
+}
+
+/* Único contenedor con scroll: las pantallas se renderizan acá adentro */
+.content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+@media (max-width: 52rem) {
+  .shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 0.75rem;
+  }
+
+  .sidebar {
+    padding: 0.75rem;
+    border-radius: 1.25rem;
+  }
+
+  .brand {
+    margin-bottom: 0.5rem;
+  }
+
+  .nav,
+  .groups {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sectionLabel {
+    display: none;
+  }
+
+  .navItem {
+    width: auto;
+  }
+
+  .sidebarFooter {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-top: 0;
+  }
+
+  .tabsTitle {
+    display: none;
+  }
+}

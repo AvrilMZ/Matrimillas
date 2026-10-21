@@ -2,7 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
-import ar.uba.fi.ingsoft1.product_example.model.user.UserService;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
@@ -12,6 +12,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,7 +23,7 @@ import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -51,12 +52,11 @@ public class UserRestController {
 
     @GetMapping(path = "/user", produces = "application/json")
     @Operation(summary = "Get the authenticated user")
-    ResponseEntity<UserDTO> getUser(Authentication authentication) throws UserNotFoundException {
+    ResponseEntity<UserDTO> getUser(@AuthenticationPrincipal JwtUserDetails user) throws UserNotFoundException {
         return userService
-                .findByUsername(authentication.getName())
-                .map(UserDTO::new)
+                .findByIdAsUserDTO(user.userId())
                 .map(ResponseEntity::ok)
-                .orElseThrow(() -> new UserNotFoundException(authentication.getName()));
+                .orElseThrow(() -> new UserNotFoundException(user.username()));
     }
 
     @GetMapping(path = "/users/{username}", produces = "application/json")
@@ -76,13 +76,15 @@ public class UserRestController {
                                             oneOf = {UserDTO.class, PublicUserDTO.class})))
     @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content)
     @ApiResponse(responseCode = "404", description = "User not found")
-    ResponseEntity<?> getUserByUsername(@PathVariable String username, Authentication authentication)
+    ResponseEntity<?> getUserByUsername(@PathVariable String username, @AuthenticationPrincipal JwtUserDetails user)
             throws UserNotFoundException {
         return userService
-                .findByUsername(username)
-                .map(user -> authentication.getName().equals(user.getUsername())
-                        ? new UserDTO(user)
-                        : new PublicUserDTO(user))
+                .findByIdAsUserDTO(userService.getUserIdByUsername(username))
+                .map(userDTO -> {
+                    var loggedUsed = user.username().equals(userDTO.username());
+                    if (!loggedUsed) return new PublicUserDTO(userDTO.username(), userDTO.displayName());
+                    return userDTO;
+                })
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new UserNotFoundException(username));
     }
@@ -91,7 +93,9 @@ public class UserRestController {
     @Operation(summary = "Request password reset link")
     @ApiResponse(responseCode = "200", description = "Password reset email sent")
     @ApiResponse(responseCode = "400", description = "Invalid request")
-    public ResponseEntity<Void> forgotPassword(@Valid @NonNull @RequestBody ForgotPasswordDTO data) {
+    @ApiResponse(responseCode = "404", description = "User no longer exists")
+    public ResponseEntity<Void> forgotPassword(@Valid @NonNull @RequestBody ForgotPasswordDTO data)
+            throws UserNotFoundException {
         userService.requestPasswordReset(data.email());
         return ResponseEntity.ok().build();
     }
@@ -111,9 +115,10 @@ public class UserRestController {
     @ApiResponse(responseCode = "204", description = "User updated")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
     @ApiResponse(responseCode = "409", description = "Email already exists")
-    ResponseEntity<Void> updateUser(Authentication authentication, @Valid @NonNull @RequestBody UserUpdateDTO data)
+    ResponseEntity<Void> updateUser(
+            @AuthenticationPrincipal JwtUserDetails user, @Valid @NonNull @RequestBody UserUpdateDTO data)
             throws DuplicateEntityException, NoSuchEntityException {
-        userService.updateUser(authentication.getName(), data);
+        userService.updateUserAsUserDTO(user.userId(), data);
         return ResponseEntity.noContent().build();
     }
 
@@ -121,8 +126,8 @@ public class UserRestController {
     @Operation(summary = "Delete the authenticated user")
     @ApiResponse(responseCode = "204", description = "User deleted")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
-    ResponseEntity<Void> deleteUser(Authentication authentication) throws NoSuchEntityException {
-        userService.deleteUser(authentication.getName());
+    ResponseEntity<Void> deleteUser(@AuthenticationPrincipal JwtUserDetails user) throws NoSuchEntityException {
+        userService.deleteUser(user.userId());
         return ResponseEntity.noContent().build();
     }
 }

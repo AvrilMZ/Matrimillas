@@ -1,0 +1,55 @@
+package ar.uba.fi.ingsoft1.product_example.schemas.task;
+
+import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
+import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
+import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
+import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
+import jakarta.validation.constraints.*;
+import java.util.Date;
+
+public record TaskDTO(
+        @Schema(example = "1", description = "Unique identifier of the task") @NotBlank(message = "Task ID is required")
+                long taskId,
+        @Schema(example = "ACTIVE", description = "Current task status") @NotNull(message = "Status is required")
+                TaskStatus status,
+        @Schema(
+                        example = "Clean the kitchen",
+                        description = "Task title between 3 and 64 characters",
+                        minLength = 3,
+                        maxLength = 64)
+                @NotBlank(message = "Title is required")
+                @Size(min = 3, max = 64, message = "Title must be between 3 and 64 characters")
+                String title,
+        @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
+                @Min(value = 1, message = "Maximum members per submission must be at least 1")
+                int maxMembersPerSubmission,
+        @Schema(
+                        example = "2030-01-01T12:00:00.000Z",
+                        description = "Date by which the task must be completed",
+                        format = "date-time")
+                @NotNull(message = "Due date is required")
+                Date dueDate,
+        @Schema(example = "ONE_REVIEWER_APPROVED", description = "Method used to approve task submissions")
+                @NotNull(message = "Approval method is required")
+                ApprovalMethod approvalMethod,
+        @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
+                TaskPriority priority,
+        @Schema(
+                        example = "IMAGE",
+                        description = "Type of evidence required for a submission. "
+                                + "null means the task requires no evidence.",
+                        types = {"string", "null"},
+                        requiredMode = Schema.RequiredMode.REQUIRED)
+                @Nullable
+                EvidenceType evidenceType,
+        @Schema(example = "MyCategory", description = "Category of the task")
+                @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
+                @NotBlank(message = "Category is required")
+                String categoryName,
+        @Schema(example = "kupitinchi", description = "The name of the user who created the task")
+                @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Name must be alphanumeric")
+                @NotBlank(message = "creator is required")
+                String creator) {}

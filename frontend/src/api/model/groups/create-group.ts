@@ -15,9 +15,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  EntityNotFoundProblemDetail,
   GroupCreateDTO,
   GroupDTO,
-  ProblemDetail
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -27,20 +30,30 @@ export type createGroupResponse201 = {
   status: 201
 }
 
+export type createGroupResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type createGroupResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type createGroupResponse403 = {
-  data: string | ProblemDetail
+  data: MissingPermissionsProblemDetail
   status: 403
 }
 
 export type createGroupResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
 export type createGroupResponseSuccess = (createGroupResponse201) & {
   headers: Headers;
 };
-export type createGroupResponseError = (createGroupResponse403 | createGroupResponse404) & {
+export type createGroupResponseError = (createGroupResponse400 | createGroupResponse401 | createGroupResponse403 | createGroupResponse404) & {
   headers: Headers;
 };
 
@@ -52,6 +65,9 @@ export const getCreateGroupUrl = () => {
   return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups`
 }
 
+/**
+ * @summary Create a group
+ */
 export const createGroup = async (groupCreateDTO: GroupCreateDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createGroupResponseSuccess> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -82,7 +98,7 @@ const res = await (fetchFn ?? fetch)(getCreateGroupUrl(),
   if (!res.ok) {
 
     const err: globalThis.Error & {info?: createGroupResponseError['data'], status?: number} = new globalThis.Error();
-    const data : createGroupResponseError['data'] = body !== null ? body : ''
+    const data : createGroupResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -97,7 +113,7 @@ const res = await (fetchFn ?? fetch)(getCreateGroupUrl(),
 
 export const getCreateGroupMutationKey = () => ['createGroup'] as const;
 
-export const getCreateGroupMutationOptions = <TError = globalThis.Error & { info?: string | ProblemDetail; status?: number },
+export const getCreateGroupMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext> => {
 
@@ -126,10 +142,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type CreateGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createGroup>>>
     export type CreateGroupMutationBody = GroupCreateDTO
-    export type CreateGroupMutationError = globalThis.Error & { info?: string | ProblemDetail; status?: number }
+    export type CreateGroupMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
     export type CreateGroupMutationVariables = {data: GroupCreateDTO}
 
-    export const useCreateGroup = <TError = globalThis.Error & { info?: string | ProblemDetail; status?: number },
+    /**
+ * @summary Create a group
+ */
+export const useCreateGroup = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createGroup>>,

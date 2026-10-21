@@ -15,7 +15,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ProblemDetail
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail
 } from '../../schemas';
 
 
@@ -25,20 +28,30 @@ export type deleteUserResponse204 = {
   status: 204
 }
 
+export type deleteUserResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
 export type deleteUserResponse401 = {
-  data: void
+  data: InvalidCredentialsProblemDetail
   status: 401
 }
 
+export type deleteUserResponse403 = {
+  data: MissingPermissionsProblemDetail
+  status: 403
+}
+
 export type deleteUserResponse404 = {
-  data: ProblemDetail
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
 export type deleteUserResponseSuccess = (deleteUserResponse204) & {
   headers: Headers;
 };
-export type deleteUserResponseError = (deleteUserResponse401 | deleteUserResponse404) & {
+export type deleteUserResponseError = (deleteUserResponse400 | deleteUserResponse401 | deleteUserResponse403 | deleteUserResponse404) & {
   headers: Headers;
 };
 
@@ -67,9 +80,9 @@ export const deleteUser = async ( options?: RequestInit, fetchFn?: typeof global
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const errorContentType = (res.headers.get('content-type') ?? '').toLowerCase();
+
     const err: globalThis.Error & {info?: deleteUserResponseError['data'], status?: number} = new globalThis.Error();
-    const data : deleteUserResponseError['data'] = body ? (errorContentType.includes('json') ? JSON.parse(body) : body) : {}
+    const data : deleteUserResponseError['data'] = body ? JSON.parse(body) : {}
     err.info = data;
     err.status = res.status;
     throw err;
@@ -84,7 +97,7 @@ export const deleteUser = async ( options?: RequestInit, fetchFn?: typeof global
 
 export const getDeleteUserMutationKey = () => ['deleteUser'] as const;
 
-export const getDeleteUserMutationOptions = <TError = globalThis.Error & { info?: void | ProblemDetail; status?: number },
+export const getDeleteUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext> => {
 
@@ -113,13 +126,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type DeleteUserMutationResult = NonNullable<Awaited<ReturnType<typeof deleteUser>>>
 
-    export type DeleteUserMutationError = globalThis.Error & { info?: void | ProblemDetail; status?: number }
+    export type DeleteUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
 
 
     /**
  * @summary Delete the authenticated user
  */
-export const useDeleteUser = <TError = globalThis.Error & { info?: void | ProblemDetail; status?: number },
+export const useDeleteUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteUser>>,

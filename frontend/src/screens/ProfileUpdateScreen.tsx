@@ -3,8 +3,11 @@ import { useLocation } from "wouter";
 import { useGetUser, useUpdateUser } from "@/api/model";
 import { UserUpdateDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { getApiError } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
+
+import styles from "./ProfileUpdateScreen.module.css";
 
 export const ProfileUpdateScreen = () => {
   const [, navigate] = useLocation();
@@ -25,7 +28,7 @@ export const ProfileUpdateScreen = () => {
       email: user?.email ?? "",
     },
     validators: {
-      onChange: UserUpdateDTO,
+      onChange: UserUpdateDTO.required(),
     },
     onSubmit: async ({ value }) =>
       mutate({
@@ -38,15 +41,22 @@ export const ProfileUpdateScreen = () => {
 
   return (
     <CommonLayout>
-      <h1>Edit Profile</h1>
-      <p>@{user?.username}</p>
-      <formData.AppForm>
-        <formData.FormContainer extraError={error && new Error(error?.info?.title)}>
-          <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
-          <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
-        </formData.FormContainer>
-      </formData.AppForm>
-      <button onClick={() => navigate("/profile")}>Cancel</button>
+      <main className={styles.container}>
+        <p className={styles.eyebrow}>Account</p>
+        <h1 className={styles.title}>Edit profile</h1>
+        <p className={styles.username}>@{user?.username}</p>
+        <section className={styles.formCard}>
+          <formData.AppForm>
+            <formData.FormContainer extraError={getApiError(error)}>
+              <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
+              <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
+            </formData.FormContainer>
+          </formData.AppForm>
+          <button className={styles.cancelButton} onClick={() => navigate("/profile")}>
+            Cancel
+          </button>
+        </section>
+      </main>
     </CommonLayout>
   );
 };

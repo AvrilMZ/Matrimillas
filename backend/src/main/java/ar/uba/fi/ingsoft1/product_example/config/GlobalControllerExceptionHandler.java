@@ -1,10 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
-import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
-import ar.uba.fi.ingsoft1.product_example.common.exception.UnauthorizedException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.*;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,10 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.method.MethodValidationException;
 import org.springframework.validation.method.ParameterErrors;
@@ -149,6 +143,22 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         return problem;
     }
 
+    @ApiResponse(
+            responseCode = "400",
+            description = "The evidence file is missing or has an invalid type",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ExceptionHandler(InvalidEvidenceException.class)
+    public ProblemDetail handleInvalidEvidence(InvalidEvidenceException ex) {
+        var problem = new ValidationProblemDetail();
+        problem.setDetail(ex.getMessage());
+        // TODO grab fieldname from exception
+        problem.setErrors(List.of(new ValidationError("file", ex.getMessage())));
+        return problem;
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         var problem = new IntegrityProblemDetail();
@@ -197,5 +207,26 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         var problem = new MissingPermissionsProblemDetail();
         problem.setDetail(e.getMessage());
         return problem;
+    }
+
+    @ExceptionHandler(RateLimitedException.class)
+    @ApiResponse(
+            responseCode = "429",
+            description = "The user has sent too many requests in a given amount of time",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = RateLimitedProblemDetail.class)))
+    public ResponseEntity<RateLimitedProblemDetail> handleRateLimiting(RateLimitedException e) {
+        var problem = new RateLimitedProblemDetail();
+        problem.setDetail(e.getMessage());
+
+        var response = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS);
+        if (e.getRetryAfterSeconds().isPresent())
+            response.header(
+                    HttpHeaders.RETRY_AFTER,
+                    String.valueOf(e.getRetryAfterSeconds().get()));
+
+        return response.body(problem);
     }
 }

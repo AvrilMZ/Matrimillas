@@ -1,0 +1,46 @@
+package ar.uba.fi.ingsoft1.product_example.services;
+
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import java.util.Optional;
+import org.springframework.security.core.userdetails.UserDetailsService;
+
+public interface UserService extends UserDetailsService {
+
+    Long getUserIdByUsername(String username) throws UserNotFoundException;
+
+    /**
+     * Finds the user id by the given identifier. The identifier can be either the username or the email.
+     */
+    Long getUserIdByIdentifier(String identifier) throws UserNotFoundException;
+
+    Optional<UserDTO> findByUsernameAsUserDTO(String username);
+
+    Optional<UserDTO> findByIdAsUserDTO(Long userId);
+
+    Optional<UserDTO> findByIdentifierAsUserDTO(String identifier);
+
+    UserDTO createUserAsUserDTO(UserCreateDTO data) throws DuplicateEntityException;
+
+    TokenDTO loginUser(UserCredentials data) throws UserNotFoundException, InvalidPasswordException;
+
+    TokenDTO createUserAndLogin(UserCreateDTO data) throws DuplicateEntityException;
+
+    UserDTO updateUserAsUserDTO(Long userId, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException;
+
+    void deleteUser(Long userId) throws UserNotFoundException;
+
+    TokenDTO refresh(RefreshDTO data) throws InvalidTokenException;
+
+    TokenDTO resetPasswordAndLogin(String token, String password) throws InvalidTokenException;
+
+    void requestPasswordReset(String email) throws UserNotFoundException;
+}

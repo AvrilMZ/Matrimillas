@@ -1,23 +1,42 @@
 import { useLocation, useParams } from "wouter";
 
 import { useGetGroupById } from "@/api/model";
-import { ActivityList } from "@/components/ActivityList/ActivityList";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { TaskList } from "@/components/TaskList/TaskList";
 import { orvalFetcher } from "@/orval-fetcher";
+
+import styles from "./GroupScreen.module.css";
 
 export const GroupScreen = () => {
   const [, navigate] = useLocation();
   const { id } = useParams();
 
-  const { data: groupData } = useGetGroupById(Number(id), { fetcher: orvalFetcher });
-  const group = groupData?.data;
-
+  const groupQuery = useGetGroupById(Number(id), { fetcher: orvalFetcher });
   return (
     <CommonLayout>
-      <h1>{group?.name}</h1>
-      <button onClick={() => navigate(`/groups/${id}/activities/new`)}>New activity</button>
-      <h2>Activities</h2>
-      <ActivityList groupId={Number(id)} />
+      <main className={styles.container}>
+        {groupQuery.isPending && <p className={styles.status}>Loading...</p>}
+        {groupQuery.isError && <GroupAccessError error={groupQuery.error} />}
+        {groupQuery.data && (
+          <>
+            <header className={styles.header}>
+              <h1 className={styles.title}>Tasks</h1>
+              <button className={styles.primaryButton} onClick={() => navigate(`/groups/${id}/tasks/new`)}>
+                New task
+              </button>
+            </header>
+            <TaskList groupId={Number(id)} />
+          </>
+        )}
+      </main>
     </CommonLayout>
   );
 };
+
+function GroupAccessError({ error }: { error: { status?: number } }) {
+  if (error.status === 403 || error.status === 404) {
+    return <p className={styles.error}>This group was not found or is not part of your groups.</p>;
+  }
+
+  return <p className={styles.error}>We could not load this group. Please try again later.</p>;
+}

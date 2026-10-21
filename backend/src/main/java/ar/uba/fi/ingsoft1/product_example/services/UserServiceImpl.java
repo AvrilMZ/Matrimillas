@@ -1,0 +1,229 @@
+package ar.uba.fi.ingsoft1.product_example.services;
+
+import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtTokenException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
+import jakarta.validation.constraints.*;
+import java.util.Optional;
+import org.jspecify.annotations.NullMarked;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+class UserServiceImpl implements UserService {
+
+    private final PasswordResetMailService passwordResetMailService;
+    private final PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
+    private final RefreshTokenService refreshTokenService;
+    private final JwtService jwtService;
+
+    @Autowired
+    UserServiceImpl(
+            JwtService jwtService,
+            PasswordEncoder passwordEncoder,
+            UserRepository userRepository,
+            RefreshTokenService refreshTokenService,
+            PasswordResetMailService passwordResetMailService) {
+        this.passwordResetMailService = passwordResetMailService;
+        this.jwtService = jwtService;
+        this.passwordEncoder = passwordEncoder;
+        this.userRepository = userRepository;
+        this.refreshTokenService = refreshTokenService;
+    }
+
+    @Override
+    public Long getUserIdByUsername(String username) throws UserNotFoundException {
+        return userRepository
+                .findByUsername(username)
+                .map(User::getId)
+                .orElseThrow(() -> new UserNotFoundException(username));
+    }
+
+    @Override
+    public Long getUserIdByIdentifier(String identifier) throws UserNotFoundException {
+        return findByIdentifier(identifier).map(User::getId).orElseThrow(() -> new UserNotFoundException(identifier));
+    }
+
+    User findById(Long id) throws UserNotFoundException {
+        return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+    }
+
+    @Override
+    @NullMarked
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        return findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(username));
+    }
+
+    @Override
+    public Optional<UserDTO> findByUsernameAsUserDTO(String username) {
+        return findByUsername(username).map(UserDTO::new);
+    }
+
+    @Override
+    public Optional<UserDTO> findByIdAsUserDTO(Long userId) {
+        return userRepository.findById(userId).map(UserDTO::new);
+    }
+
+    Optional<User> findByUsername(String username) {
+        return userRepository.findByUsername(username);
+    }
+
+    @Override
+    public Optional<UserDTO> findByIdentifierAsUserDTO(String identifier) {
+        return findByIdentifier(identifier).map(UserDTO::new);
+    }
+
+    Optional<User> findByIdentifier(String identifier) {
+        String normalizedIdentifier = identifier.trim();
+        if (normalizedIdentifier.contains("@")) {
+            return userRepository.findByEmail(normalizedIdentifier);
+        }
+        return userRepository.findByUsername(normalizedIdentifier);
+    }
+
+    @Override
+    public UserDTO createUserAsUserDTO(UserCreateDTO data) throws DuplicateEntityException {
+        return new UserDTO(createUser(data));
+    }
+
+    @NotNull
+    User createUser(UserCreateDTO data) throws DuplicateEntityException {
+        if (userRepository.findByUsername(data.username()).isPresent())
+            throw new DuplicateEntityException(data.username());
+        if (userRepository.findByEmail(data.email()).isPresent()) throw new DuplicateEntityException(data.email());
+
+        var user = new User(
+                data.username(),
+                data.displayName(),
+                data.email(),
+                passwordEncoder.encode(data.password()),
+                UserRole.USER);
+        userRepository.save(user);
+        return user;
+    }
+
+    @Override
+    public TokenDTO loginUser(UserCredentials data) throws UserNotFoundException, InvalidPasswordException {
+        User user = userRepository
+                .findByUsername(data.username())
+                .orElseThrow(() -> new UserNotFoundException(data.username()));
+        if (!passwordEncoder.matches(data.password(), user.getPassword())) throw new InvalidPasswordException();
+        return generateTokens(user);
+    }
+
+    @Override
+    public TokenDTO createUserAndLogin(UserCreateDTO data) throws DuplicateEntityException {
+        User user = createUser(data);
+        return generateTokens(user);
+    }
+
+    @Override
+    public void deleteUser(Long userId) throws UserNotFoundException {
+        User user = findById(userId);
+        refreshTokenService.deleteFor(user);
+        userRepository.delete(user);
+    }
+
+    @Override
+    public TokenDTO refresh(RefreshDTO data) throws InvalidTokenException {
+        return refreshTokenService
+                .findByValue(data.refreshToken())
+                .map(RefreshToken::getUser)
+                .map(this::generateTokens)
+                .orElseThrow(InvalidTokenException::new);
+    }
+
+    @Override
+    public UserDTO updateUserAsUserDTO(Long userId, UserUpdateDTO data)
+            throws UserNotFoundException, DuplicateEntityException {
+        return new UserDTO(updateUser(userId, data));
+    }
+
+    User updateUser(Long userId, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException {
+        User user = findById(userId);
+
+        if (data.email().isPresent()) {
+            String email = data.email().get();
+            if (!user.getEmail().equals(email) && userRepository.existsByEmail(email))
+                throw new DuplicateEntityException(email);
+        }
+
+        data.displayName().ifPresent(user::setDisplayName);
+        data.email().ifPresent(user::setEmail);
+        return userRepository.save(user);
+    }
+
+    private TokenDTO generateTokens(User user) {
+        String accessToken =
+                jwtService.createToken(new JwtUserDetails(user.getId(), user.getUsername(), user.getRole()));
+        RefreshToken refreshToken = refreshTokenService.createFor(user);
+        return new TokenDTO(accessToken, refreshToken.getValue());
+    }
+
+    @Override
+    public TokenDTO resetPasswordAndLogin(
+            @NotBlank(message = "Token must not be empty") String token,
+            @NotBlank(message = "Password must not be empty")
+                    @Size(min = 6, max = 50, message = "Password must be between 6 and 50 characters")
+                    @Pattern(
+                            regexp = ValidationPatterns.PASSWORD,
+                            message = "Password must contain uppercase, lowercase, number, and one of: *, $, _")
+                    String password)
+            throws InvalidTokenException {
+
+        JwtUserDetails userDetails;
+        try {
+            userDetails = jwtService.extractVerifiedUserDetails(token);
+        } catch (JwtTokenException e) {
+            throw new InvalidTokenException();
+        }
+
+        User user = userRepository.findByUsername(userDetails.username()).orElseThrow(InvalidTokenException::new);
+
+        user.setPassword(passwordEncoder.encode(password));
+        userRepository.save(user);
+
+        refreshTokenService.deleteFor(user);
+
+        return generateTokens(user);
+    }
+
+    @Override
+    public void requestPasswordReset(
+            @NotBlank(message = "Email must not be empty") @Email(message = "Invalid email format") String email)
+            throws UserNotFoundException {
+
+        Optional<User> userOptional = userRepository.findByEmail(email.trim());
+        if (userOptional.isEmpty()) {
+            throw new UserNotFoundException(email);
+        }
+
+        User user = userOptional.get();
+
+        String resetToken =
+                jwtService.createToken(new JwtUserDetails(user.getId(), user.getUsername(), user.getRole()));
+
+        passwordResetMailService.sendResetPasswordMail(user.getEmail(), resetToken);
+    }
+}

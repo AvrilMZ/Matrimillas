@@ -21,30 +21,45 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  GetUserByUsername404
+  EntityNotFoundProblemDetail,
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
+  MissingPermissionsProblemDetail,
+  PublicUserDTO,
+  UserDTO
 } from '../../schemas';
 
 
 
 export type getUserByUsernameResponse200 = {
-  data: string
+  data: UserDTO | PublicUserDTO
   status: 200
 }
 
+export type getUserByUsernameResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
 export type getUserByUsernameResponse401 = {
-  data: void
+  data: InvalidCredentialsProblemDetail
   status: 401
 }
 
+export type getUserByUsernameResponse403 = {
+  data: MissingPermissionsProblemDetail
+  status: 403
+}
+
 export type getUserByUsernameResponse404 = {
-  data: GetUserByUsername404
+  data: EntityNotFoundProblemDetail
   status: 404
 }
 
 export type getUserByUsernameResponseSuccess = (getUserByUsernameResponse200) & {
   headers: Headers;
 };
-export type getUserByUsernameResponseError = (getUserByUsernameResponse401 | getUserByUsernameResponse404) & {
+export type getUserByUsernameResponseError = (getUserByUsernameResponse400 | getUserByUsernameResponse401 | getUserByUsernameResponse403 | getUserByUsernameResponse404) & {
   headers: Headers;
 };
 
@@ -96,7 +111,7 @@ export const getGetUserByUsernameQueryKey = (username: string,) => {
     }
 
 
-export const getGetUserByUsernameQueryOptions = <TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: void | GetUserByUsername404; status?: number }>(username: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserByUsername>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetUserByUsernameQueryOptions = <TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(username: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserByUsername>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -115,10 +130,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetUserByUsernameQueryResult = NonNullable<Awaited<ReturnType<typeof getUserByUsername>>>
-export type GetUserByUsernameQueryError = globalThis.Error & { info?: void | GetUserByUsername404; status?: number }
+export type GetUserByUsernameQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
 
 
-export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: void | GetUserByUsername404; status?: number }>(
+export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  username: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserByUsername>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getUserByUsername>>,
@@ -128,7 +143,7 @@ export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserBy
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: void | GetUserByUsername404; status?: number }>(
+export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  username: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserByUsername>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getUserByUsername>>,
@@ -138,7 +153,7 @@ export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserBy
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: void | GetUserByUsername404; status?: number }>(
+export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  username: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserByUsername>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -146,7 +161,7 @@ export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserBy
  * @summary Get a user by username
  */
 
-export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: void | GetUserByUsername404; status?: number }>(
+export function useGetUserByUsername<TData = Awaited<ReturnType<typeof getUserByUsername>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  username: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserByUsername>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

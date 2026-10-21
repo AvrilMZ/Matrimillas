@@ -6,9 +6,16 @@
  */
 import * as zod from 'zod';
 
+export const resetPasswordDTOPasswordMin = 6;
+export const resetPasswordDTOPasswordMax = 50;
+
+
+export const resetPasswordDTOPasswordRegExp = new RegExp('^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$');
+
+
 export const ResetPasswordDTO = zod.object({
   "token": zod.string(),
-  "password": zod.string()
+  "password": zod.string().min(resetPasswordDTOPasswordMin).max(resetPasswordDTOPasswordMax).regex(resetPasswordDTOPasswordRegExp)
 });
 
 export type ResetPasswordDTO = zod.input<typeof ResetPasswordDTO>;

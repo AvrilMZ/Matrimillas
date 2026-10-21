@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity(debug = false)
+@EnableMethodSecurity
 public class SecurityConfig {
 
     public static final String[] PUBLIC_ENDPOINTS = {
@@ -58,6 +60,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/groups/invitations/**")
                         .permitAll()
                         .requestMatchers("/groups/**")
+                        .authenticated()
+                        .requestMatchers("/tasks/**")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.GET, "/submissions/*/evidence/**")
+                        .authenticated()
+                        .requestMatchers("/submissions/**")
                         .authenticated()
                         .requestMatchers(HttpMethod.POST, "/brands")
                         .hasRole(UserRole.ADMIN.toString())

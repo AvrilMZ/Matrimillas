@@ -1,16 +1,23 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupService;
-import ar.uba.fi.ingsoft1.product_example.model.group.InvitationRequestDTO;
-import ar.uba.fi.ingsoft1.product_example.model.group.invitation.GroupInvitationService;
-import ar.uba.fi.ingsoft1.product_example.model.group.invitation.InvitationDetailsDTO;
+import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationRequestDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.UpdateMemberRoleDTO;
+import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupService;
+import ar.uba.fi.ingsoft1.product_example.services.TaskService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -25,7 +32,7 @@ import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -36,6 +43,8 @@ class GroupRestController {
 
     private final GroupService groupService;
     private final GroupInvitationService groupInvitationService;
+    private final TaskService taskService;
+    private final UserService userService;
 
     @GetMapping
     @Operation(summary = "List groups", description = "Returns groups whose names contain the optional search text.")
@@ -46,22 +55,28 @@ class GroupRestController {
                     @Content(
                             mediaType = "application/json",
                             array = @ArraySchema(schema = @Schema(implementation = GroupDTO.class))))
-    public List<GroupDTO> getGroups(@ParameterObject @ModelAttribute GroupSearchDTO filter) {
-        return groupService.getGroups(filter);
+    public List<GroupDTO> getGroups(
+            @ParameterObject @ModelAttribute GroupSearchDTO filter, @AuthenticationPrincipal JwtUserDetails user) {
+        return groupService.getGroupsVisibleToUserAsDTO(filter, user.userId());
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get a group by ID")
     @ApiResponse(responseCode = "404", description = "Group not found")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
     @ApiResponse(
             responseCode = "200",
             description = "Group returned",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupDTO.class)))
     public ResponseEntity<GroupDTO> getGroupById(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
-                    long id)
-            throws NoSuchEntityException {
-        return groupService.getGroupById(id).map(ResponseEntity::ok).orElseThrow(() -> new NoSuchEntityException(id));
+                    long id,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws NoSuchEntityException, MissingPermissionsException {
+        return groupService
+                .getGroupByIdForUser(id, user.userId())
+                .map(ResponseEntity::ok)
+                .orElseThrow(() -> new NoSuchEntityException(id));
     }
 
     @PostMapping(produces = "application/json")
@@ -71,14 +86,25 @@ class GroupRestController {
             responseCode = "201",
             description = "Group created",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupDTO.class)))
-    public GroupDTO createGroup(@Valid @NotNull @RequestBody GroupCreateDTO data, Authentication authentication)
+    public GroupDTO createGroup(
+            @Valid @NotNull @RequestBody GroupCreateDTO data, @AuthenticationPrincipal JwtUserDetails user)
             throws UserNotFoundException {
-        return groupService.createGroup(data, authentication.getName());
+        Long userId = user.userId();
+        var group = groupService.createGroupAsGroupDTO(data, userId);
+        try {
+            taskService.seedTasksForGroup(group.id(), userId);
+        } catch (NoSuchEntityException e) {
+            // This should not happen, as the group was just created.
+            // If it does due to some kind of race condition we might as well
+            // ignore it as seeding isnt all that important.
+        }
+        return group;
     }
 
     @GetMapping("/{id}/members")
     @Operation(summary = "List group members")
     @ApiResponse(responseCode = "404", description = "Group not found")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
     @ApiResponse(
             responseCode = "200",
             description = "Group members returned",
@@ -88,9 +114,10 @@ class GroupRestController {
                             array = @ArraySchema(schema = @Schema(implementation = GroupMemberDTO.class))))
     public List<GroupMemberDTO> getMembers(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
-                    long id)
-            throws GroupNotFoundException {
-        return groupService.getMembers(id);
+                    long id,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException {
+        return groupService.getMembersAsGroupMemberDTO(id, user.userId());
     }
 
     @PostMapping("/{groupId}/invitations")
@@ -103,12 +130,12 @@ class GroupRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
             @Valid @RequestBody InvitationRequestDTO data,
-            Authentication authentication)
-            throws GroupNotFoundException {
-        groupService.inviteMember(groupId, authentication.getName(), data.recipientName());
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
+        groupService.inviteMember(groupId, user.userId(), userService.getUserIdByIdentifier(data.recipientName()));
     }
 
-    @GetMapping("/invitations/{token}")
+    @GetMapping(path = "/invitations/{token}", produces = "application/json")
     @Operation(summary = "Get invitation details")
     @Parameter(
             name = "token",
@@ -122,7 +149,7 @@ class GroupRestController {
             content = @Content(schema = @Schema(implementation = InvitationDetailsDTO.class)))
     @ApiResponse(responseCode = "404", description = "Invitation not found")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
-    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) {
+    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) throws UserNotFoundException {
         return groupInvitationService.getInvitationDetails(token);
     }
 
@@ -140,7 +167,33 @@ class GroupRestController {
     @ApiResponse(responseCode = "403", description = "Invitation belongs to another user")
     @ApiResponse(responseCode = "409", description = "User already belongs to the group")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
-    public void acceptInvitation(@PathVariable String token, Authentication authentication) {
-        groupInvitationService.acceptInvitation(token, authentication.getName());
+    public void acceptInvitation(@PathVariable String token, @AuthenticationPrincipal JwtUserDetails user)
+            throws UserNotFoundException {
+        groupInvitationService.acceptInvitation(token, user.userId());
+    }
+
+    @PatchMapping("/{groupId}/members/{username}")
+    @Operation(summary = "Update a group member's role")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Member role updated",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = GroupMemberDTO.class)))
+    @ApiResponse(responseCode = "400", description = "The request body is invalid")
+    @ApiResponse(responseCode = "401", description = "Authentication is required")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not the group administrator")
+    @ApiResponse(responseCode = "404", description = "Group or member not found")
+    @ApiResponse(responseCode = "409", description = "The requested role conflicts with the group administrator role")
+    public GroupMemberDTO changeMemberRole(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    long groupId,
+            @Parameter(description = "Username of the member whose role will be updated", example = "johndoe123")
+                    @PathVariable
+                    String username,
+            @Valid @NotNull @RequestBody UpdateMemberRoleDTO data,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
+                    AdminRoleConflictException, UserNotFoundException {
+        return groupService.changeMemberRole(
+                groupId, user.userId(), userService.getUserIdByUsername(username), data.role());
     }
 }

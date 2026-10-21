@@ -1,19 +1,11 @@
 package ar.uba.fi.ingsoft1.product_example.model.user;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import jakarta.persistence.*;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.NonNull;
-import lombok.Setter;
+import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,6 +21,7 @@ public class User implements UserDetails, UserCredentials {
 
     @Id
     @GeneratedValue
+    @Getter
     private Long id;
 
     @Column(nullable = false)
@@ -54,6 +47,10 @@ public class User implements UserDetails, UserCredentials {
     @Enumerated(EnumType.STRING)
     @Getter
     private UserRole role;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Getter
+    private List<GroupMember> groups = new ArrayList<>();
 
     public User(String username, String displayName, String email, String password, UserRole role) {
         this.username = username;

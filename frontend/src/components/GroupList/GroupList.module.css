@@ -1,0 +1,53 @@
+.container {
+  width: min(100%, 44rem);
+  color: var(--color-text-primary);
+}
+
+.list {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.groupLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.groupLink:hover {
+  background: var(--color-bg-raised);
+  color: var(--color-accent);
+}
+
+.groupName {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.arrow {
+  color: var(--color-accent-border);
+  font-size: 1.25rem;
+}
+
+.emptyState {
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 0.75rem;
+  color: var(--color-text-muted);
+  background: var(--color-bg-surface);
+}
