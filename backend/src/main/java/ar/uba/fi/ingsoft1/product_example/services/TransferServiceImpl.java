@@ -29,24 +29,26 @@ public class TransferServiceImpl implements TransferService {
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final PointTransferRepository transferRepository;
+    private final UserServiceImpl userService;
 
     @Override
     public TransferDTO transfer(long groupId, String fromUsername, TransferCreateDTO data)
             throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException, UserNotFoundException,
                     SelfTransferException, DebtLimitExceededException {
+        User sender =
+                userService.findByUsername(fromUsername).orElseThrow(() -> new UserNotFoundException(fromUsername));
         Group group = groupService.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
-        groupService.requireMember(groupId, fromUsername);
+        groupService.requireMember(groupId, sender.getId());
 
         String toUsername = data.toUsername();
         if (fromUsername.equals(toUsername)) {
             throw new SelfTransferException();
         }
-        if (!groupMemberRepository.existsByGroupIdAndUsername(groupId, toUsername)) {
+
+        User receiver = userService.findByUsername(toUsername).orElseThrow(() -> new UserNotFoundException(toUsername));
+        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, receiver.getId())) {
             throw new MemberNotFoundException(groupId, toUsername);
         }
-
-        User sender = findUser(fromUsername);
-        User receiver = findUser(toUsername);
 
         sender.debit(data.amount(), group.getDebtLimit());
         receiver.credit(data.amount());
@@ -58,17 +60,16 @@ public class TransferServiceImpl implements TransferService {
 
     @Override
     public List<TransferDTO> getTransfers(long groupId, String requesterUsername)
-            throws GroupNotFoundException, MissingPermissionsException {
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
+        User requester = userService
+                .findByUsername(requesterUsername)
+                .orElseThrow(() -> new UserNotFoundException(requesterUsername));
         if (groupService.findById(groupId).isEmpty()) {
             throw new GroupNotFoundException(groupId);
         }
-        groupService.requireMember(groupId, requesterUsername);
+        groupService.requireMember(groupId, requester.getId());
         return transferRepository.findByGroupId(groupId).stream()
                 .map(TransferMapper::toTransferDTO)
                 .toList();
-    }
-
-    private User findUser(String username) throws UserNotFoundException {
-        return userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
     }
 }

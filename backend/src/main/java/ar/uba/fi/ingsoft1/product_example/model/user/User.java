@@ -1,7 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.model.user;
 
-import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.Collection;

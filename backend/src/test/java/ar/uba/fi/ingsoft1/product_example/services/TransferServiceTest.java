@@ -44,11 +44,14 @@ class TransferServiceTest {
     private static final String ANA = "ana";
     private static final String BOB = "bob";
     private static final String OUTSIDER = "outsider";
+    private static final Long ANA_ID = 10L;
+    private static final Long BOB_ID = 11L;
 
     private GroupServiceImpl groupService;
     private GroupMemberRepository groupMemberRepository;
     private UserRepository userRepository;
     private PointTransferRepository transferRepository;
+    private UserServiceImpl userService;
 
     private TransferServiceImpl transferService;
 
@@ -62,16 +65,19 @@ class TransferServiceTest {
         groupMemberRepository = mock();
         userRepository = mock();
         transferRepository = mock();
+        userService = mock();
 
-        transferService =
-                new TransferServiceImpl(groupService, groupMemberRepository, userRepository, transferRepository);
-
-        group = new Group("Family", ANA);
-        ReflectionTestUtils.setField(group, "id", GROUP_ID);
-        group.changeDebtLimit(DEBT_LIMIT);
+        transferService = new TransferServiceImpl(
+                groupService, groupMemberRepository, userRepository, transferRepository, userService);
 
         ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(ana, "id", ANA_ID);
         bob = new User(BOB, "Bob", "bob@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(bob, "id", BOB_ID);
+
+        group = new Group("Family", ana);
+        ReflectionTestUtils.setField(group, "id", GROUP_ID);
+        group.changeDebtLimit(DEBT_LIMIT);
 
         stubGroupWithMembers();
     }
@@ -81,10 +87,12 @@ class TransferServiceTest {
      */
     private void stubGroupWithMembers() throws Exception {
         when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupService.requireMember(GROUP_ID, ANA)).thenReturn(new GroupMember(group, ANA, GroupRole.ADMIN));
-        when(groupService.requireMember(GROUP_ID, BOB)).thenReturn(new GroupMember(group, BOB, GroupRole.MEMBER));
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, ANA)).thenReturn(true);
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, BOB)).thenReturn(true);
+        when(groupService.requireMember(GROUP_ID, ANA_ID)).thenReturn(new GroupMember(group, ana, GroupRole.ADMIN));
+        when(groupService.requireMember(GROUP_ID, BOB_ID)).thenReturn(new GroupMember(group, bob, GroupRole.MEMBER));
+        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, ANA_ID)).thenReturn(true);
+        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, BOB_ID)).thenReturn(true);
+        when(userService.findByUsername(ANA)).thenReturn(Optional.of(ana));
+        when(userService.findByUsername(BOB)).thenReturn(Optional.of(bob));
         when(userRepository.findByUsername(ANA)).thenReturn(Optional.of(ana));
         when(userRepository.findByUsername(BOB)).thenReturn(Optional.of(bob));
         when(transferRepository.save(any(PointTransfer.class))).thenAnswer(call -> call.getArgument(0));
@@ -165,8 +173,10 @@ class TransferServiceTest {
 
     @Test
     void transferToNonMemberFailsWithNotFound() {
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, OUTSIDER))
-                .thenReturn(false);
+        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(outsider, "id", 99L);
+        when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
+        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, 99L)).thenReturn(false);
 
         assertThrows(
                 MemberNotFoundException.class,
@@ -177,7 +187,10 @@ class TransferServiceTest {
 
     @Test
     void nonMemberCannotTransfer() throws Exception {
-        when(groupService.requireMember(GROUP_ID, OUTSIDER))
+        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(outsider, "id", 99L);
+        when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
+        when(groupService.requireMember(GROUP_ID, 99L))
                 .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
 
         assertThrows(
@@ -188,7 +201,8 @@ class TransferServiceTest {
     }
 
     @Test
-    void transferInMissingGroupFailsWithNotFound() {
+    void transferInMissingGroupFailsWithNotFound() throws Exception {
+        when(userService.findByUsername(ANA)).thenReturn(Optional.of(ana));
         when(groupService.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
         assertThrows(
@@ -200,8 +214,11 @@ class TransferServiceTest {
 
     @Test
     void getTransfersReturnsGroupHistory() throws Exception {
+        when(userService.findByUsername(BOB)).thenReturn(Optional.of(bob));
         PointTransfer transfer = new PointTransfer(group, ANA, BOB, 10);
         when(transferRepository.findByGroupId(GROUP_ID)).thenReturn(List.of(transfer));
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, BOB_ID)).thenReturn(new GroupMember(group, bob, GroupRole.MEMBER));
 
         List<TransferDTO> history = transferService.getTransfers(GROUP_ID, BOB);
 
@@ -213,7 +230,11 @@ class TransferServiceTest {
 
     @Test
     void nonMemberCannotSeeTransferHistory() throws Exception {
-        when(groupService.requireMember(GROUP_ID, OUTSIDER))
+        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(outsider, "id", 99L);
+        when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
+        when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, 99L))
                 .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
 
         assertThrows(
@@ -221,7 +242,8 @@ class TransferServiceTest {
     }
 
     @Test
-    void getTransfersOfMissingGroupFailsWithNotFound() {
+    void getTransfersOfMissingGroupFailsWithNotFound() throws Exception {
+        when(userService.findByUsername(ANA)).thenReturn(Optional.of(ana));
         when(groupService.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
         assertThrows(GroupNotFoundException.class, () -> transferService.getTransfers(MISSING_GROUP_ID, ANA));

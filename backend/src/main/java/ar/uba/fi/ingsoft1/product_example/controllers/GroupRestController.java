@@ -209,8 +209,8 @@ class GroupRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
             @Valid @NotNull @RequestBody DebtLimitUpdateDTO data,
-            Authentication authentication)
+            @AuthenticationPrincipal JwtUserDetails user)
             throws GroupNotFoundException, MissingPermissionsException {
-        groupService.changeDebtLimit(groupId, authentication.getName(), data.debtLimit());
+        groupService.changeDebtLimit(groupId, user.userId(), data.debtLimit());
     }
 }

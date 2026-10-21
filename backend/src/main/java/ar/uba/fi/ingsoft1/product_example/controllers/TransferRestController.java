@@ -70,7 +70,7 @@ class TransferRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
             Authentication authentication)
-            throws GroupNotFoundException, MissingPermissionsException {
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
         return transferService.getTransfers(groupId, authentication.getName());
     }
 }

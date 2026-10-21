@@ -700,7 +700,7 @@ class GroupServiceTest {
     @Test
     void adminCanChangeDebtLimit() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_ADMIN))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
 
         groupService.changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
@@ -714,7 +714,7 @@ class GroupServiceTest {
     @Test
     void memberCannotChangeDebtLimit() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
 
         assertThrows(
@@ -730,7 +730,7 @@ class GroupServiceTest {
     @Test
     void reviewerCannotChangeDebtLimit() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, GROUP_MEMBER))
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.REVIEWER)));
 
         assertThrows(

@@ -179,7 +179,7 @@ class GroupRestControllerTest {
     @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
         when(groupService.createGroupAsGroupDTO(any(), eq(GROUP_MEMBER)))
-                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME));
+                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0));
 
         MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
@@ -451,7 +451,7 @@ class GroupRestControllerTest {
     /* ====== DEBT LIMIT TESTS - SCRUM-42 ====== */
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void updateDebtLimitReturnsNoContent() throws Exception {
         mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNoContent());
 
@@ -459,23 +459,23 @@ class GroupRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void updateDebtLimitWithNegativeValueReturnsBadRequest() throws Exception {
         mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":-1}")).andExpect(status().isBadRequest());
 
-        verify(groupService, never()).changeDebtLimit(any(Long.class), any(), any(Integer.class));
+        verify(groupService, never()).changeDebtLimit(any(Long.class), any(Long.class), any(Integer.class));
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void updateDebtLimitWithoutValueReturnsBadRequest() throws Exception {
         mockMvc.perform(patchDebtLimitRequest("{}")).andExpect(status().isBadRequest());
 
-        verify(groupService, never()).changeDebtLimit(any(Long.class), any(), any(Integer.class));
+        verify(groupService, never()).changeDebtLimit(any(Long.class), any(Long.class), any(Integer.class));
     }
 
     @Test
-    @WithMockUser(username = GROUP_MEMBER)
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void updateDebtLimitWithoutPermissionReturnsForbidden() throws Exception {
         String message = "Insufficient Permissions: Only the admin of the group can do this action";
         doThrow(new MissingPermissionsException(message))
@@ -487,7 +487,7 @@ class GroupRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void updateDebtLimitForMissingGroupReturnsNotFound() throws Exception {
         doThrow(new GroupNotFoundException(GROUP_ID)).when(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
 

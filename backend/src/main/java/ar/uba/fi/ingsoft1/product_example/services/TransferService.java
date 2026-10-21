@@ -17,5 +17,5 @@ public interface TransferService {
                     SelfTransferException, DebtLimitExceededException;
 
     List<TransferDTO> getTransfers(long groupId, String requesterUsername)
-            throws GroupNotFoundException, MissingPermissionsException;
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException;
 }
