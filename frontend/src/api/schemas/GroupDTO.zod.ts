@@ -12,11 +12,14 @@ export const groupDTONameMax = 64;
 
 
 export const groupDTONameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
+export const groupDTODebtLimitMin = 0;
+
 
 
 export const GroupDTO = zod.object({
   "id": zod.int().min(1).optional().describe('Unique identifier of the group'),
-  "name": zod.string().min(groupDTONameMin).max(groupDTONameMax).regex(groupDTONameRegExp).optional().describe('Alphanumeric display name between 3 and 64 characters')
+  "name": zod.string().min(groupDTONameMin).max(groupDTONameMax).regex(groupDTONameRegExp).optional().describe('Alphanumeric display name between 3 and 64 characters'),
+  "debtLimit": zod.int().min(groupDTODebtLimitMin).optional().describe('Maximum points a member of the group can owe')
 }).describe('Group returned by the groups API');
 
 export type GroupDTO = zod.input<typeof GroupDTO>;
