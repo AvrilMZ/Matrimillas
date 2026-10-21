@@ -20,7 +20,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
-@OpenAPIDefinition(info = @Info(title = "Simple Product App Backend"))
+@OpenAPIDefinition(info = @Info(title = "Matrimillas Backend"))
 @SecurityScheme(
         name = OpenApiConfiguration.BEARER_AUTH_SCHEME_KEY,
         type = SecuritySchemeType.HTTP,

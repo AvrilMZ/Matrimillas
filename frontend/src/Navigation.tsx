@@ -3,6 +3,7 @@ import { Route, Switch } from "wouter";
 import { useToken } from "@/TokenContext";
 import { DashboardShell } from "@/components/DashboardShell/DashboardShell";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
+import { BonusRulesScreen } from "@/screens/BonusRulesScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
@@ -46,8 +47,8 @@ export const Navigation = () => {
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
             </Route>
-            <Route path="/groups/:id/transfers">
-              <TransfersScreen />
+            <Route path="/groups/:id/bonus-rules">
+              <BonusRulesScreen />
             </Route>
             <Route path="/groups/:id/config/categories/new">
               <CategoryFormScreen />
