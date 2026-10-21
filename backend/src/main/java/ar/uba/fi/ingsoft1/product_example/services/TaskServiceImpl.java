@@ -8,6 +8,7 @@ import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
@@ -308,9 +309,27 @@ public class TaskServiceImpl implements TaskService {
 
         var reviewerUsername = reviewerMember.getUser().getUsername();
 
+        List<GroupMember> eligibleReviewers = submission.getEligibleReviewers();
+
+        if (submission.getAppealOf() != null) {
+            List<String> rejecters = submission.getAppealOf().getReviews().stream()
+                    .filter(review -> review.getResult().equals(TaskReviewResult.REJECTED))
+                    .map(review -> review.getReviewer().getUser().getUsername())
+                    .toList();
+
+            List<GroupMember> reviewersExceptRejecters = eligibleReviewers.stream()
+                    .filter(member -> !rejecters.contains(member.getUser().getUsername()))
+                    .toList();
+
+            if (!reviewersExceptRejecters.isEmpty()) {
+                eligibleReviewers = reviewersExceptRejecters;
+            }
+        }
+
         // Solo pueden revisar los reviewers elegibles para esta entrega
-        boolean isEligible = submission.getEligibleReviewers().stream()
+        boolean isEligible = eligibleReviewers.stream()
                 .anyMatch(member -> member.getUser().getUsername().equals(reviewerUsername));
+
         if (!isEligible) {
             throw new InsufficientGroupPermissionsException("You are not allowed to review this task submission.");
         }
