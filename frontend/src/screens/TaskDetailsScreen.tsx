@@ -3,6 +3,7 @@ import { useLocation, useParams } from "wouter";
 import { useGetTasksForGroup } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskDetails } from "@/components/TaskDetails/TaskDetails";
+import { TaskValuationGraph } from "@/components/TaskValuationGraph/TaskValuationGraph";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./TaskDetailsScreen.module.css";
@@ -51,6 +52,7 @@ export const TaskDetailsScreen = () => {
           onSubmit={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submit`)}
           onViewSubmissions={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submissions`)}
         />
+        <TaskValuationGraph taskId={selectedTaskId} />
       </main>
     </CommonLayout>
   );
