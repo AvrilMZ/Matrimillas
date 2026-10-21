@@ -4,6 +4,10 @@
     "skipLibCheck": true,
     "useDefineForClassFields": true,
 
+    /* Interop */
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+
     /* Bundler mode */
     "module": "esnext",
     "moduleResolution": "bundler",

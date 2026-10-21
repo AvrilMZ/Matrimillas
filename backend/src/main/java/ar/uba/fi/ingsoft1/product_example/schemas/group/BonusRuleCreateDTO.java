@@ -16,10 +16,10 @@ public record BonusRuleCreateDTO(
         @Schema(description = "Mathematical operation (SUM or PRODUCT)", example = "PRODUCT")
                 @NotNull(message = "Action type is required")
                 BonusAction action,
-        @Schema(description = "Positive integer value or multiplier", example = "2")
-                @NotNull(message = "Factor is required")
-                @Positive(message = "Factor must be a positive integer")
-                Integer factor,
+        @Schema(description = "Positive value or multiplier", example = "2")
+                @NotNull(message = "Value is required")
+                @Positive(message = "Value must be positive")
+                Double value,
         @Schema(description = "Trigger condition for the bonus rule", example = "WEEKEND")
                 @NotNull(message = "Condition type is required")
                 BonusConditionType conditionType,

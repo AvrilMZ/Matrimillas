@@ -1,9 +1,23 @@
 package ar.uba.fi.ingsoft1.product_example.model.bonusrule;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.time.LocalDate;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "group_bonus_rules")
@@ -26,19 +40,21 @@ public class BonusRule {
     private String name;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private BonusAction action;
+    @Column(name = "condition_type", nullable = false)
+    private BonusConditionType conditionType;
 
-    @Column(nullable = false)
-    private Integer factor;
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private BonusConditionType conditionType;
+    private BonusAction action;
 
-    private LocalDate startDate;
-
-    private LocalDate endDate;
+    @Column(name = "bonus_value", nullable = false)
+    private Double value;
 
     @Builder.Default
     @Column(nullable = false)

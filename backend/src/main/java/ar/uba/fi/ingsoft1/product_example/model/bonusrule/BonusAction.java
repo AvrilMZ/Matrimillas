@@ -8,5 +8,17 @@ public enum BonusAction {
     SUM,
 
     @Schema(description = "Multiplies base points by a factor")
-    PRODUCT
+    PRODUCT;
+
+    /**
+     * Validates that the value is coherent with the operation:
+     * SUM accepts any non-null value (including negative penalties),
+     * PRODUCT requires a strictly positive multiplier.
+     */
+    public boolean isValidValue(Double value) {
+        if (value == null) {
+            return false;
+        }
+        return this == SUM || value > 0;
+    }
 }

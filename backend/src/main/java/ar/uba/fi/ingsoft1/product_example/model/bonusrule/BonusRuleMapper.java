@@ -10,24 +10,26 @@ public class BonusRuleMapper {
     public BonusRule toEntity(BonusRuleCreateDTO dto) {
         return BonusRule.builder()
                 .name(dto.name())
-                .action(dto.action())
-                .factor(dto.factor())
                 .conditionType(dto.conditionType())
                 .startDate(dto.startDate())
                 .endDate(dto.endDate())
+                .action(dto.action())
+                .value(dto.value())
                 .active(true)
                 .build();
     }
 
     public BonusRuleDTO toDto(BonusRule entity) {
+        Long groupId = entity.getGroup() != null ? entity.getGroup().getId() : null;
         return new BonusRuleDTO(
                 entity.getId(),
+                groupId,
                 entity.getName(),
-                entity.getAction(),
-                entity.getFactor(),
                 entity.getConditionType(),
                 entity.getStartDate(),
                 entity.getEndDate(),
+                entity.getAction(),
+                entity.getValue(),
                 entity.getActive());
     }
 }
