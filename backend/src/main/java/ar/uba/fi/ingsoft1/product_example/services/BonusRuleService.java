@@ -8,16 +8,15 @@ import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusRuleRepository;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -42,8 +41,7 @@ public class BonusRuleService {
     @Transactional
     public BonusRuleDTO createBonusRule(long groupId, BonusRuleCreateDTO data, String username)
             throws GroupNotFoundException, MissingPermissionsException {
-        Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new GroupNotFoundException(groupId));
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
 
         verifyUserIsAdmin(groupId, username);
 
@@ -62,7 +60,8 @@ public class BonusRuleService {
         verifyGroupExists(groupId);
         verifyUserIsAdmin(groupId, username);
 
-        BonusRule rule = bonusRuleRepository.findByIdAndGroupId(ruleId, groupId)
+        BonusRule rule = bonusRuleRepository
+                .findByIdAndGroupId(ruleId, groupId)
                 .orElseThrow(() -> new IllegalArgumentException("Bonus rule not found with ID: " + ruleId));
 
         rule.setActive(false);
@@ -82,7 +81,8 @@ public class BonusRuleService {
     }
 
     private void verifyUserIsAdmin(long groupId, String username) throws MissingPermissionsException {
-        GroupMember member = groupMemberRepository.findByGroupIdAndUsername(groupId, username)
+        GroupMember member = groupMemberRepository
+                .findByGroupIdAndUsername(groupId, username)
                 .orElseThrow(() -> new MissingPermissionsException("User is not a member of group " + groupId));
 
         if (member.getRole() != GroupRole.ADMIN) {
@@ -93,7 +93,8 @@ public class BonusRuleService {
     private void validateDateRangeIfNeeded(BonusRuleCreateDTO data) {
         if (data.conditionType() == BonusConditionType.DATE_RANGE) {
             if (data.startDate() == null || data.endDate() == null) {
-                throw new IllegalArgumentException("Start date and end date are required when conditionType is DATE_RANGE");
+                throw new IllegalArgumentException(
+                        "Start date and end date are required when conditionType is DATE_RANGE");
             }
             if (data.startDate().isAfter(data.endDate())) {
                 throw new IllegalArgumentException("Start date cannot be after end date");
