@@ -47,6 +47,7 @@ function createTemplate(taskId: number, title: string): TaskDTO {
     approvalMethod: "NO_APPROVAL_NEEDED",
     priority: "MEDIUM",
     evidenceType: null,
+    averageValuation: 1,
     categoryName: "Tareas del hogar",
   };
 }

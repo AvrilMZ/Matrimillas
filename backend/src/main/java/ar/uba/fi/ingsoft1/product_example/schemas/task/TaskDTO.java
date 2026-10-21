@@ -52,4 +52,8 @@ public record TaskDTO(
         @Schema(example = "kupitinchi", description = "The name of the user who created the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Name must be alphanumeric")
                 @NotBlank(message = "creator is required")
-                String creator) {}
+                String creator,
+        @Schema(example = "5", description = "Value of the task")
+                @Min(value = 0, message = "Initial value must be a non-negative integer")
+                @NotBlank
+                long averageValuation) {}

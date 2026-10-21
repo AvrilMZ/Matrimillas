@@ -1,0 +1,78 @@
+.container {
+  margin-top: 1.5rem;
+  padding: 1.35rem 1.5rem 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--color-bg-surface-alt);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-text-muted-2);
+  font-size: 0.8rem;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1rem;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.axisLabel {
+  fill: var(--color-text-muted-2);
+  font-size: 0.7rem;
+}
+
+.area {
+  fill: var(--color-accent-alpha-12);
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.point {
+  fill: var(--color-accent);
+  stroke: var(--color-bg-surface-alt);
+  stroke-width: 2;
+}
+
+.status,
+.empty,
+.error {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+
+.status,
+.empty {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-danger);
+}

@@ -2,8 +2,11 @@ package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -13,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
@@ -23,20 +27,21 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -46,6 +51,13 @@ class TaskServiceTest {
     private static final Long SUBMISSION_ID = 20L;
     private static final Long CREATOR = 1L;
     private static final Long REVIEWER = 3L;
+    private static final long INITIAL_VALUATION = 10L;
+
+    /** A moment in which the voting period of a task is open. */
+    private static final Instant VOTING_OPEN = Instant.parse("2026-01-01T10:30:00Z");
+
+    /** A moment in which the voting period of a task is closed (last five minutes of the hour). */
+    private static final Instant VOTING_CLOSED = Instant.parse("2026-01-01T10:56:00Z");
 
     private TaskRepository taskRepository;
     private GroupRepository groupRepository;
@@ -53,6 +65,8 @@ class TaskServiceTest {
     private TaskSubmissionRepository submissionRepository;
     private TaskReviewRepository reviewRepository;
     private GroupMemberRepository groupMemberRepository;
+    private TaskValuationRepository taskValuationRepository;
+    private HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private FileService fileService;
     private Group group;
     private GroupMember creator;
@@ -72,6 +86,8 @@ class TaskServiceTest {
         groupMemberRepository = mock();
         fileService = mock();
         userService = mock();
+        taskValuationRepository = mock();
+        historicalTaskValuationRepository = mock();
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
                 "Creator",
@@ -95,6 +111,8 @@ class TaskServiceTest {
                 submissionRepository,
                 reviewRepository,
                 groupMemberRepository,
+                taskValuationRepository,
+                historicalTaskValuationRepository,
                 fileService);
 
         group = new Group("group-01", creatorUser);
@@ -104,6 +122,7 @@ class TaskServiceTest {
         category = group.addCategory("Household");
         category.setCooldown(Duration.ofDays(1));
         category.setMaxSubmissions(1);
+        final var initialValue = INITIAL_VALUATION;
         task = new Task(
                 group,
                 category,
@@ -113,7 +132,8 @@ class TaskServiceTest {
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
-                EvidenceType.IMAGE);
+                EvidenceType.IMAGE,
+                initialValue);
         ReflectionTestUtils.setField(task, "id", TASK_ID);
     }
 
@@ -137,7 +157,8 @@ class TaskServiceTest {
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
                         Optional.empty(),
-                        "Household"));
+                        "Household",
+                        10L));
 
         assertEquals("Clean kitchen", result.title());
         verify(taskRepository).save(any(Task.class));
@@ -160,7 +181,8 @@ class TaskServiceTest {
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
                                 Optional.empty(),
-                                "Missing")));
+                                "Missing",
+                                10L)));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
@@ -422,7 +444,8 @@ class TaskServiceTest {
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
-                null);
+                null,
+                INITIAL_VALUATION);
         TaskSubmission original = new TaskSubmission(taskWithoutEvidence, creator, null, "Done");
         ReflectionTestUtils.setField(original, "id", SUBMISSION_ID);
         original.addReview(new TaskReview(original, reviewer, TaskReviewResult.REJECTED, "Not done"));
@@ -505,5 +528,194 @@ class TaskServiceTest {
         TaskSubmission submission = new TaskSubmission(task, reviewer, "/submissions/20/evidence/x.png", "Done");
 
         assertFalse(ApprovalMethod.ALL_REVIEWERS_APPROVED.meetsConditionsForApproval(submission));
+    }
+
+    @Test
+    void createsValuationForGroupMember() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskValuationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 25, CREATOR));
+
+        verify(taskValuationRepository).save(any());
+        assertEquals(1, task.getValuations().size());
+        assertEquals(25L, task.getValuations().getFirst().getScore());
+        assertEquals(25L, task.getAverageValuation());
+    }
+
+    @Test
+    void createsValuationForMemberThatDidNotValueYet() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(taskValuationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 30, REVIEWER));
+
+        assertEquals(2, task.getValuations().size());
+        assertEquals(20L, task.getAverageValuation());
+        verify(taskValuationRepository).save(any());
+    }
+
+    @Test
+    void updatesValuationOfMemberThatAlreadyValued() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskValuationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 25, CREATOR));
+        atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 40, CREATOR));
+
+        assertEquals(1, task.getValuations().size());
+        assertEquals(40L, task.getAverageValuation());
+        verify(taskValuationRepository, times(2)).save(any());
+    }
+
+    @Test
+    void rejectsValuationWhenTaskIsNotActive() throws Exception {
+        var expiredTask = createTask("Expired task", Date.from(VOTING_OPEN.minus(1, ChronoUnit.DAYS)));
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(expiredTask));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+
+        atInstant(
+                VOTING_OPEN,
+                () -> assertThrows(
+                        ConflictException.class, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 25, CREATOR)));
+
+        verify(taskValuationRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsValuationDuringTheLastFiveMinutesOfTheHour() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+
+        atInstant(
+                VOTING_CLOSED,
+                () -> assertThrows(
+                        ConflictException.class, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 25, CREATOR)));
+
+        verify(taskValuationRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsValuationWhenTaskDoesNotExist() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.empty());
+
+        assertThrows(NoSuchEntityException.class, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 25, CREATOR));
+        verify(taskValuationRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsValuationWhenUserIsNotAMemberOfTheGroup() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        assertThrows(
+                MissingPermissionsException.class, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 25, CREATOR));
+        verify(taskValuationRepository, never()).save(any());
+    }
+
+    @Test
+    void listsHistoricalValuationsOfTask() throws Exception {
+        var firstClosing = Instant.parse("2026-01-01T10:00:00Z");
+        var secondClosing = Instant.parse("2026-01-01T11:00:00Z");
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(historicalTaskValuationRepository.findByTask(task))
+                .thenReturn(List.of(
+                        new HistoricalTaskValuation(task, firstClosing, 12L),
+                        new HistoricalTaskValuation(task, secondClosing, 18L)));
+
+        var result = taskService.getHistoricalTaskValuationsWithUser(TASK_ID, CREATOR);
+
+        assertEquals(2, result.size());
+        assertEquals(firstClosing, result.getFirst().timestamp());
+        assertEquals(12L, result.getFirst().value());
+        assertEquals(secondClosing, result.getLast().timestamp());
+        assertEquals(18L, result.getLast().value());
+    }
+
+    @Test
+    void rejectsHistoricalValuationsWhenTaskDoesNotExist() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.empty());
+
+        assertThrows(
+                NoSuchEntityException.class, () -> taskService.getHistoricalTaskValuationsWithUser(TASK_ID, CREATOR));
+    }
+
+    @Test
+    void rejectsHistoricalValuationsWhenUserIsNotAMemberOfTheGroup() throws Exception {
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(groupService.requireMember(GROUP_ID, CREATOR))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.getHistoricalTaskValuationsWithUser(TASK_ID, CREATOR));
+    }
+
+    @Test
+    void savesHistoricalValuationOfActiveTasksWhenVotingCloses() throws Exception {
+        var expiredTask = createTask("Expired task", new Date(System.currentTimeMillis() - 86_400_000));
+        when(taskRepository.findAll()).thenReturn(List.of(task, expiredTask));
+        when(historicalTaskValuationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        taskService.saveTaskValuationsAtClose();
+
+        var captor = ArgumentCaptor.forClass(HistoricalTaskValuation.class);
+        verify(historicalTaskValuationRepository, times(1)).save(captor.capture());
+        assertEquals(task, captor.getValue().getTask());
+        assertEquals(INITIAL_VALUATION, captor.getValue().getValue());
+        assertNotNull(captor.getValue().getClosingTime());
+    }
+
+    @Test
+    void mapsAverageValuationOfTaskToItsDTO() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        var filter = new TaskFilterDTO(
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+
+        var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR);
+
+        assertEquals(1, result.size());
+        assertEquals(INITIAL_VALUATION, result.getFirst().averageValuation());
+    }
+
+    private Task createTask(String title, Date dueDate) {
+        return new Task(
+                group,
+                category,
+                creator,
+                title,
+                1,
+                dueDate,
+                ApprovalMethod.ONE_REVIEWER_APPROVED,
+                TaskPriority.MEDIUM,
+                EvidenceType.IMAGE,
+                INITIAL_VALUATION);
+    }
+
+    /** Runs the given action with the clock frozen at the given instant. */
+    private void atInstant(Instant instant, ThrowingRunnable action) throws Exception {
+        try (MockedStatic<Instant> mockedInstant = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
+            mockedInstant.when(Instant::now).thenReturn(instant);
+            action.run();
+        }
+    }
+
+    @FunctionalInterface
+    private interface ThrowingRunnable {
+        void run() throws Exception;
     }
 }

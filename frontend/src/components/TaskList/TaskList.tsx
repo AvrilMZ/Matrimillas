@@ -22,7 +22,13 @@ export const TaskList = ({ groupId }: { groupId: number }) => {
   const canDelete = (task: TaskDTO) => task.status === "ACTIVE" && (userIsAdmin() || userCreatedTask(task));
 
   const task = tasks.map((task) => (
-    <TaskItem key={task.taskId} groupId={groupId} task={task} canDelete={canDelete(task)}></TaskItem>
+    <TaskItem
+      key={task.taskId}
+      groupId={groupId}
+      task={task}
+      canDelete={canDelete(task)}
+      currentUsername={userData?.data.username}
+    ></TaskItem>
   ));
 
   if (isPending) return <p className={styles.status}>Loading tasks...</p>;

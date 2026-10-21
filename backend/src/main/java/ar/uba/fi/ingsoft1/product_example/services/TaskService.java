@@ -5,6 +5,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
@@ -49,4 +50,10 @@ public interface TaskService {
 
     TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, long userId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException;
+
+    List<HistoricalTaskValuationDTO> getHistoricalTaskValuationsWithUser(Long taskId, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException;
+
+    void createOrUpdateTaskValuation(Long taskId, long value, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 }

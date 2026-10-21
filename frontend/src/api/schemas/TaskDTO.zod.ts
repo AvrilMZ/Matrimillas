@@ -12,6 +12,8 @@ export const taskDTOTitleMax = 64;
 
 export const taskDTOCategoryNameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
 export const taskDTOCreatorRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
+export const taskDTOAverageValuationMin = 0;
+
 
 
 export const TaskDTO = zod.object({
@@ -24,7 +26,8 @@ export const TaskDTO = zod.object({
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).describe('Task priority'),
   "evidenceType": zod.union([zod.literal('IMAGE'),zod.literal('VIDEO'),zod.literal('DOCUMENT'),zod.literal(null)]).nullable().describe('Type of evidence required for a submission. null means the task requires no evidence.'),
   "categoryName": zod.string().regex(taskDTOCategoryNameRegExp).describe('Category of the task'),
-  "creator": zod.string().regex(taskDTOCreatorRegExp).describe('The name of the user who created the task')
+  "creator": zod.string().regex(taskDTOCreatorRegExp).describe('The name of the user who created the task'),
+  "averageValuation": zod.int().min(taskDTOAverageValuationMin).describe('Value of the task')
 });
 
 export type TaskDTO = zod.input<typeof TaskDTO>;

@@ -5,11 +5,13 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.TaskValuation;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -80,6 +82,14 @@ public class Task {
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskSubmission> submissions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<TaskValuation> valuations = new ArrayList<>();
+
+    public List<TaskValuation> getValuations() {
+        return Collections.unmodifiableList(valuations);
+    }
+
     @Column(nullable = false)
     @Setter
     private String title;
@@ -132,7 +142,8 @@ public class Task {
             Date dueDate,
             ApprovalMethod approvalMethod,
             TaskPriority priority,
-            EvidenceType evidenceType) {
+            EvidenceType evidenceType,
+            long initialValuation) {
 
         if (idsMismatch(group.getId(), groupCategory.getGroup().getId())
                 || idsMismatch(group.getId(), creator.getGroup().getId()))
@@ -149,10 +160,17 @@ public class Task {
         this.approvalMethod = approvalMethod;
         this.priority = priority;
         this.evidenceType = evidenceType;
+
+        setValuation(creator, initialValuation);
     }
 
     private boolean idsMismatch(Long id1, Long id2) {
         return id1 != null && id2 != null && !id1.equals(id2);
+    }
+
+    public long getAverageValuation() {
+        long sum = valuations.stream().mapToLong(TaskValuation::getScore).sum();
+        return sum / valuations.size();
     }
 
     public void setCategory(GroupCategory groupCategory) {
@@ -161,6 +179,26 @@ public class Task {
         }
         this.groupCategory = groupCategory;
         this.categoryName = groupCategory.getName();
+    }
+
+    public TaskValuation setValuation(GroupMember member, long score) {
+        if (!member.getGroup().equals(this.group)) {
+            throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
+        }
+
+        TaskValuation valuation = valuations.stream()
+                .filter(v -> v.getMember().equals(member))
+                .findFirst()
+                .orElse(null);
+
+        if (valuation == null) {
+            valuation = new TaskValuation(member, this, score);
+            valuations.add(valuation);
+        } else {
+            valuation.setScore(score);
+        }
+
+        return valuation;
     }
 
     public TaskStatus getStatus() {

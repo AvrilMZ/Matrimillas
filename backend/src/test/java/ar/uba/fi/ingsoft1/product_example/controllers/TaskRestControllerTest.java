@@ -1,12 +1,14 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +25,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.HistoricalTaskValuationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
@@ -82,7 +85,8 @@ class TaskRestControllerTest {
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
                 "Household",
-                CREATOR);
+                CREATOR,
+                10L);
     }
 
     private TaskSubmissionDTO submissionDTO() {
@@ -240,5 +244,109 @@ class TaskRestControllerTest {
         doThrow(new NoSuchEntityException(TASK_ID)).when(taskService).deleteTaskWithUser(TASK_ID, 1L);
 
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createOrUpdateTaskValuationReturnsOk() throws Exception {
+        mockMvc.perform(put("/tasks/10/valuations/user_1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": 5}"))
+                .andExpect(status().isOk());
+
+        verify(taskService).createOrUpdateTaskValuation(TASK_ID, 5L, 1L);
+    }
+
+    @Test
+    @WithMockUser(username = "member")
+    void createOrUpdateTaskValuationForAnotherUserReturnsForbidden() throws Exception {
+        mockMvc.perform(put("/tasks/10/valuations/user_1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": 5}"))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).createOrUpdateTaskValuation(any(), anyLong(), any());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createOrUpdateTaskValuationWithValueBelowMinimumReturnsBadRequest() throws Exception {
+        mockMvc.perform(put("/tasks/10/valuations/user_1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": 0}"))
+                .andExpect(status().isBadRequest());
+
+        verify(taskService, never()).createOrUpdateTaskValuation(any(), anyLong(), any());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createOrUpdateTaskValuationOnClosedVotingPeriodReturnsConflict() throws Exception {
+        doThrow(new ConflictException("Task valuation cannot be created or updated in the last 5 minutes of the hour."))
+                .when(taskService)
+                .createOrUpdateTaskValuation(eq(TASK_ID), anyLong(), eq(1L));
+
+        mockMvc.perform(put("/tasks/10/valuations/user_1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": 5}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createOrUpdateTaskValuationOfMissingTaskReturnsNotFound() throws Exception {
+        doThrow(new NoSuchEntityException(TASK_ID))
+                .when(taskService)
+                .createOrUpdateTaskValuation(eq(TASK_ID), anyLong(), eq(1L));
+
+        mockMvc.perform(put("/tasks/10/valuations/user_1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": 5}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createOrUpdateTaskValuationWithoutGroupMembershipReturnsForbidden() throws Exception {
+        doThrow(new MissingPermissionsException("The user doesn't belong to the group"))
+                .when(taskService)
+                .createOrUpdateTaskValuation(eq(TASK_ID), anyLong(), eq(1L));
+
+        mockMvc.perform(put("/tasks/10/valuations/user_1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": 5}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void getHistoricalTaskValuationsReturnsOk() throws Exception {
+        when(taskService.getHistoricalTaskValuationsWithUser(TASK_ID, 1L))
+                .thenReturn(List.of(new HistoricalTaskValuationDTO(Instant.parse("2026-01-01T10:00:00Z"), 12L)));
+
+        mockMvc.perform(get("/tasks/10/valuations"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(1),
+                        jsonPath("$[0].timestamp").value("2026-01-01T10:00:00Z"),
+                        jsonPath("$[0].value").value(12));
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void getHistoricalTaskValuationsWithoutGroupMembershipReturnsForbidden() throws Exception {
+        doThrow(new MissingPermissionsException("The user doesn't belong to the group"))
+                .when(taskService)
+                .getHistoricalTaskValuationsWithUser(TASK_ID, 1L);
+
+        mockMvc.perform(get("/tasks/10/valuations")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void getHistoricalTaskValuationsOfMissingTaskReturnsNotFound() throws Exception {
+        doThrow(new NoSuchEntityException(TASK_ID)).when(taskService).getHistoricalTaskValuationsWithUser(TASK_ID, 1L);
+
+        mockMvc.perform(get("/tasks/10/valuations")).andExpect(status().isNotFound());
     }
 }

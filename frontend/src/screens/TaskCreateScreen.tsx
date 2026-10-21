@@ -19,6 +19,7 @@ const TaskFormSchema = z.object({
   approvalMethod: z.enum(["NO_APPROVAL_NEEDED", "ONE_REVIEWER_APPROVED", "ALL_REVIEWERS_APPROVED"]),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
   evidenceType: z.enum(["IMAGE", "VIDEO", "DOCUMENT", "NONE"]),
+  initialValue: z.string().regex(/^[1-9]\d*$/, "Value must be a positive integer"),
   categoryName: z.string().min(1, "Category is required"),
 });
 
@@ -49,6 +50,7 @@ export const TaskCreateScreen = () => {
       approvalMethod: "NO_APPROVAL_NEEDED" as "NO_APPROVAL_NEEDED" | "ONE_REVIEWER_APPROVED" | "ALL_REVIEWERS_APPROVED",
       priority: "MEDIUM" as "LOW" | "MEDIUM" | "HIGH",
       evidenceType: "NONE" as "IMAGE" | "VIDEO" | "DOCUMENT" | "NONE",
+      initialValue: "5",
       categoryName: "",
     },
     validators: {
@@ -64,6 +66,7 @@ export const TaskCreateScreen = () => {
           approvalMethod: value.approvalMethod,
           priority: value.priority,
           evidenceType: value.evidenceType === "NONE" ? undefined : value.evidenceType,
+          initialValue: Number(value.initialValue),
           categoryName: value.categoryName,
         },
       }),
@@ -76,6 +79,7 @@ export const TaskCreateScreen = () => {
     formData.setFieldValue("approvalMethod", task.approvalMethod);
     formData.setFieldValue("priority", task.priority);
     formData.setFieldValue("evidenceType", task.evidenceType ?? "NONE");
+    formData.setFieldValue("initialValue", String(task.averageValuation));
     formData.setFieldValue("categoryName", task.categoryName);
   };
 
@@ -174,6 +178,10 @@ export const TaskCreateScreen = () => {
                       ]}
                     />
                   )}
+                />
+                <formData.AppField
+                  name="initialValue"
+                  children={(field) => <field.NumberField label="Initial value:" />}
                 />
                 <formData.AppField name="categoryName" children={(field) => <field.TextField label="Category:" />} />
               </formData.FormContainer>

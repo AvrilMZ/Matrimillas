@@ -38,4 +38,7 @@ public record CreateTaskDTO(
         @Schema(example = "MyCategory", description = "Category of the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
                 @NotBlank(message = "Category is required")
-                String categoryName) {}
+                String categoryName,
+        @Schema(example = "2", minimum = "1", description = "Value of the task")
+                @Min(value = 1, message = "Value must be at least 1")
+                long initialValue) {}
