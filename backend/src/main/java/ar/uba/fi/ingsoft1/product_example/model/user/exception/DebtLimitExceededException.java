@@ -4,6 +4,6 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 
 public class DebtLimitExceededException extends ConflictException {
     public DebtLimitExceededException(int pointsToRecover) {
-        super("La operación supera el límite de deuda. Necesitás recuperar " + pointsToRecover + " puntos.");
+        super("This operation exceeds the group's debt limit by " + pointsToRecover + " points.");
     }
 }
