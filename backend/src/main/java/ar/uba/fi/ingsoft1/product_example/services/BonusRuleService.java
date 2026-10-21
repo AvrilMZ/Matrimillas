@@ -27,20 +27,20 @@ public class BonusRuleService {
     private final BonusRuleMapper bonusRuleMapper;
 
     @Transactional(readOnly = true)
-    public List<BonusRuleDTO> getBonusRules(long groupId, String username)
+    public List<BonusRuleDTO> getBonusRules(long groupId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
         verifyGroupExists(groupId);
-        groupService.requireMember(groupId, username);
+        groupService.requireMember(groupId, userId);
 
         return bonusRuleRepository.findAllByGroupIdAndActiveTrue(groupId).stream()
                 .map(bonusRuleMapper::toDto)
                 .toList();
     }
 
-    public BonusRuleDTO createBonusRule(long groupId, BonusRuleCreateDTO dto, String username)
+    public BonusRuleDTO createBonusRule(long groupId, BonusRuleCreateDTO dto, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
         verifyGroupExists(groupId);
-        groupService.requireAdmin(groupId, username);
+        groupService.requireAdmin(groupId, userId);
 
         if (!dto.action().isValidValue(dto.value())) {
             throw new IllegalArgumentException("Invalid value for the selected action: " + dto.value());
@@ -63,10 +63,10 @@ public class BonusRuleService {
         return bonusRuleMapper.toDto(saved);
     }
 
-    public void deleteBonusRule(long groupId, long ruleId, String username)
+    public void deleteBonusRule(long groupId, long ruleId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
         verifyGroupExists(groupId);
-        groupService.requireAdmin(groupId, username);
+        groupService.requireAdmin(groupId, userId);
 
         BonusRule rule = bonusRuleRepository
                 .findByIdAndGroupId(ruleId, groupId)

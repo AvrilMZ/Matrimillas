@@ -25,6 +25,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -37,7 +38,6 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * Web Layer Tests
  * SCRUM-97: Bonus rules of bonification
- *
  * The BonusRuleService is mocked; only the HTTP contract is verified
  * (routing, status codes, request validation and error mapping).
  */
@@ -47,7 +47,8 @@ class GroupBonusRuleRestControllerTest {
 
     private static final Long GROUP_ID = 1L;
     private static final Long RULE_ID = 10L;
-    private static final String GROUP_ADMIN = "user_1";
+    private static final String GROUP_ADMIN_USERNAME = "user_1";
+    private static final Long GROUP_ADMIN_ID = 1L;
     private static final String RULES_URL = "/groups/1/bonus-rules";
     private static final String RULE_URL = RULES_URL + "/" + RULE_ID;
 
@@ -56,6 +57,11 @@ class GroupBonusRuleRestControllerTest {
 
     @MockitoBean
     private BonusRuleService bonusRuleService;
+
+    @BeforeEach
+    void resolveAuthenticatedUser() {
+        TestAuthentication.installJwtPrincipal();
+    }
 
     private BonusRuleDTO bonusRuleDTO() {
         return new BonusRuleDTO(
@@ -73,9 +79,9 @@ class GroupBonusRuleRestControllerTest {
     /* ====== GET ====== */
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void getBonusRulesReturnsOk() throws Exception {
-        when(bonusRuleService.getBonusRules(eq(GROUP_ID), eq(GROUP_ADMIN))).thenReturn(List.of(bonusRuleDTO()));
+        when(bonusRuleService.getBonusRules(eq(GROUP_ID), eq(GROUP_ADMIN_ID))).thenReturn(List.of(bonusRuleDTO()));
 
         mockMvc.perform(get(RULES_URL))
                 .andExpectAll(
@@ -91,7 +97,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void getBonusRulesForMissingGroupReturnsNotFound() throws Exception {
         when(bonusRuleService.getBonusRules(eq(GROUP_ID), any()))
                 .thenThrow(new NoSuchEntityException("Group not found: " + GROUP_ID));
@@ -100,7 +106,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void getBonusRulesAsOutsiderReturnsForbidden() throws Exception {
         when(bonusRuleService.getBonusRules(eq(GROUP_ID), any()))
                 .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
@@ -111,9 +117,9 @@ class GroupBonusRuleRestControllerTest {
     /* ====== POST ====== */
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleReturnsCreated() throws Exception {
-        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN)))
+        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
                 .thenReturn(bonusRuleDTO());
 
         mockMvc.perform(
@@ -129,7 +135,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createDateRangeBonusRuleReturnsCreated() throws Exception {
         BonusRuleDTO dto = new BonusRuleDTO(
                 RULE_ID,
@@ -141,7 +147,7 @@ class GroupBonusRuleRestControllerTest {
                 BonusAction.SUM,
                 5.0,
                 true);
-        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN)))
+        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
                 .thenReturn(dto);
 
         mockMvc.perform(
@@ -157,7 +163,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleWithBlankNameReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -168,7 +174,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleWithoutActionReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -179,7 +185,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleWithoutValueReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -190,7 +196,7 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleWithMalformedBodyReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Broken\","))
                 .andExpect(status().isBadRequest());
@@ -199,9 +205,9 @@ class GroupBonusRuleRestControllerTest {
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleWithInvalidDateRangeThrowsIllegalArgument() throws Exception {
-        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN)))
+        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
                 .thenThrow(new IllegalArgumentException("Invalid date range for bonus rule"));
 
         var exception = assertThrows(
@@ -242,15 +248,15 @@ class GroupBonusRuleRestControllerTest {
     /* ====== DELETE ====== */
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void deleteBonusRuleReturnsNoContent() throws Exception {
         mockMvc.perform(delete(RULE_URL)).andExpect(status().isNoContent());
 
-        verify(bonusRuleService).deleteBonusRule(GROUP_ID, RULE_ID, GROUP_ADMIN);
+        verify(bonusRuleService).deleteBonusRule(GROUP_ID, RULE_ID, GROUP_ADMIN_ID);
     }
 
     @Test
-    @WithMockUser(username = GROUP_ADMIN)
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void deleteMissingBonusRuleReturnsNotFound() throws Exception {
         doThrow(new NoSuchEntityException("Bonus rule not found: " + RULE_ID))
                 .when(bonusRuleService)

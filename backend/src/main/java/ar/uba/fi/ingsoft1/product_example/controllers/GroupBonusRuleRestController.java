@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
@@ -16,7 +17,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,9 +51,9 @@ public class GroupBonusRuleRestController {
     public List<BonusRuleDTO> getBonusRules(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
-            Authentication authentication)
+            @AuthenticationPrincipal JwtUserDetails userDetails)
             throws NoSuchEntityException, MissingPermissionsException {
-        return bonusRuleService.getBonusRules(groupId, authentication.getName());
+        return bonusRuleService.getBonusRules(groupId, userDetails.userId());
     }
 
     @PostMapping
@@ -71,9 +72,9 @@ public class GroupBonusRuleRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
             @Valid @RequestBody BonusRuleCreateDTO dto,
-            Authentication authentication)
+            @AuthenticationPrincipal JwtUserDetails userDetails)
             throws NoSuchEntityException, MissingPermissionsException {
-        return bonusRuleService.createBonusRule(groupId, dto, authentication.getName());
+        return bonusRuleService.createBonusRule(groupId, dto, userDetails.userId());
     }
 
     @DeleteMapping("/{ruleId}")
@@ -88,8 +89,8 @@ public class GroupBonusRuleRestController {
             @Parameter(description = "Unique identifier of the bonus rule", example = "10", required = true)
                     @PathVariable
                     long ruleId,
-            Authentication authentication)
+            @AuthenticationPrincipal JwtUserDetails userDetails)
             throws NoSuchEntityException, MissingPermissionsException {
-        bonusRuleService.deleteBonusRule(groupId, ruleId, authentication.getName());
+        bonusRuleService.deleteBonusRule(groupId, ruleId, userDetails.userId());
     }
 }
