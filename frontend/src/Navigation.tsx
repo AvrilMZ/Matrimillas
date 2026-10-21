@@ -20,6 +20,8 @@ import { TaskSubmissionsScreen } from "@/screens/TaskSubmissionsScreen";
 import { TaskSubmitScreen } from "@/screens/TaskSubmitScreen";
 
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
+import {GroupInvitationScreen} from "@/screens/GroupInvitationScreen.tsx";
+import {GroupInvitationStatus} from "@/screens/GroupInvitationStatus.tsx";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -65,6 +67,12 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id">
               <GroupScreen />
+            </Route>
+            <Route path="/groups/:id/invitations">
+              <GroupInvitationScreen />
+            </Route>
+            <Route path="/groups/invitations/:token">
+              <GroupInvitationStatus />
             </Route>
             <Route path="/">
               <MainScreen />
