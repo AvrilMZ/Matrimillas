@@ -14,35 +14,34 @@ import java.util.Optional;
 
 public interface GroupService {
 
-    List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, String username);
+    List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, Long userId);
 
-    boolean groupMemberHasRole(long groupId, String username, GroupRole role);
+    boolean groupMemberHasRole(long groupId, Long userId, GroupRole role);
 
-    GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, String requesterUsername)
+    GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, String requesterUsername)
+    List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException;
 
     GroupCategoryDTO updateGroupCategoryAsDTO(
-            long groupId, String categoryName, ModifyGroupCategory groupCategoryDTO, String requesterUsername)
+            long groupId, String categoryName, ModifyGroupCategory groupCategoryDTO, Long requesterId)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException;
 
-    Optional<GroupDTO> getGroupByIdForUser(long id, String username) throws MissingPermissionsException;
+    Optional<GroupDTO> getGroupByIdForUser(long id, Long userId) throws MissingPermissionsException;
 
-    GroupDTO createGroupAsGroupDTO(GroupCreateDTO data, String creatorUsername) throws UserNotFoundException;
+    GroupDTO createGroupAsGroupDTO(GroupCreateDTO data, Long creatorId) throws UserNotFoundException;
 
-    List<GroupMemberDTO> getMembersAsGroupMemberDTO(long groupId, String username)
+    List<GroupMemberDTO> getMembersAsGroupMemberDTO(long groupId, Long userId)
             throws GroupNotFoundException, MissingPermissionsException;
 
-    void inviteMember(long groupId, String inviterUsername, String identifier)
+    void inviteMember(long groupId, Long inviterId, Long invitedId)
             throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException;
 
-    GroupCategoryDTO createGroupCategoryAsDTO(
-            long groupId, CreateGroupCategoryDTO groupCategoryDTO, String creatorUsername)
+    GroupCategoryDTO createGroupCategoryAsDTO(long groupId, CreateGroupCategoryDTO groupCategoryDTO, Long creatorId)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException;
 
-    GroupMemberDTO changeMemberRole(long groupId, String requesterUsername, String targetUsername, GroupRole newRole)
+    GroupMemberDTO changeMemberRole(long groupId, Long requesterId, Long targetId, GroupRole newRole)
             throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
                     AdminRoleConflictException;
 }

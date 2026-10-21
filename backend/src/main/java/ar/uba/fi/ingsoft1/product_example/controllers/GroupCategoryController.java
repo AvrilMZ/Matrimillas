@@ -3,10 +3,12 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CreateGroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,7 +17,7 @@ import java.net.URI;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,10 +26,12 @@ import org.springframework.web.bind.annotation.*;
 public class GroupCategoryController {
 
     private final GroupService groupService;
+    private final UserService userService;
 
     @Autowired
-    public GroupCategoryController(GroupService groupService) {
+    public GroupCategoryController(GroupService groupService, UserService userService) {
         this.groupService = groupService;
+        this.userService = userService;
     }
 
     @GetMapping(produces = "application/json")
@@ -36,9 +40,10 @@ public class GroupCategoryController {
                 @ApiResponse(responseCode = "200", description = "List of categories"),
                 @ApiResponse(responseCode = "404", description = "Group not found")
             })
-    ResponseEntity<List<GroupCategoryDTO>> getCategories(@PathVariable Long groupId, Authentication authentication)
+    ResponseEntity<List<GroupCategoryDTO>> getCategories(
+            @PathVariable Long groupId, @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
-        var categories = groupService.getGroupCategoriesForUser(groupId, authentication.getName());
+        var categories = groupService.getGroupCategoriesForUser(groupId, user.userId());
         return ResponseEntity.ok(categories);
     }
 
@@ -49,9 +54,9 @@ public class GroupCategoryController {
                 @ApiResponse(responseCode = "404", description = "Group or category not found")
             })
     ResponseEntity<GroupCategoryDTO> getCategory(
-            @PathVariable Long groupId, @PathVariable String categoryName, Authentication authentication)
+            @PathVariable Long groupId, @PathVariable String categoryName, @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
-        var category = groupService.getGroupCategoryForUser(groupId, categoryName, authentication.getName());
+        var category = groupService.getGroupCategoryForUser(groupId, categoryName, user.userId());
         return ResponseEntity.ok(category);
     }
 
@@ -64,10 +69,10 @@ public class GroupCategoryController {
     ResponseEntity<GroupCategoryDTO> createCategory(
             @PathVariable Long groupId,
             @Valid @RequestBody CreateGroupCategoryDTO categoryDTO,
-            Authentication authentication)
+            @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException {
 
-        var groupCategoryDTO = groupService.createGroupCategoryAsDTO(groupId, categoryDTO, authentication.getName());
+        var groupCategoryDTO = groupService.createGroupCategoryAsDTO(groupId, categoryDTO, user.userId());
 
         return ResponseEntity.created(URI.create("/groups/" + groupId + "/categories/" + groupCategoryDTO.name()))
                 .body(groupCategoryDTO);
@@ -83,10 +88,9 @@ public class GroupCategoryController {
             @PathVariable Long groupId,
             @PathVariable String categoryName,
             @Valid @RequestBody ModifyGroupCategory categoryDTO,
-            Authentication authentication)
+            @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException {
-        var groupCategoryDTO =
-                groupService.updateGroupCategoryAsDTO(groupId, categoryName, categoryDTO, authentication.getName());
+        var groupCategoryDTO = groupService.updateGroupCategoryAsDTO(groupId, categoryName, categoryDTO, user.userId());
         return ResponseEntity.ok(groupCategoryDTO);
     }
 }

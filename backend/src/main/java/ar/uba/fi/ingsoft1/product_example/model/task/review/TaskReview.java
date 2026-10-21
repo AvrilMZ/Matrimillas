@@ -33,6 +33,11 @@ public class TaskReview {
     @JoinColumn(name = "reviewer_member_id", nullable = false)
     private GroupMember reviewer;
 
+    // TODO for implementation of revision requests
+    //    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    //    @JoinColumns(...)
+    //    private SubmissionParticipant revisionRequestedBy;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TaskReviewResult result;

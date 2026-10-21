@@ -1,4 +1,4 @@
-export * from './bonus-rules/index';
+export * from './evidence/index';
 export * from './group-categories/index';
 export * from './groups/index';
 export * from './sessions/index';

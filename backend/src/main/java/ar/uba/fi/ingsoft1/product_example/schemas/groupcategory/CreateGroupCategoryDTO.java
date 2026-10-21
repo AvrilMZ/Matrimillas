@@ -20,17 +20,12 @@ public record CreateGroupCategoryDTO(
                 @Size(min = 3, max = 32, message = "Name must be between 3 and 32 characters")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Name must be alphanumeric")
                 String name,
-        @Schema(
-                        example = "5",
-                        minimum = "1",
-                        description = "Maximum number of submissions for the group category",
-                        nullable = true)
+        @Schema(example = "5", minimum = "1", description = "Maximum number of submissions for the group category")
                 Optional<@Min(value = 1, message = "Maximum submissions must be at least 1") Integer> maxSubmissions,
         @Schema(
                         type = "string",
                         format = "duration",
                         example = "PT1H",
                         description =
-                                "Cooldown period between submissions for the group category in ISO-8601 duration format",
-                        nullable = true)
+                                "Cooldown period between submissions for the group category in ISO-8601 duration format")
                 Optional<Duration> cooldown) {}

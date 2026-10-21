@@ -12,8 +12,8 @@ public class TaskMapper {
                 task.getDueDate(),
                 task.getApprovalMethod(),
                 task.getPriority(),
-                task.getEvidenceType(),
-                task.getCategoryName(),
-                task.getCreator().getUsername());
+                task.getEvidenceType().orElse(null),
+                task.getGroupCategory().getName(),
+                task.getCreator().getUser().getUsername());
     }
 }

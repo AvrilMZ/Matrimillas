@@ -2,24 +2,24 @@ package ar.uba.fi.ingsoft1.product_example.schemas.task;
 
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record TaskSubmissionDTO(
         Long id,
         Long taskId,
         String submittedByUsername,
         String comment,
-        TaskEvidenceDTO evidence,
+        String evidenceUrl,
         TaskSubmissionStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime completedAt) {
+        Instant createdAt,
+        Instant completedAt) {
     public static TaskSubmissionDTO fromEntity(TaskSubmission submission) {
         return new TaskSubmissionDTO(
                 submission.getId(),
                 submission.getTask().getId(),
-                submission.getSubmittedBy().getUsername(),
+                submission.getSubmitter().getUser().getUsername(),
                 submission.getComment(),
-                new TaskEvidenceDTO(submission.getEvidenceType(), submission.getEvidenceUrl()),
+                submission.getEvidenceUrl(),
                 submission.getStatus(),
                 submission.getCreatedAt(),
                 submission.getCompletedAt());

@@ -3,6 +3,8 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
@@ -14,30 +16,33 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import java.util.List;
 
 public interface TaskService {
+    Long getTaskIdForSubmission(Long submissionId) throws NoSuchEntityException;
+
     Long getGroupIdForTask(Long taskId) throws NoSuchEntityException;
 
-    List<TaskDTO> getTasksForGroupWithUser(Long groupId, String username)
+    List<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, String username)
+    List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    TaskDTO createTaskWithUser(Long groupId, String creatorUsername, CreateTaskDTO createTaskDTO)
+    TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    void seedTasksForGroup(Long groupId, String creatorUsername) throws NoSuchEntityException;
+    void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException;
 
-    TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, String username)
+    TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    void deleteTaskWithUser(Long taskId, String username) throws NoSuchEntityException, MissingPermissionsException;
+    void deleteTaskWithUser(Long taskId, Long userId) throws NoSuchEntityException, MissingPermissionsException;
 
-    TaskSubmissionDTO submitTask(Long taskId, TaskSubmissionCreateDTO dto, String username)
+    TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException,
+                    InvalidEvidenceException;
+
+    List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    List<TaskSubmissionDTO> getSubmissionsByTask(Long taskId, String username)
-            throws NoSuchEntityException, MissingPermissionsException;
-
-    TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, String reviewerUsername)
+    TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, Long reviewerId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 }

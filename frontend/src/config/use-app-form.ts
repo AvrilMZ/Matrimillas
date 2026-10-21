@@ -3,6 +3,7 @@ import { createFormHook } from "@tanstack/react-form";
 import { FormContainer } from "@/components/form-components/FormContainer/FormContainer";
 import {
   DateField,
+  FileField,
   NumberField,
   PasswordField,
   SelectField,
@@ -19,6 +20,7 @@ export const { useAppForm } = createFormHook({
     PasswordField,
     DateField,
     NumberField,
+    FileField,
     SelectField,
   },
   formComponents: {

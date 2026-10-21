@@ -63,6 +63,8 @@ public class SecurityConfig {
                         .authenticated()
                         .requestMatchers("/tasks/**")
                         .authenticated()
+                        .requestMatchers(HttpMethod.GET, "/submissions/*/evidence/**")
+                        .authenticated()
                         .requestMatchers("/submissions/**")
                         .authenticated()
                         .requestMatchers(HttpMethod.POST, "/brands")

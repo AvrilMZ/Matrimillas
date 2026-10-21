@@ -42,6 +42,7 @@ class UserServiceTest {
     private static final String PASSWORD = "password";
     private static final String DISPLAY_NAME = "My Real Name";
     private static final String EMAIL = "user@example.com";
+    private static final Long USER_ID = 1L;
 
     @BeforeEach
     void setup() {
@@ -55,6 +56,7 @@ class UserServiceTest {
 
         when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(defaultUser));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(defaultUser));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(defaultUser));
 
         var key = "0".repeat(64);
         jwtService = new JwtService(key, 3600000L);
@@ -129,7 +131,7 @@ class UserServiceTest {
 
     @Test
     void deleteUserRemovesTheAccount() throws Exception {
-        userService.deleteUser(USERNAME);
+        userService.deleteUser(USER_ID);
 
         ArgumentCaptor<User> deletedUser = ArgumentCaptor.forClass(User.class);
         verify(userRepository).delete(deletedUser.capture());
@@ -139,14 +141,14 @@ class UserServiceTest {
 
     @Test
     void deleteUserDropsItsRefreshTokens() throws Exception {
-        userService.deleteUser(USERNAME);
+        userService.deleteUser(USER_ID);
 
         verify(refreshTokenService).deleteFor(any(User.class));
     }
 
     @Test
     void deleteNonexistentUserFails() {
-        assertThrows(UserNotFoundException.class, () -> userService.deleteUser(USERNAME + "_wrong"));
+        assertThrows(UserNotFoundException.class, () -> userService.deleteUser(USER_ID + 1));
 
         verify(userRepository, never()).delete(any(User.class));
     }
@@ -157,7 +159,7 @@ class UserServiceTest {
     void updateUserChangesDisplayName() throws Exception {
         when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
-        User updated = userService.updateUser(USERNAME, new UserUpdateDTO(Optional.of("New Name"), Optional.empty()));
+        User updated = userService.updateUser(USER_ID, new UserUpdateDTO(Optional.of("New Name"), Optional.empty()));
 
         assertEquals("New Name", updated.getDisplayName());
         assertEquals(EMAIL, updated.getEmail());
@@ -168,7 +170,7 @@ class UserServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
         User updated =
-                userService.updateUser(USERNAME, new UserUpdateDTO(Optional.empty(), Optional.of("new@example.com")));
+                userService.updateUser(USER_ID, new UserUpdateDTO(Optional.empty(), Optional.of("new@example.com")));
 
         assertEquals("new@example.com", updated.getEmail());
         assertEquals(DISPLAY_NAME, updated.getDisplayName());
@@ -181,7 +183,7 @@ class UserServiceTest {
         assertThrows(
                 DuplicateEntityException.class,
                 () -> userService.updateUser(
-                        USERNAME, new UserUpdateDTO(Optional.empty(), Optional.of("taken@example.com"))));
+                        USER_ID, new UserUpdateDTO(Optional.empty(), Optional.of("taken@example.com"))));
 
         verify(userRepository, never()).save(any(User.class));
     }
@@ -191,7 +193,7 @@ class UserServiceTest {
         assertThrows(
                 UserNotFoundException.class,
                 () -> userService.updateUser(
-                        USERNAME + "_wrong", new UserUpdateDTO(Optional.of("New Name"), Optional.empty())));
+                        USER_ID + 1, new UserUpdateDTO(Optional.of("New Name"), Optional.empty())));
 
         verify(userRepository, never()).save(any(User.class));
     }
@@ -214,7 +216,7 @@ class UserServiceTest {
 
     @Test
     void resetPasswordAndLogin_validToken_updatesPasswordAndReturnsTokens() throws InvalidTokenException {
-        String token = jwtService.createToken(new JwtUserDetails(USERNAME, UserRole.USER));
+        String token = jwtService.createToken(new JwtUserDetails(USER_ID, USERNAME, UserRole.USER));
 
         TokenDTO tokens = userService.resetPasswordAndLogin(token, "NewPassword123$");
 
@@ -232,7 +234,7 @@ class UserServiceTest {
 
     @Test
     void resetPasswordAndLogin_userNotFoundInDb_throwsInvalidTokenException() {
-        String token = jwtService.createToken(new JwtUserDetails("ghost_user", UserRole.USER));
+        String token = jwtService.createToken(new JwtUserDetails(99L, "ghost_user", UserRole.USER));
 
         assertThrows(InvalidTokenException.class, () -> userService.resetPasswordAndLogin(token, "NewPassword123$"));
     }

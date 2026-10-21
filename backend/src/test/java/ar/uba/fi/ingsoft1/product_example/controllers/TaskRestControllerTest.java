@@ -2,12 +2,10 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,21 +20,25 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
+import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -55,6 +57,19 @@ class TaskRestControllerTest {
 
     @MockitoBean
     private TaskService taskService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @BeforeEach
+    void resolveUsers() throws Exception {
+        TestAuthentication.installJwtPrincipal();
+        when(userService.getUserIdByUsername(any())).thenAnswer(i -> switch (i.getArgument(0, String.class)) {
+            case REVIEWER -> 3L;
+            case "member" -> 2L;
+            default -> 1L;
+        });
+    }
 
     private TaskDTO taskDTO() {
         return new TaskDTO(
@@ -76,9 +91,9 @@ class TaskRestControllerTest {
                 TASK_ID,
                 CREATOR,
                 "Done",
-                new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence"),
+                "https://example.com/evidence",
                 TaskSubmissionStatus.PENDING,
-                LocalDateTime.now(),
+                Instant.now(),
                 null);
     }
 
@@ -90,8 +105,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = CREATOR)
     void listTasksReturnsOk() throws Exception {
-        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(CREATOR)))
-                .thenReturn(List.of(taskDTO()));
+        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(1L))).thenReturn(List.of(taskDTO()));
 
         mockMvc.perform(get("/groups/1/tasks"))
                 .andExpectAll(
@@ -104,35 +118,42 @@ class TaskRestControllerTest {
 
     @Test
     @WithMockUser(username = CREATOR)
-    void submitTaskReturnsCreated() throws Exception {
-        when(taskService.submitTask(eq(TASK_ID), any(), eq(CREATOR))).thenReturn(submissionDTO());
+    void submitTaskWithMultipartFileReturnsCreated() throws Exception {
+        when(taskService.submitTaskWithUser(eq(TASK_ID), any(), eq(1L))).thenReturn(submissionDTO());
 
-        mockMvc.perform(post("/tasks/10/submissions")
-                        .content("{\"comment\":\"Done\","
-                                + "\"evidence\":{\"type\":\"IMAGE\",\"url\":\"https://example.com/evidence\"}}")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpectAll(
-                        status().isCreated(),
-                        jsonPath("$.taskId").value(TASK_ID),
-                        jsonPath("$.submittedByUsername").value(CREATOR),
-                        jsonPath("$.evidence.type").value("IMAGE"));
+        mockMvc.perform(multipart("/tasks/10/submissions")
+                        .file(new MockMultipartFile("file", "evidence.png", "image/png", "evidence".getBytes()))
+                        .param("type", "IMAGE")
+                        .param("comment", "Done"))
+                .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
     }
 
     @Test
     @WithMockUser(username = CREATOR)
-    void submitTaskWithoutEvidenceReturnsBadRequest() throws Exception {
-        mockMvc.perform(post("/tasks/10/submissions")
-                        .content("{\"comment\":\"No attachment\"}")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isBadRequest());
+    void submitTaskWithoutEvidenceTypeReturnsCreated() throws Exception {
+        when(taskService.submitTaskWithUser(eq(TASK_ID), any(), eq(1L))).thenReturn(submissionDTO());
 
-        verify(taskService, never()).submitTask(any(), any(), any());
+        mockMvc.perform(multipart("/tasks/10/submissions").param("comment", "No attachment"))
+                .andExpect(status().isCreated());
+
+        verify(taskService, times(1)).submitTaskWithUser(any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void submitTaskWithMissingEvidenceReturnsBadRequest() throws Exception {
+        doThrow(new InvalidEvidenceException("Evidence file is required"))
+                .when(taskService)
+                .submitTaskWithUser(eq(TASK_ID), any(), eq(1L));
+
+        mockMvc.perform(multipart("/tasks/10/submissions").param("type", "IMAGE"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     @WithMockUser(username = CREATOR)
     void listTaskSubmissionsReturnsOk() throws Exception {
-        when(taskService.getSubmissionsByTask(TASK_ID, CREATOR)).thenReturn(List.of(submissionDTO()));
+        when(taskService.getSubmissionsByTask(TASK_ID, 1L)).thenReturn(List.of(submissionDTO()));
 
         mockMvc.perform(get("/tasks/10/submissions"))
                 .andExpectAll(
@@ -144,8 +165,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = REVIEWER)
     void reviewSubmissionReturnsCreated() throws Exception {
-        when(taskService.reviewSubmission(eq(SUBMISSION_ID), any(), eq(REVIEWER)))
-                .thenReturn(reviewDTO());
+        when(taskService.reviewSubmission(eq(SUBMISSION_ID), any(), eq(3L))).thenReturn(reviewDTO());
 
         mockMvc.perform(post("/submissions/20/reviews")
                         .content("{\"result\":\"APPROVED\",\"comment\":\"Looks good\"}")
@@ -173,7 +193,7 @@ class TaskRestControllerTest {
     void duplicateReviewReturnsConflict() throws Exception {
         doThrow(new ConflictException("You've already sent a review for this task submission."))
                 .when(taskService)
-                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(REVIEWER));
+                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(3L));
 
         mockMvc.perform(post("/submissions/20/reviews")
                         .content("{\"result\":\"APPROVED\"}")
@@ -186,7 +206,7 @@ class TaskRestControllerTest {
     void missingSubmissionReturnsNotFound() throws Exception {
         doThrow(new TaskSubmissionNotFoundException(SUBMISSION_ID))
                 .when(taskService)
-                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(REVIEWER));
+                .reviewSubmission(eq(SUBMISSION_ID), any(), eq(3L));
 
         mockMvc.perform(post("/submissions/20/reviews")
                         .content("{\"result\":\"APPROVED\"}")
@@ -199,7 +219,7 @@ class TaskRestControllerTest {
     void deleteTaskReturnsNoContent() throws Exception {
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isNoContent());
 
-        verify(taskService).deleteTaskWithUser(TASK_ID, "admin");
+        verify(taskService).deleteTaskWithUser(TASK_ID, 1L);
     }
 
     @Test
@@ -207,7 +227,7 @@ class TaskRestControllerTest {
     void deleteTaskWithoutPermissionReturnsForbidden() throws Exception {
         doThrow(new MissingPermissionsException("Administrator role required"))
                 .when(taskService)
-                .deleteTaskWithUser(TASK_ID, "member");
+                .deleteTaskWithUser(TASK_ID, 2L);
 
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isForbidden());
     }
@@ -215,7 +235,7 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = CREATOR)
     void deleteMissingTaskReturnsNotFound() throws Exception {
-        doThrow(new NoSuchEntityException(TASK_ID)).when(taskService).deleteTaskWithUser(TASK_ID, CREATOR);
+        doThrow(new NoSuchEntityException(TASK_ID)).when(taskService).deleteTaskWithUser(TASK_ID, 1L);
 
         mockMvc.perform(delete("/tasks/10")).andExpect(status().isNotFound());
     }

@@ -29,6 +29,7 @@ public class JwtService {
                 .subject(claims.username())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
+                .claim("userId", claims.userId())
                 .claim("role", claims.role())
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
@@ -41,11 +42,15 @@ public class JwtService {
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            if (!(claims.getSubject() instanceof String subject) || !(claims.get("role") instanceof String role)) {
+            if (!(claims.getSubject() instanceof String subject)
+                    || !(claims.get("userId") instanceof Number userId)
+                    || !(claims.get("role") instanceof String role)
+                    || userId.doubleValue() <= 0
+                    || userId.doubleValue() != Math.rint(userId.doubleValue())) {
                 throw new JwtTokenException("JWT is missing required claims");
             }
             try {
-                return new JwtUserDetails(subject, UserRole.valueOf(role));
+                return new JwtUserDetails(userId.longValue(), subject, UserRole.valueOf(role));
             } catch (IllegalArgumentException exception) {
                 throw new JwtTokenException("JWT contains an invalid role", exception);
             }

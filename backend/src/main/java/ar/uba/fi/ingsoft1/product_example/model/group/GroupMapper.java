@@ -10,6 +10,6 @@ public class GroupMapper {
     }
 
     public static GroupMemberDTO toGroupMemberDTO(GroupMember member) {
-        return new GroupMemberDTO(member.getUsername(), member.getRole());
+        return new GroupMemberDTO(member.getUser().getUsername(), member.getRole());
     }
 }

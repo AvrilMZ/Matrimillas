@@ -88,7 +88,7 @@ export const TaskItem = ({ groupId, task, canDelete }: { groupId: number; task: 
         <ul className={styles.tags}>
           <li className={styles.priorityTag}>{PRIORITY_LABEL[task.priority] ?? task.priority}</li>
           <li>{APPROVAL_LABEL[task.approvalMethod] ?? task.approvalMethod}</li>
-          <li>{EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType}</li>
+          <li>{task.evidenceType ? (EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType) : EVIDENCE_LABEL.NONE}</li>
         </ul>
       </div>
 

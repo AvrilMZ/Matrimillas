@@ -15,7 +15,7 @@ public record TaskReviewDTO(
         return new TaskReviewDTO(
                 review.getId(),
                 review.getSubmission().getId(),
-                review.getReviewer().getUsername(),
+                review.getReviewer().getUser().getUsername(),
                 review.getResult(),
                 review.getComment(),
                 review.getCreatedAt());

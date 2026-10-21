@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -37,8 +38,8 @@ public class Task {
     @JoinColumn(name = "group_id", nullable = false, referencedColumnName = "id", updatable = false)
     private Group group;
 
-    @Setter
     @Column(nullable = false, name = "category")
+    @Getter(AccessLevel.NONE)
     private String categoryName;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
@@ -48,7 +49,8 @@ public class Task {
                         name = "group_id",
                         referencedColumnName = "group_id",
                         insertable = false,
-                        updatable = false),
+                        updatable = false,
+                        nullable = false),
                 @JoinColumn(
                         name = "category",
                         referencedColumnName = "name",
@@ -59,15 +61,16 @@ public class Task {
             foreignKey = @ForeignKey(name = "fk_task_group_category"))
     private GroupCategory groupCategory;
 
-    @Column(nullable = false, name = "creator", updatable = false)
-    private String creatorUsername;
+    @Column(nullable = false, name = "creator_user_id", updatable = false)
+    @Getter(AccessLevel.NONE)
+    private Long creatorId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumns({
         @JoinColumn(name = "group_id", referencedColumnName = "group_id", insertable = false, updatable = false),
         @JoinColumn(
-                name = "creator",
-                referencedColumnName = "username",
+                name = "creator_user_id",
+                referencedColumnName = "user_id",
                 nullable = false,
                 insertable = false,
                 updatable = false)
@@ -109,10 +112,15 @@ public class Task {
     @Enumerated(EnumType.STRING)
     private TaskPriority priority;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     @Setter
     @Enumerated(EnumType.STRING)
+    @Getter(AccessLevel.NONE)
     private EvidenceType evidenceType;
+
+    public Optional<EvidenceType> getEvidenceType() {
+        return Optional.ofNullable(evidenceType);
+    }
 
     @Builder
     public Task(
@@ -134,7 +142,7 @@ public class Task {
         this.categoryName = groupCategory.getName();
         this.groupCategory = groupCategory;
         this.creator = creator;
-        this.creatorUsername = creator.getUsername();
+        this.creatorId = creator.getUser().getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
         this.dueDate = dueDate;
@@ -147,7 +155,15 @@ public class Task {
         return id1 != null && id2 != null && !id1.equals(id2);
     }
 
-    TaskStatus getStatus() {
+    public void setCategory(GroupCategory groupCategory) {
+        if (!groupCategory.getGroup().equals(this.group)) {
+            throw new IllegalArgumentException("GroupCategory must belong to the same group as the Task");
+        }
+        this.groupCategory = groupCategory;
+        this.categoryName = groupCategory.getName();
+    }
+
+    public TaskStatus getStatus() {
         if (submissions != null
                 && submissions.stream()
                         .anyMatch(submission -> submission.getStatus() == TaskSubmissionStatus.APPROVED)) {
@@ -159,5 +175,9 @@ public class Task {
         } else {
             return TaskStatus.ACTIVE;
         }
+    }
+
+    public boolean requiresEvidence() {
+        return this.evidenceType != null;
     }
 }
