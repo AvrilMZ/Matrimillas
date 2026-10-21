@@ -89,12 +89,29 @@ public class TaskSubmission {
     }
 
     public List<GroupMember> getEligibleReviewers() {
-        return task.getGroup().getMembers().stream()
+        List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
                 .filter(member -> member.getRole().canReview())
                 .filter(member -> !member.getUser()
                         .getUsername()
                         .equals(submitter.getUser().getUsername()))
                 .toList();
+
+        if (appealOf != null) {
+            List<String> rejecters = appealOf.getReviews().stream()
+                    .filter(review -> review.getResult().equals(TaskReviewResult.REJECTED))
+                    .map(review -> review.getReviewer().getUser().getUsername())
+                    .toList();
+
+            List<GroupMember> reviewersExceptRejecters = eligibleReviewers.stream()
+                    .filter(member -> !rejecters.contains(member.getUser().getUsername()))
+                    .toList();
+
+            if (!reviewersExceptRejecters.isEmpty()) {
+                eligibleReviewers = reviewersExceptRejecters;
+            }
+        }
+
+        return eligibleReviewers;
     }
 
     public TaskReview addReview(TaskReview review) {
