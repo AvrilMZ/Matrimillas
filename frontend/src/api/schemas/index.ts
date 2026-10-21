@@ -5,6 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './BonusRuleCreateDTO.zod';
+export * from './BonusRuleDTO.zod';
 export * from './ConflictProblemDetail.zod';
 export * from './CreateGroupCategoryDTO.zod';
 export * from './CreateTaskDTO.zod';

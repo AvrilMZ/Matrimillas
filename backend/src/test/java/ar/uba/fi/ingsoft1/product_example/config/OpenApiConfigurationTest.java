@@ -22,7 +22,7 @@ class OpenApiConfigurationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.info.title").value("Simple Product App Backend"),
+                        jsonPath("$.info.title").value("Matrimillas Backend"),
                         jsonPath("$.components.securitySchemes['BearerAuthentication']")
                                 .exists());
     }

@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,11 +34,17 @@ public class GroupBonusRuleRestController {
 
     private final BonusRuleService bonusRuleService;
 
-    @GetMapping
+    @GetMapping(produces = "application/json")
     @Operation(
             summary = "List group bonus rules",
             description = "Returns all active bonus rules configured for a specific group.")
-    @ApiResponse(responseCode = "200", description = "Bonus rules returned")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Bonus rules returned",
+            content =
+                    @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = BonusRuleDTO.class))))
     @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
     @ApiResponse(responseCode = "404", description = "Group not found")
     public List<BonusRuleDTO> getBonusRules(
