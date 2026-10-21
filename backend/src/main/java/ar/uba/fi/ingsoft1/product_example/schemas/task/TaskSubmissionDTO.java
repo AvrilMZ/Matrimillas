@@ -12,7 +12,9 @@ public record TaskSubmissionDTO(
         String evidenceUrl,
         TaskSubmissionStatus status,
         Instant createdAt,
-        Instant completedAt) {
+        Instant completedAt,
+        Long appealOfId,
+        boolean canBeAppealed) {
     public static TaskSubmissionDTO fromEntity(TaskSubmission submission) {
         return new TaskSubmissionDTO(
                 submission.getId(),
@@ -22,6 +24,10 @@ public record TaskSubmissionDTO(
                 submission.getEvidenceUrl(),
                 submission.getStatus(),
                 submission.getCreatedAt(),
-                submission.getCompletedAt());
+                submission.getCompletedAt(),
+                submission.getAppealOf() == null
+                        ? null
+                        : submission.getAppealOf().getId(),
+                submission.canBeAppealed());
     }
 }

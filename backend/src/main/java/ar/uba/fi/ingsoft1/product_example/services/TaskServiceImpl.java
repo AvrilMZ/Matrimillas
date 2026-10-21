@@ -9,14 +9,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
@@ -307,24 +301,88 @@ public class TaskServiceImpl implements TaskService {
                     "A member cannot review nor approve their own task submission");
         }
 
+        // Solo se pueden revisar entregas pendientes
+        if (submission.getStatus() != TaskSubmissionStatus.PENDING) {
+            throw new ConflictException("This task submission has already been resolved.");
+        }
+
+        var reviewerUsername = reviewerMember.getUser().getUsername();
+
+        List<GroupMember> eligibleReviewers = submission.getEligibleReviewers();
+
+        // Solo pueden revisar los reviewers elegibles para esta entrega
+        boolean isEligible = eligibleReviewers.stream()
+                .anyMatch(member -> member.getUser().getUsername().equals(reviewerUsername));
+
+        if (!isEligible) {
+            throw new InsufficientGroupPermissionsException("You are not allowed to review this task submission.");
+        }
+
         // Validar que no se haga una review por la misma persona mas de una vez
         if (reviewRepository.existsBySubmissionIdAndReviewer_UserId(submissionId, reviewerId)) {
             throw new ConflictException("You've already sent a review for this task submission.");
         }
 
-        // Obtener los reviewers elegibles (excluyendo al creador de la task submission)
-        List<GroupMember> eligibleReviewers =
-                groupMemberRepository
-                        .findByGroupIdAndRoleIn(groupId, List.of(GroupRole.ADMIN, GroupRole.REVIEWER))
-                        .stream()
-                        .filter(member -> !member.equals(submission.getSubmitter()))
-                        .toList();
-
-        if (!eligibleReviewers.contains(reviewerMember))
-            throw new InsufficientGroupPermissionsException("You are not eligible to review this task submission.");
-
         TaskReview review = new TaskReview(submission, reviewerMember, dto.result(), dto.comment());
-        reviewRepository.save(submission.addReview(review));
-        return TaskReviewDTO.fromEntity(review);
+        submission.getReviews().add(review);
+        TaskReview savedReview = reviewRepository.save(review);
+        submissionRepository.save(submission);
+        return TaskReviewDTO.fromEntity(savedReview);
+    }
+
+    @Override
+    public TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException {
+        TaskSubmission appealedSubmission = submissionRepository
+                .findById(appealedSubmissionId)
+                .orElseThrow(() -> new TaskSubmissionNotFoundException(appealedSubmissionId));
+        Long groupId = appealedSubmission.getTask().getGroup().getId();
+        var member = groupService.requireMember(groupId, userId);
+
+        if (!member.getUser()
+                .getUsername()
+                .equals(appealedSubmission.getSubmitter().getUser().getUsername())) {
+            throw new MissingPermissionsException("Only the submitter can appeal for this task submission.");
+        }
+
+        if (appealedSubmission.getStatus() != TaskSubmissionStatus.REJECTED) {
+            throw new ConflictException("You cannot appeal for a non rejected submission.");
+        }
+
+        if (appealedSubmission.getAppealOf() != null) {
+            throw new ConflictException("The rejection of an appeal is final.");
+        }
+
+        if (submissionRepository.existsByAppealOfId(appealedSubmissionId)) {
+            throw new ConflictException("You have already appealed for this task submission.");
+        }
+
+        Task task = appealedSubmission.getTask();
+        boolean hasNewFile = dto.file() != null && !dto.file().isEmpty();
+
+        String evidenceFilename = null;
+        if (hasNewFile) {
+            if (task.getEvidenceType().isEmpty()) {
+                throw new InvalidEvidenceException("This task does not accept evidence files.");
+            }
+            evidenceFilename =
+                    createEvidenceFilename(dto.file(), task.getEvidenceType().get());
+        }
+
+        String comment = appealedSubmission.getComment();
+        if (dto.comment() != null && !dto.comment().isBlank()) {
+            comment = dto.comment();
+        }
+
+        TaskSubmission appeal = submissionRepository.save(
+                new TaskSubmission(appealedSubmission, appealedSubmission.getEvidenceUrl(), comment));
+
+        if (hasNewFile) {
+            String evidenceUrl = fileService.storeFile(
+                    dto.file(), "submissions/%d/evidence".formatted(appeal.getId()), evidenceFilename);
+            appeal.setEvidenceUrl(evidenceUrl);
+        }
+
+        return TaskSubmissionDTO.fromEntity(appeal);
     }
 }

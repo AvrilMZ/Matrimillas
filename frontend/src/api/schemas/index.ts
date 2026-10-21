@@ -33,6 +33,7 @@ export * from './ResetPasswordDTO.zod';
 export * from './TaskDTO.zod';
 export * from './TaskReviewCreateDTO.zod';
 export * from './TaskReviewDTO.zod';
+export * from './TaskSubmissionAppealDTO.zod';
 export * from './TaskSubmissionCreateDTO.zod';
 export * from './TaskSubmissionDTO.zod';
 export * from './TokenDTO.zod';
