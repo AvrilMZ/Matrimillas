@@ -28,7 +28,8 @@ public class HistoricalTaskValuation {
     @Column(name = "closing_time", nullable = false)
     private Instant closingTime;
 
-    @Column(name = "value", nullable = false)
+    // "value" is a reserved word in some databases (H2, for instance), so the column is renamed
+    @Column(name = "task_value", nullable = false)
     private long value;
 
     public HistoricalTaskValuation(Task task, Instant closingTime, long value) {
