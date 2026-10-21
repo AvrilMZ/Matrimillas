@@ -15,7 +15,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 
 public interface UserService extends UserDetailsService {
 
+    Long getUserIdByUsername(String username) throws UserNotFoundException;
+
+    /**
+     * Finds the user id by the given identifier. The identifier can be either the username or the email.
+     */
+    Long getUserIdByIdentifier(String identifier) throws UserNotFoundException;
+
     Optional<UserDTO> findByUsernameAsUserDTO(String username);
+
+    Optional<UserDTO> findByIdAsUserDTO(Long userId);
 
     Optional<UserDTO> findByIdentifierAsUserDTO(String identifier);
 
@@ -25,10 +34,9 @@ public interface UserService extends UserDetailsService {
 
     TokenDTO createUserAndLogin(UserCreateDTO data) throws DuplicateEntityException;
 
-    UserDTO updateUserAsUserDTO(String username, UserUpdateDTO data)
-            throws UserNotFoundException, DuplicateEntityException;
+    UserDTO updateUserAsUserDTO(Long userId, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException;
 
-    void deleteUser(String username) throws UserNotFoundException;
+    void deleteUser(Long userId) throws UserNotFoundException;
 
     TokenDTO refresh(RefreshDTO data) throws InvalidTokenException;
 

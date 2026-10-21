@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupInvitation;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
@@ -39,39 +40,49 @@ class GroupInvitationServiceTest {
 
     private static final Long GROUP_ID = 1L;
     private static final String GROUP_NAME = "group-01";
-    private static final String INVITER = "inviter";
-    private static final String INVITED = "invited";
+    private static final Long INVITER = 10L;
+    private static final Long INVITED = 20L;
     private static final String INVITED_EMAIL = "invited@example.com";
     private static final String RAW_TOKEN = "raw-invitation-token";
 
     private GroupInvitationRepository invitationRepository;
     private GroupMemberRepository groupMemberRepository;
     private InvitationMailService mailService;
+    private UserServiceImpl userService;
 
     private GroupInvitationService invitationService;
 
     private Group group;
+    private GroupMember inviter;
     private User invitedUser;
 
     @BeforeEach
-    void setup() {
+    void setup() throws Exception {
         invitationRepository = mock();
         groupMemberRepository = mock();
         mailService = mock();
+        userService = mock();
 
-        invitationService = new GroupInvitationService(invitationRepository, groupMemberRepository, mailService);
+        invitationService =
+                new GroupInvitationService(invitationRepository, groupMemberRepository, mailService, userService);
         ReflectionTestUtils.setField(invitationService, "invitationExpiration", Duration.ofHours(168));
 
-        group = new Group(GROUP_NAME, INVITER);
+        User inviterUser = new User("inviter", "inviter", "inviter@example.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(inviterUser, "id", INVITER);
+        group = new Group(GROUP_NAME, inviterUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
+        inviter = group.addMember(inviterUser, GroupRole.ADMIN);
 
-        invitedUser = new User(INVITED, "invited", INVITED_EMAIL, "password", UserRole.USER);
+        invitedUser = new User("invited", "invited", INVITED_EMAIL, "password", UserRole.USER);
+        ReflectionTestUtils.setField(invitedUser, "id", INVITED);
+        when(userService.findById(INVITER)).thenReturn(inviterUser);
+        when(userService.findById(INVITED)).thenReturn(invitedUser);
     }
 
     /** Builds a pending invitation for the group, addressed to INVITED, valid for one week. */
     private GroupInvitation aPendingInvitation() {
         return new GroupInvitation(
-                group, INVITER, INVITED, "token-hash", Instant.now().plus(Duration.ofDays(7)));
+                inviter, invitedUser, "token-hash", Instant.now().plus(Duration.ofDays(7)));
     }
 
     /* ====== INVITATION CREATION TESTS - SCRUM-50 ====== */
@@ -83,8 +94,8 @@ class GroupInvitationServiceTest {
      * invitation belongs to.
      */
     @Test
-    void createInviteMailsTheInvitedUser() {
-        invitationService.createInvite(group, INVITER, invitedUser);
+    void createInviteMailsTheInvitedUser() throws Exception {
+        invitationService.createInvite(inviter, invitedUser);
 
         verify(mailService).sendInvitation(eq(INVITED_EMAIL), eq(GROUP_NAME), anyString());
     }
@@ -99,13 +110,13 @@ class GroupInvitationServiceTest {
      * which is what the popup needs to display.
      */
     @Test
-    void getInvitationDetailsReturnsGroupNameAndInviter() {
+    void getInvitationDetailsReturnsGroupNameAndInviter() throws Exception {
         when(invitationRepository.findByTokenHash(anyString())).thenReturn(Optional.of(aPendingInvitation()));
 
         InvitationDetailsDTO details = invitationService.getInvitationDetails(RAW_TOKEN);
 
         assertEquals(GROUP_NAME, details.groupName());
-        assertEquals(INVITER, details.inviterUsername());
+        assertEquals("inviter", details.inviterUsername());
     }
 
     /* ====== INVITATION ACCEPTANCE TESTS - SCRUM-50 ====== */
@@ -118,7 +129,7 @@ class GroupInvitationServiceTest {
      * used, so the same link cannot serve twice.
      */
     @Test
-    void acceptInvitationAddsTheUserToTheGroup() {
+    void acceptInvitationAddsTheUserToTheGroup() throws Exception {
         GroupInvitation invitation = aPendingInvitation();
         when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(invitation));
 
@@ -138,8 +149,7 @@ class GroupInvitationServiceTest {
     @Test
     void acceptInvitationWhenAlreadyAMemberIsRejected() {
         when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(aPendingInvitation()));
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, INVITED))
-                .thenReturn(true);
+        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, INVITED)).thenReturn(true);
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));

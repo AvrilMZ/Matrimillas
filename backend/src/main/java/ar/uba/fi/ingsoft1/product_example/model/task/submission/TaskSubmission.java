@@ -29,9 +29,9 @@ public class TaskSubmission {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumns({
         @JoinColumn(name = "group_id", referencedColumnName = "group_id", nullable = false),
-        @JoinColumn(name = "submitted_by", referencedColumnName = "username", nullable = false)
+        @JoinColumn(name = "submitted_by_user_id", referencedColumnName = "user_id", nullable = false)
     })
-    private GroupMember submittedBy;
+    private GroupMember submitter;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "evidence_type", nullable = false)
@@ -53,9 +53,9 @@ public class TaskSubmission {
     private List<TaskReview> reviews = new ArrayList<>();
 
     public TaskSubmission(
-            Task task, GroupMember submittedBy, EvidenceType evidenceType, String evidenceUrl, String comment) {
+            Task task, GroupMember submitter, EvidenceType evidenceType, String evidenceUrl, String comment) {
         this.task = task;
-        this.submittedBy = submittedBy;
+        this.submitter = submitter;
         this.evidenceType = evidenceType;
         this.evidenceUrl = evidenceUrl;
         this.comment = comment;
@@ -68,5 +68,11 @@ public class TaskSubmission {
         if (getTask().getApprovalMethod().meetsConditionsForApproval(this)) return TaskSubmissionStatus.APPROVED;
 
         return TaskSubmissionStatus.PENDING;
+    }
+
+    public TaskReview addReview(TaskReview review) {
+        reviews.add(review);
+        review.setSubmission(this);
+        return review;
     }
 }

@@ -23,7 +23,7 @@ public enum ApprovalMethod implements ApprovalStrategy {
             var reviewers = submission.getTask().getGroup().getMembers().stream()
                     .filter(member -> member.getRole().ordinal() <= GroupRole.REVIEWER.ordinal()
                             // TODO refactor when we implement collaborative submissions
-                            && !member.equals(submission.getSubmittedBy()))
+                            && !member.equals(submission.getSubmitter()))
                     .distinct();
 
             return reviewers.allMatch(member -> submission.getReviews().stream()

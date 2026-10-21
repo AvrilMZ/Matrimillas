@@ -41,49 +41,43 @@ public class GroupServiceImpl implements GroupService {
     }
 
     @Override
-    public List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, String requesterUsername)
+    public List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException {
-        requireMember(groupId, requesterUsername);
+        requireMember(groupId, requesterId);
         return getGroupCategories(groupId).stream()
                 .map(GroupCategoryMapper::mapToGroupCategoryDTO)
                 .toList();
     }
 
     @Override
-    public List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, String username) {
+    public List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, Long userId) {
         return groupMemberRepository
-                .findByUsernameAndGroup_NameContainingIgnoreCase(
-                        username, filter.name().orElse(""))
+                .findByUserIdAndGroup_NameContainingIgnoreCase(
+                        userId, filter.name().orElse(""))
                 .stream()
                 .map(GroupMember::getGroup)
                 .map(GroupMapper::toGroupDTO)
                 .toList();
     }
 
-    Optional<Group> findById(Long groupId) {
-        return groupRepository.findById(groupId);
-    }
-
     @Override
-    public GroupDTO createGroupAsGroupDTO(GroupCreateDTO data, String creatorUsername) throws UserNotFoundException {
-        return GroupMapper.toGroupDTO(createGroup(data, creatorUsername));
+    public GroupDTO createGroupAsGroupDTO(GroupCreateDTO data, Long creatorId) throws UserNotFoundException {
+        return GroupMapper.toGroupDTO(createGroup(data, creatorId));
     }
 
-    Group createGroup(GroupCreateDTO data, String creatorUsername) throws UserNotFoundException {
-        User creator = userService
-                .findByUsername(creatorUsername)
-                .orElseThrow(() -> new UserNotFoundException(creatorUsername));
-        Group group = new Group(data.name().trim(), creator.getUsername());
+    Group createGroup(GroupCreateDTO data, Long creatorId) throws UserNotFoundException {
+        User creator = userService.findById(creatorId);
+        var group = new Group(data.name().trim(), creator);
         group.addCategory(DEFAULT_TASK_CATEGORY);
         group = groupRepository.save(group);
-        groupMemberRepository.save(new GroupMember(group, creator.getUsername(), GroupRole.ADMIN));
+        groupMemberRepository.save(new GroupMember(group, creator, GroupRole.ADMIN));
         return group;
     }
 
     @Override
-    public List<GroupMemberDTO> getMembersAsGroupMemberDTO(long groupId, String username)
+    public List<GroupMemberDTO> getMembersAsGroupMemberDTO(long groupId, Long userId)
             throws GroupNotFoundException, MissingPermissionsException {
-        requireMember(groupId, username);
+        requireMember(groupId, userId);
         return getMembers(groupId).stream().map(GroupMapper::toGroupMemberDTO).toList();
     }
 
@@ -92,14 +86,14 @@ public class GroupServiceImpl implements GroupService {
         return groupMemberRepository.findByGroupId(groupId).stream().toList();
     }
 
-    GroupMember requireMember(long groupId, String username) throws MissingPermissionsException {
+    GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
         return groupMemberRepository
-                .findByGroupIdAndUsername(groupId, username)
+                .findByGroupIdAndUserId(groupId, userId)
                 .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
     }
 
-    GroupMember requireAdmin(long groupId, String username) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, username);
+    GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, userId);
         if (!member.canManageGroup()) {
             throw new InsufficientGroupPermissionsException(
                     "Insufficient Permissions: Only the admin of the group can do this action");
@@ -107,8 +101,8 @@ public class GroupServiceImpl implements GroupService {
         return member;
     }
 
-    GroupMember requireReviewer(long groupId, String username) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, username);
+    GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, userId);
         if (!member.canReview()) {
             throw new InsufficientGroupPermissionsException(
                     "Insufficient Permissions: Admin or Reviewer role is required.");
@@ -117,19 +111,18 @@ public class GroupServiceImpl implements GroupService {
     }
 
     @Override
-    public GroupMemberDTO changeMemberRole(
-            long groupId, String requesterUsername, String targetUsername, GroupRole newRole)
+    public GroupMemberDTO changeMemberRole(long groupId, Long requesterId, Long targetId, GroupRole newRole)
             throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
                     AdminRoleConflictException {
         if (!groupRepository.existsById(groupId)) {
             throw new GroupNotFoundException(groupId);
         }
 
-        requireAdmin(groupId, requesterUsername);
+        requireAdmin(groupId, requesterId);
 
         GroupMember target = groupMemberRepository
-                .findByGroupIdAndUsername(groupId, targetUsername)
-                .orElseThrow(() -> new MemberNotFoundException(groupId, targetUsername));
+                .findByGroupIdAndUserId(groupId, targetId)
+                .orElseThrow(() -> new MemberNotFoundException(groupId, String.valueOf(targetId)));
 
         if (target.isAdmin()) {
             throw new AdminRoleConflictException("The admin role cannot be modified");
@@ -143,9 +136,9 @@ public class GroupServiceImpl implements GroupService {
         return GroupMapper.toGroupMemberDTO(groupMemberRepository.save(target));
     }
 
-    public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, String requesterUsername)
+    public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException {
-        requireMember(groupId, requesterUsername);
+        requireMember(groupId, requesterId);
         GroupCategory category = getGroupCategory(groupId, categoryName);
         return GroupCategoryMapper.mapToGroupCategoryDTO(category);
     }
@@ -165,9 +158,9 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public GroupCategoryDTO createGroupCategoryAsDTO(
-            long groupId, CreateGroupCategoryDTO groupCategoryDTO, String creatorUsername)
+            long groupId, CreateGroupCategoryDTO groupCategoryDTO, Long creatorId)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException {
-        requireAdmin(groupId, creatorUsername);
+        requireAdmin(groupId, creatorId);
         GroupCategory newCategory = createGroupCategory(groupId, groupCategoryDTO);
         return GroupCategoryMapper.mapToGroupCategoryDTO(newCategory);
     }
@@ -190,18 +183,18 @@ public class GroupServiceImpl implements GroupService {
     }
 
     @Override
-    public boolean groupMemberHasRole(long groupId, String username, GroupRole role) {
+    public boolean groupMemberHasRole(long groupId, Long userId, GroupRole role) {
         return groupMemberRepository
-                .findByGroupIdAndUsername(groupId, username)
+                .findByGroupIdAndUserId(groupId, userId)
                 .map(member -> member.getRole().compareTo(role) <= 0)
                 .orElse(false);
     }
 
     @Override
     public GroupCategoryDTO updateGroupCategoryAsDTO(
-            long groupId, String categoryName, ModifyGroupCategory groupCategoryDTO, String requesterUsername)
+            long groupId, String categoryName, ModifyGroupCategory groupCategoryDTO, Long requesterId)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException {
-        requireAdmin(groupId, requesterUsername);
+        requireAdmin(groupId, requesterId);
         GroupCategory updatedCategory = updateGroupCategory(groupId, categoryName, groupCategoryDTO);
         return GroupCategoryMapper.mapToGroupCategoryDTO(updatedCategory);
     }
@@ -235,33 +228,34 @@ public class GroupServiceImpl implements GroupService {
     }
 
     @Override
-    public Optional<GroupDTO> getGroupByIdForUser(long id, String username) throws MissingPermissionsException {
+    public Optional<GroupDTO> getGroupByIdForUser(long id, Long userId) throws MissingPermissionsException {
         Optional<Group> group = groupRepository.findById(id);
         if (group.isEmpty()) {
             return Optional.empty();
         }
-        requireMember(id, username);
+        requireMember(id, userId);
         return group.map(GroupMapper::toGroupDTO);
     }
 
     @Override
-    public void inviteMember(long groupId, String inviterUsername, String identifier)
+    public void inviteMember(long groupId, Long inviterId, Long invitedId)
             throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException {
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         GroupMember inviter = groupMemberRepository
-                .findByGroupIdAndUsername(groupId, inviterUsername)
+                .findByGroupIdAndUserId(groupId, inviterId)
                 .orElseThrow(() ->
                         new InsufficientGroupPermissionsException("Only a group administrator can invite members"));
+
         if (!inviter.isAdmin()) {
             throw new InsufficientGroupPermissionsException("Only a group administrator can invite members");
         }
 
-        User invitedUser =
-                userService.findByIdentifier(identifier).orElseThrow(() -> new UserNotFoundException(identifier));
-        if (groupMemberRepository.existsByGroupIdAndUsername(groupId, invitedUser.getUsername())) {
+        User invitedUser = userService.findById(invitedId);
+        if (groupMemberRepository.existsByGroupIdAndUserId(groupId, invitedId)) {
+            // FIXME use a domain exception
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
         }
 
-        groupInvitationService.createInvite(group, inviterUsername, invitedUser);
+        groupInvitationService.createInvite(inviter, invitedUser);
     }
 }
