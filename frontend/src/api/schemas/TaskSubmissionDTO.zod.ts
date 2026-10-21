@@ -14,7 +14,9 @@ export const TaskSubmissionDTO = zod.object({
   "evidenceUrl": zod.string().optional(),
   "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
   "createdAt": zod.iso.datetime({"offset":true}).optional(),
-  "completedAt": zod.iso.datetime({"offset":true}).optional()
+  "completedAt": zod.iso.datetime({"offset":true}).optional(),
+  "appealOfId": zod.int().optional(),
+  "canBeAppealed": zod.boolean().optional()
 });
 
 export type TaskSubmissionDTO = zod.input<typeof TaskSubmissionDTO>;

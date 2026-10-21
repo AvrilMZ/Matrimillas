@@ -1,15 +1,13 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
@@ -20,16 +18,14 @@ import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
@@ -359,5 +355,155 @@ class TaskServiceTest {
 
         assertEquals("user_3", result.reviewerUsername());
         verify(reviewRepository).save(any());
+    }
+
+    /* ====== RE-REVIEW OF REJECTED SUBMISSIONS TESTS - SCRUM-23 ====== */
+
+    // Arma una entrega de 'submitter' que ya fue rechazada
+    private TaskSubmission rejectedSubmissionBy(GroupMember submitter) {
+        TaskSubmission submission =
+                new TaskSubmission(task, submitter, "/submissions/20/evidence/original.png", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        submission.addReview(new TaskReview(submission, reviewer, TaskReviewResult.REJECTED, "Not clean"));
+        return submission;
+    }
+
+    // Simula que la base le asigna 'id' a lo que se guarda
+    private void mockSaveAssigningId(Long id) {
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", id);
+            return saved;
+        });
+    }
+
+    @Test
+    void appealWithOnlyCommentKeepsOriginalEvidence() throws Exception {
+        TaskSubmission original = rejectedSubmissionBy(creator);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        mockSaveAssigningId(21L);
+
+        var result = taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("It is clean", null), CREATOR);
+
+        assertEquals(21L, result.id());
+        assertEquals("/submissions/20/evidence/original.png", result.evidenceUrl());
+        assertEquals("It is clean", result.comment());
+        verify(submissionRepository).save(argThat(saved -> saved.getAppealOf() == original));
+        verify(fileService, never()).storeFile(any(), any(), any());
+    }
+
+    @Test
+    void appealWithNewFileStoresItInTheAppealFolder() throws Exception {
+        TaskSubmission original = rejectedSubmissionBy(creator);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        mockSaveAssigningId(21L);
+        var file = new MockMultipartFile("file", "new.png", "image/png", "content".getBytes());
+        when(fileService.storeFile(eq(file), eq("submissions/21/evidence"), any()))
+                .thenReturn("/submissions/21/evidence/new.png");
+
+        var result = taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO(null, file), CREATOR);
+
+        assertEquals("/submissions/21/evidence/new.png", result.evidenceUrl());
+        assertEquals("Done", result.comment());
+    }
+
+    @Test
+    void appealRejectsFileWhenTaskDoesNotAcceptEvidence() throws Exception {
+        Task taskWithoutEvidence = new Task(
+                group,
+                category,
+                creator,
+                "Tidy up",
+                1,
+                new Date(System.currentTimeMillis() + 86_400_000),
+                ApprovalMethod.ONE_REVIEWER_APPROVED,
+                TaskPriority.MEDIUM,
+                null);
+        TaskSubmission original = new TaskSubmission(taskWithoutEvidence, creator, null, "Done");
+        ReflectionTestUtils.setField(original, "id", SUBMISSION_ID);
+        original.addReview(new TaskReview(original, reviewer, TaskReviewResult.REJECTED, "Not done"));
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        var file = new MockMultipartFile("file", "new.png", "image/png", "content".getBytes());
+
+        assertThrows(
+                InvalidEvidenceException.class,
+                () -> taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO(null, file), CREATOR));
+        verify(submissionRepository, never()).save(any(TaskSubmission.class));
+    }
+
+    @Test
+    void appealRejectsSubmissionOfAnotherMember() throws Exception {
+        TaskSubmission original = rejectedSubmissionBy(creator);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("Please", null), REVIEWER));
+    }
+
+    @Test
+    void appealRejectsPendingSubmission() throws Exception {
+        TaskSubmission pending = new TaskSubmission(task, creator, "/submissions/20/evidence/x.png", "Done");
+        ReflectionTestUtils.setField(pending, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(pending));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("Please", null), CREATOR));
+    }
+
+    @Test
+    void rejectedAppealCannotBeAppealedAgain() throws Exception {
+        TaskSubmission original = rejectedSubmissionBy(creator);
+        TaskSubmission appeal = new TaskSubmission(original, original.getEvidenceUrl(), "It is clean");
+        ReflectionTestUtils.setField(appeal, "id", 21L);
+        appeal.addReview(new TaskReview(appeal, reviewer, TaskReviewResult.REJECTED, "Still not clean"));
+        when(submissionRepository.findById(21L)).thenReturn(Optional.of(appeal));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+
+        var exception = assertThrows(
+                ConflictException.class,
+                () -> taskService.submitAppeal(21L, new TaskSubmissionAppealDTO("Please", null), CREATOR));
+        assertEquals("The rejection of an appeal is final.", exception.getMessage());
+    }
+
+    @Test
+    void submissionCannotBeAppealedTwice() throws Exception {
+        TaskSubmission original = rejectedSubmissionBy(creator);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(true);
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("Again", null), CREATOR));
+    }
+
+    @Test
+    void reviewRejectsAlreadyResolvedSubmission() throws Exception {
+        TaskSubmission rejected = rejectedSubmissionBy(creator);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(rejected));
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+    }
+
+    @Test
+    void allReviewersApprovalIsNotMetWhenNobodyCanReview() {
+        // El único reviewer es el autor, así que no queda nadie elegible
+        TaskSubmission submission = new TaskSubmission(task, reviewer, "/submissions/20/evidence/x.png", "Done");
+
+        assertFalse(ApprovalMethod.ALL_REVIEWERS_APPROVED.meetsConditionsForApproval(submission));
     }
 }

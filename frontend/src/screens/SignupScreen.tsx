@@ -25,7 +25,7 @@ export const SignupScreen = () => {
     fetcher: orvalFetcher,
     mutation: {
       onSuccess: (response) =>
-          setToken({ state: "LOGGED_IN", tokens: TokenDTO.parse(response.data), rememberMe: false }),
+        setToken({ state: "LOGGED_IN", tokens: TokenDTO.parse(response.data), rememberMe: false }),
     },
   });
 
@@ -41,38 +41,38 @@ export const SignupScreen = () => {
       onChange: SignupFormWithMatchingPasswordsSchema,
     },
     onSubmit: async ({ value }) =>
-        mutate({
-          data: {
-            email: value.email,
-            username: value.username,
-            displayName: value.displayName,
-            password: value.password,
-          },
-        }),
+      mutate({
+        data: {
+          email: value.email,
+          username: value.username,
+          displayName: value.displayName,
+          password: value.password,
+        },
+      }),
   });
 
   return (
-      <AuthLayout>
-        <AuthHeader title="Sign Up" subtitle="Create your account and start organizing tasks with your group." />
+    <AuthLayout>
+      <AuthHeader title="Sign Up" subtitle="Create your account and start organizing tasks with your group." />
 
-        <formData.AppForm>
-          <formData.FormContainer extraError={getApiError(error)} submitLabel="Create account">
-            <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
-            <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
-            <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
-            <formData.AppField
-                name="repeatPassword"
-                children={(field) => <field.PasswordField label="Repeat password" />}
-            />
-            <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
-          </formData.FormContainer>
-        </formData.AppForm>
+      <formData.AppForm>
+        <formData.FormContainer extraError={getApiError(error)} submitLabel="Create account">
+          <formData.AppField name="email" children={(field) => <field.TextField label="Email" />} />
+          <formData.AppField name="username" children={(field) => <field.TextField label="Username" />} />
+          <formData.AppField name="password" children={(field) => <field.PasswordField label="Password" />} />
+          <formData.AppField
+            name="repeatPassword"
+            children={(field) => <field.PasswordField label="Repeat password" />}
+          />
+          <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
+        </formData.FormContainer>
+      </formData.AppForm>
 
-        <AuthFooter>
-          <p>
-            Already have an account? <Link href={`/login${returnToQuery}`}>Log in</Link>
-          </p>
-        </AuthFooter>
-      </AuthLayout>
+      <AuthFooter>
+        <p>
+          Already have an account? <Link href={`/login${returnToQuery}`}>Log in</Link>
+        </p>
+      </AuthFooter>
+    </AuthLayout>
   );
 };

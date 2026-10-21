@@ -44,4 +44,7 @@ public interface GroupService {
     GroupMemberDTO changeMemberRole(long groupId, Long requesterId, Long targetId, GroupRole newRole)
             throws GroupNotFoundException, MissingPermissionsException, MemberNotFoundException,
                     AdminRoleConflictException;
+
+    void changeDebtLimit(long groupId, long userId, int debtLimit)
+            throws GroupNotFoundException, MissingPermissionsException;
 }
