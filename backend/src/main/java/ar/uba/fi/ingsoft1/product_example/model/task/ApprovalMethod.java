@@ -20,10 +20,14 @@ public enum ApprovalMethod implements ApprovalStrategy {
         @Override
         public boolean meetsConditionsForApproval(TaskSubmission submission) {
             var reviewers = submission.getEligibleReviewers();
+            if (reviewers.isEmpty()) return false;
 
             return reviewers.stream().allMatch(member -> submission.getReviews().stream()
-                    .anyMatch(review ->
-                            review.getReviewer().equals(member) && review.getResult() == TaskReviewResult.APPROVED));
+                    .anyMatch(review -> review.getReviewer()
+                                    .getUser()
+                                    .getUsername()
+                                    .equals(member.getUser().getUsername())
+                            && review.getResult() == TaskReviewResult.APPROVED));
         }
     }
 }

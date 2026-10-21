@@ -354,12 +354,16 @@ public class TaskServiceImpl implements TaskService {
             throw new ConflictException("You have already appealed for this task submission.");
         }
 
+        Task task = appealedSubmission.getTask();
+        boolean hasNewFile = dto.file() != null && !dto.file().isEmpty();
+
         String evidenceFilename = null;
-        if (appealedSubmission.getTask().getEvidenceType().isPresent()) {
-            if (dto.file() == null || dto.file().isEmpty())
-                throw new InvalidEvidenceException("Evidence file is required for this task");
-            evidenceFilename = createEvidenceFilename(
-                    dto.file(), appealedSubmission.getTask().getEvidenceType().get());
+        if (hasNewFile) {
+            if (task.getEvidenceType().isEmpty()) {
+                throw new InvalidEvidenceException("This task does not accept evidence files.");
+            }
+            evidenceFilename =
+                    createEvidenceFilename(dto.file(), task.getEvidenceType().get());
         }
 
         String comment = appealedSubmission.getComment();
@@ -367,14 +371,15 @@ public class TaskServiceImpl implements TaskService {
             comment = dto.comment();
         }
 
-        TaskSubmission appeal = new TaskSubmission(appealedSubmission.getTask(), member, null, comment);
+        TaskSubmission appeal = submissionRepository.save(
+                new TaskSubmission(appealedSubmission, appealedSubmission.getEvidenceUrl(), comment));
 
-        if (evidenceFilename != null) {
+        if (hasNewFile) {
             String evidenceUrl = fileService.storeFile(
-                    dto.file(), "submissions/%d/evidence".formatted(appealedSubmission.getId()), evidenceFilename);
+                    dto.file(), "submissions/%d/evidence".formatted(appeal.getId()), evidenceFilename);
             appeal.setEvidenceUrl(evidenceUrl);
         }
-        submissionRepository.save(appeal);
+
         return TaskSubmissionDTO.fromEntity(appeal);
     }
 }
