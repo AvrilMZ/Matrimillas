@@ -10,6 +10,7 @@ export const createTaskDTOTitleMin = 3;
 export const createTaskDTOTitleMax = 64;
 
 
+
 export const createTaskDTOCategoryNameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
 
 
@@ -17,12 +18,13 @@ export const createTaskDTOCategoryNameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
 export const CreateTaskDTO = zod.object({
   "title": zod.string().min(createTaskDTOTitleMin).max(createTaskDTOTitleMax).describe('Task title between 3 and 64 characters'),
   "maxMembersPerSubmission": zod.int().min(1).optional().describe('Maximum number of members per submission'),
+  "maxParticipants": zod.int().min(1).optional().describe('Maximum number of participants, including the creator. Defaults to 1.'),
   "dueDate": zod.iso.datetime({"offset":true}).describe('Date by which the task must be completed'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).describe('Method used to approve task submissions'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).describe('Task priority'),
   "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Type of evidence required for a submission'),
   "categoryName": zod.string().regex(createTaskDTOCategoryNameRegExp).describe('Category of the task'),
-  "initialValue": zod.int().min(1).optional().describe('Value of the task')
+  "initialValue": zod.int().min(1).optional().describe('Value of the task. Defaults to 5.')
 });
 
 export type CreateTaskDTO = zod.input<typeof CreateTaskDTO>;

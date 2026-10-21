@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.model.task;
 
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
 
 public class TaskMapper {
     public static TaskDTO mapToDTO(Task task) {
@@ -9,6 +10,11 @@ public class TaskMapper {
                 task.getStatus(),
                 task.getTitle(),
                 task.getMaxMembersPerSubmission(),
+                task.getMaxParticipants(),
+                task.getParticipantAssignments().stream()
+                        .map(TaskParticipantDTO::new)
+                        .toList(),
+                task.getCreator().getUser().getUsername(),
                 task.getDueDate(),
                 task.getApprovalMethod(),
                 task.getPriority(),

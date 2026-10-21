@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './AssignTaskParticipantDTO.zod';
 export * from './BonusRuleCreateDTO.zod';
 export * from './BonusRuleDTO.zod';
 export * from './ConflictProblemDetail.zod';
@@ -35,6 +36,7 @@ export * from './RateLimitedProblemDetail.zod';
 export * from './RefreshDTO.zod';
 export * from './ResetPasswordDTO.zod';
 export * from './TaskDTO.zod';
+export * from './TaskParticipantDTO.zod';
 export * from './TaskReviewCreateDTO.zod';
 export * from './TaskReviewDTO.zod';
 export * from './TaskSubmissionAppealDTO.zod';

@@ -5,9 +5,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import * as zod from 'zod';
+import { TaskParticipantDTO } from './TaskParticipantDTO.zod';
 
 export const taskDTOTitleMin = 3;
 export const taskDTOTitleMax = 64;
+
 
 
 export const taskDTOCategoryNameRegExp = new RegExp('^[a-zA-Z0-9 ]+$');
@@ -21,6 +23,9 @@ export const TaskDTO = zod.object({
   "status": zod.enum(['DELETED', 'EXPIRED', 'COMPLETED', 'ACTIVE']).describe('Current task status'),
   "title": zod.string().min(taskDTOTitleMin).max(taskDTOTitleMax).describe('Task title between 3 and 64 characters'),
   "maxMembersPerSubmission": zod.int().min(1).optional().describe('Maximum number of members per submission'),
+  "maxParticipants": zod.int().min(1).describe('Maximum number of participants, including the creator'),
+  "participants": zod.array(TaskParticipantDTO).describe('Members assigned to the task and their awarded points'),
+  "creatorUsername": zod.string().describe('Username of the activity creator'),
   "dueDate": zod.iso.datetime({"offset":true}).describe('Date by which the task must be completed'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).describe('Method used to approve task submissions'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).describe('Task priority'),

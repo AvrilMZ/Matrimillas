@@ -4,6 +4,14 @@ import styles from "./TaskDetails.module.css";
 
 type TaskDetailsProps = {
   task: TaskDTO;
+  currentUsername: string;
+  members: { username?: string; role?: "ADMIN" | "REVIEWER" | "MEMBER" }[];
+  canAssignOthers: boolean;
+  selectedAssignee: string;
+  assignmentPending: boolean;
+  onJoin: () => void;
+  onSelectAssignee: (username: string) => void;
+  onAssignSelected: () => void;
   onBack: () => void;
   onSubmit: () => void;
   onViewSubmissions: () => void;
@@ -58,8 +66,25 @@ const getDueInfo = (iso: string) => {
   return { state: "later", hint: `Due in ${days} days`, date };
 };
 
-export const TaskDetails = ({ task, onBack, onSubmit, onViewSubmissions }: TaskDetailsProps) => {
+export const TaskDetails = ({
+  task,
+  currentUsername,
+  members,
+  canAssignOthers,
+  selectedAssignee,
+  assignmentPending,
+  onJoin,
+  onSelectAssignee,
+  onAssignSelected,
+  onBack,
+  onSubmit,
+  onViewSubmissions,
+}: TaskDetailsProps) => {
   const due = getDueInfo(task.dueDate);
+  const isParticipant = task.participants.some((participant) => participant.username === currentUsername);
+  const assignableMembers = members.filter(
+    (member) => member.username && !task.participants.some((participant) => participant.username === member.username),
+  );
 
   return (
     <section className={styles.card}>
@@ -107,9 +132,50 @@ export const TaskDetails = ({ task, onBack, onSubmit, onViewSubmissions }: TaskD
           <dt>Members per submission</dt>
           <dd>{task.maxMembersPerSubmission ?? 1}</dd>
         </div>
+
+        <div className={styles.tile}>
+          <dt>Participants</dt>
+          <dd>
+            {task.participants.length} / {task.maxParticipants}
+          </dd>
+          <span>
+            {task.participants
+              .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
+              .join(", ")}
+          </span>
+        </div>
       </dl>
 
       <div className={styles.actions}>
+        {!isParticipant && (
+          <button className={styles.primaryButton} type="button" onClick={onJoin} disabled={assignmentPending}>
+            Join activity
+          </button>
+        )}
+        {isParticipant && <p>You are assigned to this activity.</p>}
+        {canAssignOthers && assignableMembers.length > 0 && (
+          <>
+            <label>
+              Assign a group member
+              <select value={selectedAssignee} onChange={(event) => onSelectAssignee(event.target.value)}>
+                <option value="">Select a member</option>
+                {assignableMembers.map((member) => (
+                  <option key={member.username} value={member.username}>
+                    {member.username}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={onAssignSelected}
+              disabled={!selectedAssignee || assignmentPending}
+            >
+              Assign member
+            </button>
+          </>
+        )}
         <button className={styles.primaryButton} type="button" onClick={onSubmit}>
           Submit task
         </button>

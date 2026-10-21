@@ -91,16 +91,36 @@ public class TaskRestController {
             value = {
                 @ApiResponse(responseCode = "201", description = "Task created"),
                 @ApiResponse(responseCode = "403", description = "User is not a member of the group"),
-                @ApiResponse(responseCode = "404", description = "Group not found")
+                @ApiResponse(responseCode = "404", description = "Group not found"),
+                @ApiResponse(responseCode = "409", description = "Creator is in the category cooldown period")
             })
     ResponseEntity<TaskDTO> createTask(
             @PathVariable Long groupId,
             @Valid @RequestBody CreateTaskDTO createTaskDTO,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
 
         var taskDTO = taskService.createTaskWithUser(groupId, user.userId(), createTaskDTO);
         return ResponseEntity.created(URI.create("/tasks/" + taskDTO.taskId())).body(taskDTO);
+    }
+
+    @PostMapping(produces = "application/json", path = "/tasks/{taskId}/participants")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Participant assigned"),
+                @ApiResponse(responseCode = "403", description = "User is not allowed to assign this participant"),
+                @ApiResponse(responseCode = "404", description = "Task or group member not found"),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Task has reached its participant capacity or the assignee is in cooldown")
+            })
+    public ResponseEntity<TaskDTO> assignParticipant(
+            @PathVariable Long taskId,
+            @RequestBody(required = false) AssignTaskParticipantDTO dto,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        return ResponseEntity.ok(
+                taskService.assignParticipantWithUser(taskId, dto == null ? null : dto.username(), user.userId()));
     }
 
     @PostMapping(
@@ -113,7 +133,9 @@ public class TaskRestController {
                 @ApiResponse(responseCode = "400", description = "The evidence file is missing or has an invalid type"),
                 @ApiResponse(responseCode = "403", description = "User is not allowed to submit a task"),
                 @ApiResponse(responseCode = "404", description = "Task not found"),
-                @ApiResponse(responseCode = "409", description = "Task is not active"),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Task is not active or its participant limit has been exceeded"),
                 @ApiResponse(responseCode = "429", description = "User is in cooldown period for submissions")
             })
     public ResponseEntity<TaskSubmissionDTO> submitTask(

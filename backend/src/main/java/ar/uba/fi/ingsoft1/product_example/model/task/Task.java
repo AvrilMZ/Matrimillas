@@ -26,6 +26,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
             @CheckConstraint(
                     name = "task_max_members_per_submission_at_least_1",
                     constraint = "max_members_per_submission >= 1"),
+            @CheckConstraint(name = "task_max_participants_at_least_1", constraint = "max_participants >= 1"),
             @CheckConstraint(name = "task_due_date_after_posted_date", constraint = "due_date >= posted_date")
         })
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -83,6 +84,10 @@ public class Task {
     private List<TaskSubmission> submissions = new ArrayList<>();
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("assignedAt ASC")
+    private List<TaskParticipant> participantAssignments = new ArrayList<>();
+
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
     private List<TaskValuation> valuations = new ArrayList<>();
 
@@ -98,6 +103,13 @@ public class Task {
     @Min(value = 1, message = "maxMembersPerSubmission must be at least 1")
     @Setter
     private int maxMembersPerSubmission;
+
+    @Column(nullable = false)
+    @Min(value = 1, message = "maxParticipants must be at least 1")
+    private int maxParticipants = 1;
+
+    @Column(nullable = false)
+    private boolean pointsDistributed;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)
@@ -139,6 +151,7 @@ public class Task {
             GroupMember creator,
             String title,
             int maxMembersPerSubmission,
+            int maxParticipants,
             Date dueDate,
             ApprovalMethod approvalMethod,
             TaskPriority priority,
@@ -156,6 +169,11 @@ public class Task {
         this.creatorId = creator.getUser().getId();
         this.title = title;
         this.maxMembersPerSubmission = maxMembersPerSubmission;
+        if (maxParticipants < 1) {
+            throw new IllegalArgumentException("maxParticipants must be at least 1");
+        }
+        this.maxParticipants = maxParticipants;
+        this.participantAssignments.add(new TaskParticipant(this, creator));
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
@@ -166,6 +184,40 @@ public class Task {
 
     private boolean idsMismatch(Long id1, Long id2) {
         return id1 != null && id2 != null && !id1.equals(id2);
+    }
+
+    public boolean addParticipant(GroupMember participant) {
+        if (!participant.getGroup().equals(group)) {
+            throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
+        }
+        if (participantAssignments.stream()
+                .anyMatch(assignment -> assignment.getParticipant().getId().equals(participant.getId()))) {
+            return false;
+        }
+        if (participantAssignments.size() >= maxParticipants) {
+            return false;
+        }
+        participantAssignments.add(new TaskParticipant(this, participant));
+        return true;
+    }
+
+    public List<GroupMember> getParticipants() {
+        return participantAssignments.stream()
+                .map(TaskParticipant::getParticipant)
+                .toList();
+    }
+
+    public boolean distributePoints() {
+        if (pointsDistributed) return false;
+        long totalPoints = getAverageValuation();
+        long pointsPerParticipant = totalPoints / participantAssignments.size();
+        long remainingPoints = totalPoints % participantAssignments.size();
+
+        for (int index = 0; index < participantAssignments.size(); index++) {
+            participantAssignments.get(index).awardPoints(pointsPerParticipant + (index < remainingPoints ? 1 : 0));
+        }
+        pointsDistributed = true;
+        return true;
     }
 
     public long getAverageValuation() {

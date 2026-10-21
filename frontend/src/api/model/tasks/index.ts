@@ -1,6 +1,7 @@
 export * from './create-or-update-task-valuation';
 export * from './get-submissions';
 export * from './submit-task';
+export * from './assign-participant';
 export * from './review-submission';
 export * from './submit-appeal';
 export * from './get-tasks-for-group';

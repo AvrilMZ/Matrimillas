@@ -23,6 +23,12 @@ public record CreateTaskDTO(
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
                 int maxMembersPerSubmission,
         @Schema(
+                        example = "1",
+                        minimum = "1",
+                        description = "Maximum number of participants, including the creator. Defaults to 1.")
+                @Min(value = 1, message = "Maximum participants must be at least 1")
+                Integer maxParticipants,
+        @Schema(
                         example = "2030-01-01T12:00:00.000Z",
                         description = "Date by which the task must be completed",
                         format = "date-time")
@@ -39,6 +45,6 @@ public record CreateTaskDTO(
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
                 @NotBlank(message = "Category is required")
                 String categoryName,
-        @Schema(example = "2", minimum = "1", description = "Value of the task")
+        @Schema(example = "2", minimum = "1", description = "Value of the task. Defaults to 5.")
                 @Min(value = 1, message = "Value must be at least 1")
-                long initialValue) {}
+                Long initialValue) {}

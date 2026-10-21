@@ -36,6 +36,7 @@ class TaskValuationTest {
                 creator,
                 "Cook dinner",
                 1,
+                1,
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
