@@ -306,9 +306,11 @@ public class TaskServiceImpl implements TaskService {
             throw new ConflictException("This task submission has already been resolved.");
         }
 
+        var reviewerUsername = reviewerMember.getUser().getUsername();
+
         // Solo pueden revisar los reviewers elegibles para esta entrega
         boolean isEligible = submission.getEligibleReviewers().stream()
-                .anyMatch(member -> member.getUsername().equals(reviewerUsername));
+                .anyMatch(member -> member.getUser().getUsername().equals(reviewerUsername));
         if (!isEligible) {
             throw new InsufficientGroupPermissionsException("You are not allowed to review this task submission.");
         }
@@ -326,15 +328,17 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, String username)
-            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+    public TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException {
         TaskSubmission appealedSubmission = submissionRepository
                 .findById(appealedSubmissionId)
                 .orElseThrow(() -> new TaskSubmissionNotFoundException(appealedSubmissionId));
         Long groupId = appealedSubmission.getTask().getGroup().getId();
-        groupService.requireMember(groupId, username);
+        var member = groupService.requireMember(groupId, userId);
 
-        if (!username.equals(appealedSubmission.getSubmittedBy().getUsername())) {
+        if (!member.getUser()
+                .getUsername()
+                .equals(appealedSubmission.getSubmitter().getUser().getUsername())) {
             throw new MissingPermissionsException("Only the submitter can appeal for this task submission.");
         }
 
@@ -350,11 +354,12 @@ public class TaskServiceImpl implements TaskService {
             throw new ConflictException("You have already appealed for this task submission.");
         }
 
-        EvidenceType evidenceType = appealedSubmission.getEvidenceType();
-        String evidenceUrl = appealedSubmission.getEvidenceUrl();
-        if (dto.evidence() != null) {
-            evidenceType = dto.evidence().type();
-            evidenceUrl = dto.evidence().url();
+        String evidenceFilename = null;
+        if (appealedSubmission.getTask().getEvidenceType().isPresent()) {
+            if (dto.file() == null || dto.file().isEmpty())
+                throw new InvalidEvidenceException("Evidence file is required for this task");
+            evidenceFilename = createEvidenceFilename(
+                    dto.file(), appealedSubmission.getTask().getEvidenceType().get());
         }
 
         String comment = appealedSubmission.getComment();
@@ -362,7 +367,13 @@ public class TaskServiceImpl implements TaskService {
             comment = dto.comment();
         }
 
-        TaskSubmission appeal = new TaskSubmission(appealedSubmission, evidenceType, evidenceUrl, comment);
+        TaskSubmission appeal = new TaskSubmission(appealedSubmission.getTask(), member, null, comment);
+
+        if (evidenceFilename != null) {
+            String evidenceUrl = fileService.storeFile(
+                    dto.file(), "submissions/%d/evidence".formatted(appealedSubmission.getId()), evidenceFilename);
+            appeal.setEvidenceUrl(evidenceUrl);
+        }
         submissionRepository.save(appeal);
         return TaskSubmissionDTO.fromEntity(appeal);
     }

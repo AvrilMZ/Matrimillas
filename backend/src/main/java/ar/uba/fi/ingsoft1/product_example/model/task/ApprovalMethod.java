@@ -1,6 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.model.task;
 
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 

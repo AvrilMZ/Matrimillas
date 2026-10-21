@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.model.task.submission;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
@@ -42,10 +43,10 @@ public class TaskSubmission {
     private TaskSubmission appealOf;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "evidence_type", nullable = false)
+    @Column(name = "evidence_type")
     private EvidenceType evidenceType;
 
-    @Column(name = "evidence_url", nullable = false)
+    @Column(name = "evidence_url")
     @Setter
     private String evidenceUrl;
 
@@ -69,8 +70,12 @@ public class TaskSubmission {
         this.comment = comment;
     }
 
-    public TaskSubmission(TaskSubmission appealOf, EvidenceType evidenceType, String evidenceUrl, String comment) {
-        this(appealOf.getTask(), appealOf.getSubmittedBy(), evidenceType, evidenceUrl, comment);
+    public TaskSubmission(TaskSubmission appealOf, String evidenceUrl, String comment) {
+        this.task = appealOf.getTask();
+        this.evidenceType = appealOf.getTask().getEvidenceType().orElse(null);
+        this.submitter = appealOf.getSubmitter();
+        this.evidenceUrl = evidenceUrl;
+        this.comment = comment;
         this.appealOf = appealOf;
     }
 
@@ -86,7 +91,9 @@ public class TaskSubmission {
     public List<GroupMember> getEligibleReviewers() {
         return task.getGroup().getMembers().stream()
                 .filter(member -> member.getRole().canReview())
-                .filter(member -> !member.getUsername().equals(submittedBy.getUsername()))
+                .filter(member -> !member.getUser()
+                        .getUsername()
+                        .equals(submitter.getUser().getUsername()))
                 .toList();
     }
 

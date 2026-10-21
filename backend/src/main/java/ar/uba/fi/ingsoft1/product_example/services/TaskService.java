@@ -47,6 +47,6 @@ public interface TaskService {
     TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, Long reviewerId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 
-    TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, String username)
-            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
+    TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException;
 }

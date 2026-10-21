@@ -152,13 +152,15 @@ public class TaskRestController {
                         responseCode = "409",
                         description = "Submission is not rejected, is already an appeal or has already been appealed")
             })
-    @PostMapping(produces = "application/json", path = "/submissions/{appealedSubmissionId}/appeal")
+    @PostMapping(
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            path = "/submissions/{appealedSubmissionId}/appeal")
     public ResponseEntity<TaskSubmissionDTO> submitAppeal(
             @PathVariable Long appealedSubmissionId,
-            @Valid @RequestBody TaskSubmissionAppealDTO dto,
-            Authentication authentication)
-            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
-        return ResponseEntity.status(201)
-                .body(taskService.submitAppeal(appealedSubmissionId, dto, authentication.getName()));
+            @Valid @ModelAttribute TaskSubmissionAppealDTO dto,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException {
+        return ResponseEntity.status(201).body(taskService.submitAppeal(appealedSubmissionId, dto, user.userId()));
     }
 }
