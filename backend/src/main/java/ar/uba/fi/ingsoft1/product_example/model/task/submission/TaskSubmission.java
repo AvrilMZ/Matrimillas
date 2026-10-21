@@ -78,4 +78,11 @@ public class TaskSubmission {
 
         return TaskSubmissionStatus.PENDING;
     }
+
+    public List<GroupMember> getEligibleReviewers() {
+        return task.getGroup().getMembers().stream()
+                .filter(member -> member.getRole().canReview())
+                .filter(member -> !member.getUsername().equals(submittedBy.getUsername()))
+                .toList();
+    }
 }

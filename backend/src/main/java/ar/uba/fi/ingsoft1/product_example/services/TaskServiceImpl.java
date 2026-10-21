@@ -250,6 +250,18 @@ public class TaskServiceImpl implements TaskService {
                     "A member cannot review nor approve their own task submission");
         }
 
+        // Solo se pueden revisar entregas pendientes
+        if (submission.getStatus() != TaskSubmissionStatus.PENDING) {
+            throw new ConflictException("This task submission has already been resolved.");
+        }
+
+        // Solo pueden revisar los reviewers elegibles para esta entrega
+        boolean isEligible = submission.getEligibleReviewers().stream()
+                .anyMatch(member -> member.getUsername().equals(reviewerUsername));
+        if (!isEligible) {
+            throw new InsufficientGroupPermissionsException("You are not allowed to review this task submission.");
+        }
+
         // Validar que no se haga una review por la misma persona mas de una vez
         if (reviewRepository.existsBySubmissionIdAndReviewer_Username(submissionId, reviewerUsername)) {
             throw new ConflictException("You've already sent a review for this task submission.");
@@ -258,25 +270,8 @@ public class TaskServiceImpl implements TaskService {
         TaskReview review = new TaskReview(submission, reviewerMember, dto.result(), dto.comment());
         submission.getReviews().add(review);
         TaskReview savedReview = reviewRepository.save(review);
-
-        // Obtener los reviewers elegibles (excluyendo al creador de la task submission)
-        List<GroupMember> eligibleReviewers =
-                groupMemberRepository
-                        .findByGroupIdAndRoleIn(groupId, List.of(GroupRole.ADMIN, GroupRole.REVIEWER))
-                        .stream()
-                        .filter(member -> !member.getUsername()
-                                .equals(submission.getSubmittedBy().getUsername()))
-                        .toList();
-
-        // Patron Strategy
         submissionRepository.save(submission);
         return TaskReviewDTO.fromEntity(savedReview);
-    }
-
-    private void requireTaskBelongsToGroup(Task task, Long groupId) throws NoSuchEntityException {
-        if (task.getGroup().getId() == null || !task.getGroup().getId().equals(groupId)) {
-            throw new NoSuchEntityException(task.getId());
-        }
     }
 
     @Override
