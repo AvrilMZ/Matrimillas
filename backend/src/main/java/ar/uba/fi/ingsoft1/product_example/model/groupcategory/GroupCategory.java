@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.*;
 
 @Entity
@@ -17,10 +18,17 @@ import lombok.*;
                     name = "group_category_natural_key",
                     columnNames = {"group_id", "name"})
         },
-        check =
-                @CheckConstraint(
-                        name = "group_category_max_submissions_at_least_1",
-                        constraint = "max_submissions >= 1"))
+        check = {
+            @CheckConstraint(name = "group_category_max_submissions_at_least_1", constraint = "max_submissions >= 1"),
+            @CheckConstraint(
+                    name = "group_category_cooldown_iff_max_submissions",
+                    constraint =
+                            """
+                                (cooldown IS NOT NULL AND max_submissions IS NOT NULL)
+                                OR
+                                (cooldown IS NULL AND max_submissions IS NULL)
+                                """)
+        })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupCategory {
@@ -38,10 +46,20 @@ public class GroupCategory {
 
     @Min(value = 1)
     @Setter
+    @Getter(AccessLevel.NONE)
     private Integer maxSubmissions;
 
+    public Optional<Integer> getMaxSubmissions() {
+        return Optional.ofNullable(maxSubmissions);
+    }
+
     @Setter
+    @Getter(AccessLevel.NONE)
     private Duration cooldown;
+
+    public Optional<Duration> getCooldown() {
+        return Optional.ofNullable(cooldown);
+    }
 
     @OneToMany(mappedBy = "groupCategory", fetch = FetchType.LAZY)
     private List<Task> tasks = new ArrayList<>();
@@ -49,5 +67,9 @@ public class GroupCategory {
     public GroupCategory(Group group, String name) {
         this.group = group;
         this.name = name;
+    }
+
+    public boolean isCooldownEnabled() {
+        return getCooldown().isPresent() && getMaxSubmissions().isPresent();
     }
 }

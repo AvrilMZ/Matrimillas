@@ -30,9 +30,11 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -60,7 +62,7 @@ class TaskRestControllerTest {
     @MockitoBean
     private UserService userService;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void resolveUsers() throws Exception {
         TestAuthentication.installJwtPrincipal();
         when(userService.getUserIdByUsername(any())).thenAnswer(i -> switch (i.getArgument(0, String.class)) {
@@ -92,7 +94,7 @@ class TaskRestControllerTest {
                 "Done",
                 new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence"),
                 TaskSubmissionStatus.PENDING,
-                LocalDateTime.now(),
+                Instant.now(),
                 null);
     }
 

@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
@@ -99,11 +100,19 @@ public class TaskRestController {
     }
 
     @PostMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "201", description = "Task submitted"),
+                @ApiResponse(responseCode = "403", description = "User is not allowed to submit a task"),
+                @ApiResponse(responseCode = "404", description = "Task not found"),
+                @ApiResponse(responseCode = "409", description = "Task is not active"),
+                @ApiResponse(responseCode = "429", description = "User is in cooldown period for submissions")
+            })
     public ResponseEntity<TaskSubmissionDTO> submitTask(
             @PathVariable Long taskId,
             @Valid @RequestBody TaskSubmissionCreateDTO dto,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException {
         return ResponseEntity.status(201).body(taskService.submitTaskWithUser(taskId, dto, user.userId()));
     }
 
