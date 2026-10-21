@@ -5,12 +5,14 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionAppealDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import java.util.List;
@@ -27,7 +29,10 @@ public interface TaskService {
             throws NoSuchEntityException, MissingPermissionsException;
 
     TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
-            throws NoSuchEntityException, MissingPermissionsException;
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
+
+    TaskDTO assignParticipantWithUser(Long taskId, String username, Long assignerId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 
     void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException;
 
@@ -44,5 +49,14 @@ public interface TaskService {
             throws NoSuchEntityException, MissingPermissionsException;
 
     TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, Long reviewerId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
+
+    TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, long userId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, InvalidEvidenceException;
+
+    List<HistoricalTaskValuationDTO> getHistoricalTaskValuationsWithUser(Long taskId, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException;
+
+    void createOrUpdateTaskValuation(Long taskId, long value, Long userId)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 }

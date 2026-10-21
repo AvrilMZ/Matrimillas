@@ -40,13 +40,17 @@ function createTemplate(taskId: number, title: string): TaskDTO {
   return {
     taskId,
     creator: "template",
+    creatorUsername: "template",
     status: "ACTIVE",
     title,
     maxMembersPerSubmission: 1,
+    maxParticipants: 1,
+    participants: [],
     dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     approvalMethod: "NO_APPROVAL_NEEDED",
     priority: "MEDIUM",
     evidenceType: null,
+    averageValuation: 1,
     categoryName: "Tareas del hogar",
   };
 }

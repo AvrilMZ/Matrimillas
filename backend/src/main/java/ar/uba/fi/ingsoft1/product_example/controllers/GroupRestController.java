@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.DebtLimitUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
@@ -195,5 +196,21 @@ class GroupRestController {
                     AdminRoleConflictException, UserNotFoundException {
         return groupService.changeMemberRole(
                 groupId, user.userId(), userService.getUserIdByUsername(username), data.role());
+    }
+
+    @PatchMapping("/{groupId}/debt-limit")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Set the group's debt limit")
+    @ApiResponse(responseCode = "204", description = "Debt limit updated")
+    @ApiResponse(responseCode = "400", description = "The request body is invalid")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not the group administrator")
+    @ApiResponse(responseCode = "404", description = "Group not found")
+    public void changeDebtLimit(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    long groupId,
+            @Valid @NotNull @RequestBody DebtLimitUpdateDTO data,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException {
+        groupService.changeDebtLimit(groupId, user.userId(), data.debtLimit());
     }
 }

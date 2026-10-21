@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.*;
 import java.util.Date;
+import java.util.List;
 
 public record TaskDTO(
         @Schema(example = "1", description = "Unique identifier of the task") @NotBlank(message = "Task ID is required")
@@ -26,6 +27,20 @@ public record TaskDTO(
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
                 int maxMembersPerSubmission,
+        @Schema(
+                        example = "1",
+                        minimum = "1",
+                        description = "Maximum number of participants, including the creator",
+                        requiredMode = Schema.RequiredMode.REQUIRED)
+                @Min(value = 1, message = "Maximum participants must be at least 1")
+                int maxParticipants,
+        @Schema(
+                        description = "Members assigned to the task and their awarded points",
+                        requiredMode = Schema.RequiredMode.REQUIRED)
+                @NotNull(message = "Participants are required")
+                List<TaskParticipantDTO> participants,
+        @Schema(description = "Username of the activity creator") @NotBlank(message = "Creator username is required")
+                String creatorUsername,
         @Schema(
                         example = "2030-01-01T12:00:00.000Z",
                         description = "Date by which the task must be completed",
@@ -52,4 +67,8 @@ public record TaskDTO(
         @Schema(example = "kupitinchi", description = "The name of the user who created the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Name must be alphanumeric")
                 @NotBlank(message = "creator is required")
-                String creator) {}
+                String creator,
+        @Schema(example = "5", description = "Value of the task")
+                @Min(value = 0, message = "Initial value must be a non-negative integer")
+                @NotBlank
+                long averageValuation) {}

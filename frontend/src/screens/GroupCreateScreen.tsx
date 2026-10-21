@@ -36,9 +36,7 @@ export const GroupCreateScreen = () => {
 
         <section className={styles.formCard}>
           <formData.AppForm>
-            <formData.FormContainer
-              extraError={getApiError(error)}
-            >
+            <formData.FormContainer extraError={getApiError(error)}>
               <formData.AppField name="name" children={(field) => <field.TextField label="Group name:" />} />
             </formData.FormContainer>
           </formData.AppForm>

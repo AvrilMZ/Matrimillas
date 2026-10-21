@@ -6,7 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 public class GroupMapper {
 
     public static GroupDTO toGroupDTO(Group group) {
-        return new GroupDTO(group.getId(), group.getName());
+        return new GroupDTO(group.getId(), group.getName(), group.getDebtLimit());
     }
 
     public static GroupMemberDTO toGroupMemberDTO(GroupMember member) {

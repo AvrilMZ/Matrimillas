@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.model.task.submission;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
@@ -37,8 +38,19 @@ public class TaskSubmission {
     })
     private GroupMember submitter;
 
-    @Setter
+    @OneToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "appealed_submission_id", nullable = true, updatable = false, unique = true)
+    private TaskSubmission appealOf;
+
+    @OneToOne(mappedBy = "appealOf")
+    private TaskSubmission appealedBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "evidence_type")
+    private EvidenceType evidenceType;
+
     @Column(name = "evidence_url")
+    @Setter
     private String evidenceUrl;
 
     @Column(length = 1000)
@@ -61,6 +73,16 @@ public class TaskSubmission {
         this.comment = comment;
     }
 
+    public TaskSubmission(TaskSubmission appealOf, String evidenceUrl, String comment) {
+        this.task = appealOf.getTask();
+        this.evidenceType = appealOf.getTask().getEvidenceType().orElse(null);
+        this.submitter = appealOf.getSubmitter();
+        this.evidenceUrl = evidenceUrl;
+        this.comment = comment;
+        this.appealOf = appealOf;
+        appealOf.appealedBy = this; // Bidirectional relationship between the original Submission and its appeal
+    }
+
     public TaskSubmissionStatus getStatus() {
         for (TaskReview review : reviews)
             if (review.getResult() == TaskReviewResult.REJECTED) return TaskSubmissionStatus.REJECTED;
@@ -68,6 +90,36 @@ public class TaskSubmission {
         if (getTask().getApprovalMethod().meetsConditionsForApproval(this)) return TaskSubmissionStatus.APPROVED;
 
         return TaskSubmissionStatus.PENDING;
+    }
+
+    public boolean canBeAppealed() {
+        return appealedBy == null && appealOf == null && getStatus() == TaskSubmissionStatus.REJECTED;
+    }
+
+    public List<GroupMember> getEligibleReviewers() {
+        List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
+                .filter(member -> member.getRole().canReview())
+                .filter(member -> !member.getUser()
+                        .getUsername()
+                        .equals(submitter.getUser().getUsername()))
+                .toList();
+
+        if (appealOf != null) {
+            List<String> rejecters = appealOf.getReviews().stream()
+                    .filter(review -> review.getResult().equals(TaskReviewResult.REJECTED))
+                    .map(review -> review.getReviewer().getUser().getUsername())
+                    .toList();
+
+            List<GroupMember> reviewersExceptRejecters = eligibleReviewers.stream()
+                    .filter(member -> !rejecters.contains(member.getUser().getUsername()))
+                    .toList();
+
+            if (!reviewersExceptRejecters.isEmpty()) {
+                eligibleReviewers = reviewersExceptRejecters;
+            }
+        }
+
+        return eligibleReviewers;
     }
 
     public TaskReview addReview(TaskReview review) {

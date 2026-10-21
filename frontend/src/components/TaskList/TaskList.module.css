@@ -145,6 +145,25 @@
   font-size: 0.85rem;
 }
 
+.valueButton {
+  margin-top: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.4rem;
+  color: var(--color-accent);
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.valueButton:hover,
+.valueButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+  background: var(--color-accent-alpha-10);
+}
+
 /* Acción destructiva discreta: se resalta al pasar el mouse sobre la fila */
 .deleteButton {
   margin-top: 0.6rem;
@@ -192,6 +211,40 @@
   line-height: 1.5;
 }
 
+.valueForm {
+  display: flex;
+  flex-direction: column;
+}
+
+.valueLabel {
+  margin-top: 1rem;
+  color: var(--color-text-tertiary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.valueInput {
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+  font: inherit;
+}
+
+.valueInput:focus-visible {
+  outline: 2px solid var(--color-accent-alpha-50);
+  outline-offset: 2px;
+  border-color: var(--color-accent);
+}
+
+.valueError {
+  margin: 0.75rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
 .confirmActions {
   display: flex;
   justify-content: flex-end;
@@ -200,7 +253,8 @@
 }
 
 .confirmCancel,
-.confirmDelete {
+.confirmDelete,
+.valueSave {
   border-radius: 0.5rem;
   padding: 0.55rem 0.9rem;
   font-weight: 700;
@@ -231,6 +285,24 @@
 }
 
 .confirmDelete:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.valueSave {
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary-alt);
+}
+
+.valueSave:hover:not(:disabled),
+.valueSave:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+  background: var(--color-bg-button-primary-hover);
+}
+
+.valueSave:disabled {
   opacity: 0.6;
   cursor: progress;
 }

@@ -3,10 +3,13 @@ import { Route, Switch } from "wouter";
 import { useToken } from "@/TokenContext";
 import { DashboardShell } from "@/components/DashboardShell/DashboardShell";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
+import { BonusRulesScreen } from "@/screens/BonusRulesScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
 import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
+import { GroupInvitationScreen } from "@/screens/GroupInvitationScreen.tsx";
+import { GroupInvitationStatus } from "@/screens/GroupInvitationStatus.tsx";
 import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
@@ -17,11 +20,11 @@ import { SignupScreen } from "@/screens/SignupScreen";
 import { TaskCreateScreen } from "@/screens/TaskCreateScreen";
 import { TaskDetailsScreen } from "@/screens/TaskDetailsScreen.tsx";
 import { TaskSubmissionsScreen } from "@/screens/TaskSubmissionsScreen";
+import { TaskSubmitAppealScreen } from "@/screens/TaskSubmitAppealScreen";
 import { TaskSubmitScreen } from "@/screens/TaskSubmitScreen";
+import { TransfersScreen } from "@/screens/TransfersScreen";
 
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
-import {GroupInvitationScreen} from "@/screens/GroupInvitationScreen.tsx";
-import {GroupInvitationStatus} from "@/screens/GroupInvitationStatus.tsx";
 
 export const Navigation = () => {
   const [tokenState] = useToken();
@@ -44,6 +47,12 @@ export const Navigation = () => {
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
             </Route>
+            <Route path="/groups/:id/transfers">
+              <TransfersScreen />
+            </Route>
+            <Route path="/groups/:id/bonus-rules">
+              <BonusRulesScreen />
+            </Route>
             <Route path="/groups/:id/config/categories/new">
               <CategoryFormScreen />
             </Route>
@@ -58,6 +67,9 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id/tasks/:taskId/submit">
               <TaskSubmitScreen />
+            </Route>
+            <Route path="/groups/:id/tasks/:taskId/submissions/:submissionId/appeal">
+              <TaskSubmitAppealScreen />
             </Route>
             <Route path="/groups/:id/tasks/:taskId/submissions">
               <TaskSubmissionsScreen />
