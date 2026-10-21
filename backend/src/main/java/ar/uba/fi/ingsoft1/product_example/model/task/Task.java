@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -111,10 +112,15 @@ public class Task {
     @Enumerated(EnumType.STRING)
     private TaskPriority priority;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     @Setter
     @Enumerated(EnumType.STRING)
+    @Getter(AccessLevel.NONE)
     private EvidenceType evidenceType;
+
+    public Optional<EvidenceType> getEvidenceType() {
+        return Optional.ofNullable(evidenceType);
+    }
 
     @Builder
     public Task(
@@ -169,5 +175,9 @@ public class Task {
         } else {
             return TaskStatus.ACTIVE;
         }
+    }
+
+    public boolean requiresEvidence() {
+        return this.evidenceType != null;
     }
 }

@@ -21,14 +21,18 @@ import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepos
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional
@@ -44,6 +48,7 @@ public class TaskServiceImpl implements TaskService {
     private final TaskSubmissionRepository submissionRepository;
     private final TaskReviewRepository reviewRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final FileService fileService;
 
     @Override
     public void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException {
@@ -69,7 +74,7 @@ public class TaskServiceImpl implements TaskService {
                         dueDate,
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.MEDIUM,
-                        EvidenceType.NONE))
+                        null))
                 .toList());
     }
 
@@ -101,7 +106,7 @@ public class TaskServiceImpl implements TaskService {
                         .map(method -> task.getApprovalMethod() == method)
                         .orElse(true))
                 .filter(task -> filter.evidenceType()
-                        .map(type -> task.getEvidenceType() == type)
+                        .map(type -> task.getEvidenceType().orElse(null) == type)
                         .orElse(true))
                 .filter(task -> filter.dueDateFrom()
                         .map(date -> !task.getDueDate().before(Date.from(date)))
@@ -147,7 +152,7 @@ public class TaskServiceImpl implements TaskService {
                 dto.dueDate(),
                 dto.approvalMethod(),
                 dto.priority(),
-                dto.evidenceType());
+                dto.evidenceType().orElse(null));
         return taskRepository.save(task);
     }
 
@@ -188,6 +193,13 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    public Long getTaskIdForSubmission(Long submissionId) throws NoSuchEntityException {
+        var submission =
+                submissionRepository.findById(submissionId).orElseThrow(() -> new NoSuchEntityException(submissionId));
+        return submission.getTask().getId();
+    }
+
+    @Override
     public Long getGroupIdForTask(Long taskId) throws NoSuchEntityException {
         Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         return task.getGroup().getId();
@@ -195,7 +207,8 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long submitterId)
-            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException, SubmissionCooldownException,
+                    InvalidEvidenceException {
         Task task = taskRepository.findById(taskId).orElseThrow(() -> new NoSuchEntityException(taskId));
         Long groupId = task.getGroup().getId();
         GroupMember submitter = groupService.requireMember(groupId, submitterId);
@@ -227,14 +240,43 @@ public class TaskServiceImpl implements TaskService {
                         "You have reached the maximum number of submissions for this task category within the cooldown period.");
         }
 
-        TaskSubmission submission = new TaskSubmission(
-                task, submitter, dto.evidence().type(), dto.evidence().url(), dto.comment());
-        return TaskSubmissionDTO.fromEntity(submissionRepository.save(submission));
+        String evidenceFilename = null;
+        if (task.getEvidenceType().isPresent()) {
+            if (dto.file() == null || dto.file().isEmpty())
+                throw new InvalidEvidenceException("Evidence file is required for this task");
+            evidenceFilename =
+                    createEvidenceFilename(dto.file(), task.getEvidenceType().get());
+        }
+
+        TaskSubmission submission = submissionRepository.save(new TaskSubmission(task, submitter, null, dto.comment()));
+
+        if (evidenceFilename != null) {
+            String evidenceUrl = fileService.storeFile(
+                    dto.file(), "submissions/%d/evidence".formatted(submission.getId()), evidenceFilename);
+            submission.setEvidenceUrl(evidenceUrl);
+        }
+
+        return TaskSubmissionDTO.fromEntity(submission);
+    }
+
+    private String createEvidenceFilename(MultipartFile file, EvidenceType evidenceType)
+            throws InvalidEvidenceException {
+        String originalFilename =
+                StringUtils.cleanPath(file.getOriginalFilename() == null ? "" : file.getOriginalFilename());
+
+        if (originalFilename.isBlank() || originalFilename.contains("..")) {
+            throw new InvalidEvidenceException("Invalid evidence file name");
+        }
+        if (!evidenceType.isValidEvidence(Path.of(originalFilename))) {
+            throw new InvalidEvidenceException("File type is not valid for evidence type " + evidenceType.name());
+        }
+
+        String extension = originalFilename.substring(originalFilename.lastIndexOf('.') + 1);
+        return UUID.randomUUID() + "." + extension;
     }
 
     TaskSubmission submitTask(Task task, TaskSubmissionDTO dto, GroupMember submitter) {
-        return submissionRepository.save(new TaskSubmission(
-                task, submitter, dto.evidence().type(), dto.evidence().url(), dto.comment()));
+        return submissionRepository.save(new TaskSubmission(task, submitter, dto.evidenceUrl(), dto.comment()));
     }
 
     @Override

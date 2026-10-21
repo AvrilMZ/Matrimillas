@@ -78,28 +78,21 @@ export const getSubmitTaskUrl = (taskId: number,) => {
 }
 
 export const submitTask = async (taskId: number,
-    taskSubmissionCreateDTO: TaskSubmissionCreateDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<submitTaskResponseSuccess> => {
+    taskSubmissionCreateDTO?: TaskSubmissionCreateDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<submitTaskResponseSuccess> => {
+    const formData = new FormData();
+if(taskSubmissionCreateDTO?.comment !== undefined) {
+ formData.append(`comment`, taskSubmissionCreateDTO.comment);
+ }
+if(taskSubmissionCreateDTO?.file !== undefined) {
+ formData.append(`file`, taskSubmissionCreateDTO.file);
+ }
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-const res = await (fetchFn ?? fetch)(getSubmitTaskUrl(taskId),
+  const res = await (fetchFn ?? fetch)(getSubmitTaskUrl(taskId),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(taskSubmissionCreateDTO)
+    method: 'POST'
+    ,
+    body: formData
   }
 )
 
@@ -151,9 +144,9 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
   return  { mutationFn, ...mutationOptions }}
 
     export type SubmitTaskMutationResult = NonNullable<Awaited<ReturnType<typeof submitTask>>>
-    export type SubmitTaskMutationBody = TaskSubmissionCreateDTO
+    export type SubmitTaskMutationBody = TaskSubmissionCreateDTO | undefined
     export type SubmitTaskMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail | RateLimitedProblemDetail; status?: number }
-    export type SubmitTaskMutationVariables = {taskId: number;data: TaskSubmissionCreateDTO}
+    export type SubmitTaskMutationVariables = {taskId: number;data?: TaskSubmissionCreateDTO}
 
     export const useSubmitTask = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail | RateLimitedProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTask>>, TError,SubmitTaskMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}

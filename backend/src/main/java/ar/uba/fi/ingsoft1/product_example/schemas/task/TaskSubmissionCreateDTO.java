@@ -1,9 +1,12 @@
 package ar.uba.fi.ingsoft1.product_example.schemas.task;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Size;
+import org.springframework.web.multipart.MultipartFile;
 
 public record TaskSubmissionCreateDTO(
-        @Size(max = 1000, message = "Comment cannot exceed 1000 characters") String comment,
-        @NotNull(message = "Evidence is required") @Valid TaskEvidenceDTO evidence) {}
+        @Schema(example = "This is a comment", description = "Evidence comment")
+                @Size(max = 1000, message = "Comment cannot exceed 1000 characters")
+                String comment,
+        @Nullable @Schema(example = "file.jpg", description = "Evidence file") MultipartFile file) {}

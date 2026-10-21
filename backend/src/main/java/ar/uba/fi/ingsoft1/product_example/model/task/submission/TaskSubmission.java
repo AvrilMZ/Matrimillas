@@ -1,16 +1,17 @@
 package ar.uba.fi.ingsoft1.product_example.model.task.submission;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
-import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
+import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -36,11 +37,8 @@ public class TaskSubmission {
     })
     private GroupMember submitter;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "evidence_type", nullable = false)
-    private EvidenceType evidenceType;
-
-    @Column(name = "evidence_url", nullable = false)
+    @Setter
+    @Column(name = "evidence_url")
     private String evidenceUrl;
 
     @Column(length = 1000)
@@ -56,11 +54,9 @@ public class TaskSubmission {
     @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskReview> reviews = new ArrayList<>();
 
-    public TaskSubmission(
-            Task task, GroupMember submitter, EvidenceType evidenceType, String evidenceUrl, String comment) {
+    public TaskSubmission(Task task, GroupMember submitter, @Nullable String evidenceUrl, String comment) {
         this.task = task;
         this.submitter = submitter;
-        this.evidenceType = evidenceType;
         this.evidenceUrl = evidenceUrl;
         this.comment = comment;
     }

@@ -21,12 +21,12 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class TaskServiceTest {
@@ -56,6 +57,7 @@ class TaskServiceTest {
     private TaskSubmissionRepository submissionRepository;
     private TaskReviewRepository reviewRepository;
     private GroupMemberRepository groupMemberRepository;
+    private FileService fileService;
     private Group group;
     private GroupMember creator;
     private GroupMember reviewer;
@@ -72,6 +74,7 @@ class TaskServiceTest {
         submissionRepository = mock();
         reviewRepository = mock();
         groupMemberRepository = mock();
+        fileService = mock();
         userService = mock();
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
@@ -95,7 +98,8 @@ class TaskServiceTest {
                 groupService,
                 submissionRepository,
                 reviewRepository,
-                groupMemberRepository);
+                groupMemberRepository,
+                fileService);
 
         group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -136,7 +140,7 @@ class TaskServiceTest {
                         new Date(System.currentTimeMillis() + 86_400_000),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        EvidenceType.NONE,
+                        Optional.empty(),
                         "Household"));
 
         assertEquals("Clean kitchen", result.title());
@@ -159,7 +163,7 @@ class TaskServiceTest {
                                 new Date(System.currentTimeMillis() + 86_400_000),
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
-                                EvidenceType.NONE,
+                                Optional.empty(),
                                 "Missing")));
         verify(taskRepository, never()).save(any(Task.class));
     }
@@ -254,17 +258,53 @@ class TaskServiceTest {
     void submissionIsAssociatedWithTaskAndGroupMember() throws Exception {
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission submission = invocation.getArgument(0);
+            ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+            return submission;
+        });
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
+        when(fileService.storeFile(eq(file), eq("submissions/20/evidence"), any()))
+                .thenReturn("/submissions/20/evidence/evidence.png");
 
-        var result = taskService.submitTaskWithUser(
-                TASK_ID,
-                new TaskSubmissionCreateDTO(
-                        "Done", new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence")),
-                CREATOR);
+        var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
         assertEquals(TASK_ID, result.taskId());
         assertEquals("user_1", result.submittedByUsername());
         verify(submissionRepository).save(any(TaskSubmission.class));
+    }
+
+    @Test
+    void submissionStoresUploadedEvidenceFile() throws Exception {
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission submission = invocation.getArgument(0);
+            ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+            return submission;
+        });
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
+        when(fileService.storeFile(eq(file), eq("submissions/20/evidence"), any()))
+                .thenReturn("/submissions/20/evidence/stored-evidence.png");
+
+        var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
+
+        assertEquals("/submissions/20/evidence/stored-evidence.png", result.evidenceUrl());
+        verify(fileService).storeFile(eq(file), eq("submissions/20/evidence"), any());
+    }
+
+    @Test
+    void submissionRejectsEvidenceFileWithInvalidExtension() throws Exception {
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        var file = new MockMultipartFile("file", "notes.txt", "text/plain", "content".getBytes());
+
+        assertThrows(
+                InvalidEvidenceException.class,
+                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
+
+        verify(fileService, never()).storeFile(any(), any(), any());
+        verify(submissionRepository, never()).save(any(TaskSubmission.class));
     }
 
     @Test
@@ -285,8 +325,7 @@ class TaskServiceTest {
     @Test
     void reviewRejectsSubmissionByItsOwnCreator() throws Exception {
         when(groupService.requireReviewer(GROUP_ID, CREATOR)).thenReturn(creator);
-        TaskSubmission submission =
-                new TaskSubmission(task, creator, EvidenceType.IMAGE, "https://example.com/evidence", "Done");
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
         ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
         when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
 
@@ -303,8 +342,7 @@ class TaskServiceTest {
     @Test
     void reviewerCanApproveSubmission() throws Exception {
         when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
-        TaskSubmission submission =
-                new TaskSubmission(task, creator, EvidenceType.IMAGE, "https://example.com/evidence", "Done");
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
         ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
         when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
         when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))

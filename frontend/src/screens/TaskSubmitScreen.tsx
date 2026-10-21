@@ -21,19 +21,12 @@ export const TaskSubmitScreen = () => {
     },
   });
 
-  const handleSubmit = (values: {
-    evidenceType: "IMAGE" | "VIDEO" | "DOCUMENT" | "NONE";
-    evidenceUrl: string;
-    comment: string;
-  }) => {
+  const handleSubmit = (values: { comment: string; file?: File }) => {
     submissionMutation.mutate({
       taskId: selectedTaskId,
       data: {
         comment: values.comment || undefined,
-        evidence: {
-          type: values.evidenceType,
-          url: values.evidenceUrl,
-        },
+        file: values.file,
       },
     });
   };

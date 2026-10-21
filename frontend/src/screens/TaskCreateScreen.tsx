@@ -63,7 +63,7 @@ export const TaskCreateScreen = () => {
           dueDate: `${value.dueDate}T00:00:00.000Z`,
           approvalMethod: value.approvalMethod,
           priority: value.priority,
-          evidenceType: value.evidenceType,
+          evidenceType: value.evidenceType === "NONE" ? undefined : value.evidenceType,
           categoryName: value.categoryName,
         },
       }),
@@ -75,7 +75,7 @@ export const TaskCreateScreen = () => {
     formData.setFieldValue("dueDate", task.dueDate.slice(0, 10));
     formData.setFieldValue("approvalMethod", task.approvalMethod);
     formData.setFieldValue("priority", task.priority);
-    formData.setFieldValue("evidenceType", task.evidenceType);
+    formData.setFieldValue("evidenceType", task.evidenceType ?? "NONE");
     formData.setFieldValue("categoryName", task.categoryName);
   };
 
@@ -128,9 +128,7 @@ export const TaskCreateScreen = () => {
               Define the rules for this task and how submissions will be reviewed.
             </p>
             <formData.AppForm>
-              <formData.FormContainer
-                extraError={getApiError(error)}
-              >
+              <formData.FormContainer extraError={getApiError(error)}>
                 <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
                 <formData.AppField
                   name="maxMembersPerSubmission"

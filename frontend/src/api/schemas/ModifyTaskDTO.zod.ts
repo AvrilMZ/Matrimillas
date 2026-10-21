@@ -18,7 +18,7 @@ export const ModifyTaskDTO = zod.object({
   "dueDate": zod.iso.datetime({"offset":true}).optional().describe('Date by which the task must be completed'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).optional().describe('Method used to approve task submissions'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).optional().describe('Task priority'),
-  "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT', 'NONE']).optional().describe('Type of evidence required for a submission'),
+  "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Type of evidence required for a submission'),
   "categoryName": zod.string().optional().describe('Category of the task')
 });
 
