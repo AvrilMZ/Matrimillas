@@ -376,3 +376,21 @@
     padding-top: 0;
   }
 }
+
+.secondaryButton {
+  margin-top: 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.75rem 1.4rem;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-pill);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondaryButton:hover,
+.secondaryButton:focus-visible {
+  color: var(--color-text-primary);
+  background: var(--color-bg-pill-hover);
+}

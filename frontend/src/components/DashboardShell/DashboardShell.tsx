@@ -91,16 +91,16 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
     );
     if (isAdmin) {
       tabs.push(
-          {
-            label: "Invite members",
-            href: `${base}/invitations`,
-            active: location.startsWith(`${base}/invitations`),
-          },
-          {
-            label: "Settings",
-            href: `${base}/config`,
-            active: location.startsWith(`${base}/config`),
-          },
+        {
+          label: "Invite members",
+          href: `${base}/invitations`,
+          active: location.startsWith(`${base}/invitations`),
+        },
+        {
+          label: "Settings",
+          href: `${base}/config`,
+          active: location.startsWith(`${base}/config`),
+        },
       );
     }
   }

@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 public interface TaskSubmissionRepository extends JpaRepository<TaskSubmission, Long> {
     List<TaskSubmission> findByTaskId(Long taskId);
 
+    boolean existsByAppealOfId(Long appealedSubmissionId);
+
     List<TaskSubmission> findByTaskIdAndSubmitter_UserId(Long taskId, Long submitterId);
 
     @Query(
