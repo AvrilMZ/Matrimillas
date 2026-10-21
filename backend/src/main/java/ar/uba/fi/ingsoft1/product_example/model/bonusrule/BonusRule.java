@@ -2,8 +2,8 @@ package ar.uba.fi.ingsoft1.product_example.model.bonusrule;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import jakarta.persistence.*;
-import lombok.*;
 import java.time.LocalDate;
+import lombok.*;
 
 @Entity
 @Table(name = "group_bonus_rules")

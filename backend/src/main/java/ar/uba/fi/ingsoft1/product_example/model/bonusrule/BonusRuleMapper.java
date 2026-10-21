@@ -28,7 +28,6 @@ public class BonusRuleMapper {
                 entity.getConditionType(),
                 entity.getStartDate(),
                 entity.getEndDate(),
-                entity.getActive()
-        );
+                entity.getActive());
     }
 }
