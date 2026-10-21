@@ -21,6 +21,7 @@ import { TaskDetailsScreen } from "@/screens/TaskDetailsScreen.tsx";
 import { TaskSubmissionsScreen } from "@/screens/TaskSubmissionsScreen";
 import { TaskSubmitAppealScreen } from "@/screens/TaskSubmitAppealScreen";
 import { TaskSubmitScreen } from "@/screens/TaskSubmitScreen";
+import { TransfersScreen } from "@/screens/TransfersScreen";
 
 import { ProfileUpdateScreen } from "./screens/ProfileUpdateScreen";
 
@@ -44,6 +45,9 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
+            </Route>
+            <Route path="/groups/:id/transfers">
+              <TransfersScreen />
             </Route>
             <Route path="/groups/:id/config/categories/new">
               <CategoryFormScreen />

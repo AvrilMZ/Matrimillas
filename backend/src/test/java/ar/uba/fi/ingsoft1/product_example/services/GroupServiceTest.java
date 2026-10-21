@@ -681,4 +681,71 @@ class GroupServiceTest {
                 InsufficientGroupPermissionsException.class,
                 () -> groupService.requireReviewer(GROUP_ID, GROUP_MEMBER));
     }
+
+    /* ====== DEBT LIMIT TESTS - SCRUM-42 ====== */
+
+    /**
+     * S-42 | Test: A new group starts with a debt limit of 0.
+     */
+    @Test
+    void newGroupHasZeroDebtLimit() {
+        assertEquals(0, group.getDebtLimit());
+    }
+
+    /**
+     * S-42 | "The group owner configures a cap"
+     *
+     * Test: The admin can change the group's debt limit.
+     */
+    @Test
+    void adminCanChangeDebtLimit() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+
+        groupService.changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
+
+        assertEquals(50, group.getDebtLimit());
+    }
+
+    /**
+     * S-42 | Test: A regular member cannot change the debt limit, and it stays unchanged.
+     */
+    @Test
+    void memberCannotChangeDebtLimit() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> groupService.changeDebtLimit(GROUP_ID, GROUP_MEMBER, 50));
+
+        assertEquals(0, group.getDebtLimit());
+    }
+
+    /**
+     * S-42 | Test: A reviewer cannot change the debt limit.
+     */
+    @Test
+    void reviewerCannotChangeDebtLimit() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.REVIEWER)));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> groupService.changeDebtLimit(GROUP_ID, GROUP_MEMBER, 50));
+    }
+
+    /**
+     * S-42 | Test: Changing the debt limit of a missing group fails with not found.
+     */
+    @Test
+    void changingDebtLimitOfMissingGroupFailsWithNotFound() {
+        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(
+                GroupNotFoundException.class, () -> groupService.changeDebtLimit(MISSING_GROUP_ID, GROUP_ADMIN, 50));
+    }
 }

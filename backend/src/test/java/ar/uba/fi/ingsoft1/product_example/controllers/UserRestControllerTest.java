@@ -246,7 +246,7 @@ class UserRestControllerTest {
     void getCurrentUserReturnsAuthenticatedUser() throws Exception {
         when(userService.getUserIdByUsername(eq("myuser"))).thenReturn(USER_ID);
         when(userService.findByIdAsUserDTO(eq(USER_ID)))
-                .thenAnswer(call -> Optional.of(new UserDTO("myuser", "My Real Name", "user@example.com")));
+                .thenAnswer(call -> Optional.of(new UserDTO("myuser", "My Real Name", "user@example.com", 0)));
 
         mockMvc.perform(get("/user"))
                 .andExpectAll(

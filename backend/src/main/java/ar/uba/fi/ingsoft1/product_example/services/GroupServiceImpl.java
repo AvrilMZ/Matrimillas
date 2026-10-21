@@ -49,6 +49,10 @@ public class GroupServiceImpl implements GroupService {
                 .toList();
     }
 
+    Optional<Group> findById(long groupId) throws GroupNotFoundException {
+        return groupRepository.findById(groupId);
+    }
+
     @Override
     public List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, Long userId) {
         return groupMemberRepository
@@ -134,6 +138,14 @@ public class GroupServiceImpl implements GroupService {
 
         target.changeRole(newRole);
         return GroupMapper.toGroupMemberDTO(groupMemberRepository.save(target));
+    }
+
+    @Override
+    public void changeDebtLimit(long groupId, long userId, int debtLimit)
+            throws GroupNotFoundException, MissingPermissionsException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        requireAdmin(groupId, userId);
+        group.changeDebtLimit(debtLimit);
     }
 
     public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, Long requesterId)

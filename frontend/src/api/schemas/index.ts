@@ -8,6 +8,7 @@
 export * from './ConflictProblemDetail.zod';
 export * from './CreateGroupCategoryDTO.zod';
 export * from './CreateTaskDTO.zod';
+export * from './DebtLimitUpdateDTO.zod';
 export * from './DuplicateEntityProblemDetail.zod';
 export * from './EntityNotFoundProblemDetail.zod';
 export * from './ForgotPasswordDTO.zod';
@@ -36,6 +37,8 @@ export * from './TaskSubmissionAppealDTO.zod';
 export * from './TaskSubmissionCreateDTO.zod';
 export * from './TaskSubmissionDTO.zod';
 export * from './TokenDTO.zod';
+export * from './TransferCreateDTO.zod';
+export * from './TransferDTO.zod';
 export * from './UpdateMemberRoleDTO.zod';
 export * from './UserCreateDTO.zod';
 export * from './UserDTO.zod';

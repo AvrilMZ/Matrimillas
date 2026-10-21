@@ -27,6 +27,9 @@ public class Group {
     @JoinColumn(name = "creator_id", nullable = false)
     private User creator;
 
+    @Column(name = "debt_limit", nullable = false)
+    private int debtLimit = 0;
+
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
     private List<GroupCategory> categories = new ArrayList<>();
@@ -54,6 +57,10 @@ public class Group {
     public Group(String name, User creator) {
         this.name = name;
         this.creator = creator;
+    }
+
+    public void changeDebtLimit(int debtLimit) {
+        this.debtLimit = debtLimit;
     }
 
     public GroupCategory addCategory(String categoryName) {
