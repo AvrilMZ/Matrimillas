@@ -26,6 +26,7 @@ export * from './MissingPermissionsProblemDetail.zod';
 export * from './ModifyGroupCategory.zod';
 export * from './ModifyTaskDTO.zod';
 export * from './PublicUserDTO.zod';
+export * from './RateLimitedProblemDetail.zod';
 export * from './RefreshDTO.zod';
 export * from './ResetPasswordDTO.zod';
 export * from './TaskDTO.zod';
