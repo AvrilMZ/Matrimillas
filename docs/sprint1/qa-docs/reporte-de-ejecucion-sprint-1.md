@@ -44,7 +44,7 @@ documentada en el código sin bloquear el pipeline. Deben rehabilitarse cuando l
 bugs se corrijan.
 
 El detalle de cada caso, con su trazabilidad al criterio de aceptación, está en
-`casos-de-prueba.md`.
+`../../casos-de-prueba-qa.md`.
 
 ---
 
