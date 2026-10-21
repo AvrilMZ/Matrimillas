@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useLocation, useParams } from "wouter";
 
-import { useGetEvidence } from "@/api/model";
+import { useGetEvidence, useGetUser } from "@/api/model";
 import type { TaskSubmissionDTO } from "@/api/schemas";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -61,17 +62,31 @@ const EvidenceLink = ({ evidenceUrl }: { evidenceUrl: string }) => {
 };
 
 export const SubmissionCard = ({ submission, canReview, onReview, isReviewing }: SubmissionCardProps) => {
+  const [, navigate] = useLocation();
+  const { id, taskId } = useParams();
+  const groupId = Number(id);
+
   const submissionId = submission.id;
+  const isAppeal = submission.appealOfId != null;
+  const isFinalRejection = isAppeal && submission.status === "REJECTED";
+
+  const userQuery = useGetUser({ fetcher: orvalFetcher });
+  const currentUsername = userQuery.data?.data.username;
+
+  const canAppeal = Boolean(submission.submittedByUsername === currentUsername && submission.canBeAppealed);
+
+  const handleAppeal = (submissionId: number) =>
+    navigate(`/groups/${groupId}/tasks/${taskId}/submissions/${submissionId}/appeal`);
 
   return (
     <article className={styles.card}>
       <header className={styles.cardHeader}>
         <div>
-          <p className={styles.cardEyebrow}>Submission</p>
+          <p className={styles.cardEyebrow}>{!isAppeal ? `Submission` : `Appeal of #${submission.appealOfId}`}</p>
           <h2 className={styles.cardTitle}>#{submissionId}</h2>
         </div>
         <span className={styles.statusPill} data-status={submission.status}>
-          {submission.status}
+          {!isFinalRejection ? `${submission.status}` : `${submission.status} [FINAL]`}
         </span>
       </header>
       <dl className={styles.details}>
@@ -95,7 +110,11 @@ export const SubmissionCard = ({ submission, canReview, onReview, isReviewing }:
           {submission.comment}
         </p>
       )}
-
+      {canAppeal && submissionId !== undefined && (
+        <button className={styles.secondaryButton} type="button" onClick={() => handleAppeal(submissionId)}>
+          Request re-review
+        </button>
+      )}
       {canReview && submissionId !== undefined && (
         <div className={styles.review}>
           <h3>Review submission</h3>
