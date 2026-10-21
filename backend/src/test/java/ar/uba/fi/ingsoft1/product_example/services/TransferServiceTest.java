@@ -165,7 +165,8 @@ class TransferServiceTest {
 
     @Test
     void transferToNonMemberFailsWithNotFound() {
-        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, OUTSIDER)).thenReturn(false);
+        when(groupMemberRepository.existsByGroupIdAndUsername(GROUP_ID, OUTSIDER))
+                .thenReturn(false);
 
         assertThrows(
                 MemberNotFoundException.class,
