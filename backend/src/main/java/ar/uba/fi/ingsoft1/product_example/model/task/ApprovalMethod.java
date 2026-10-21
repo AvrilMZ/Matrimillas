@@ -20,13 +20,9 @@ public enum ApprovalMethod implements ApprovalStrategy {
     ALL_REVIEWERS_APPROVED {
         @Override
         public boolean meetsConditionsForApproval(TaskSubmission submission) {
-            var reviewers = submission.getTask().getGroup().getMembers().stream()
-                    .filter(member -> member.getRole().ordinal() <= GroupRole.REVIEWER.ordinal()
-                            // TODO refactor when we implement collaborative submissions
-                            && !member.equals(submission.getSubmitter()))
-                    .distinct();
+            var reviewers = submission.getEligibleReviewers();
 
-            return reviewers.allMatch(member -> submission.getReviews().stream()
+            return reviewers.stream().allMatch(member -> submission.getReviews().stream()
                     .anyMatch(review ->
                             review.getReviewer().equals(member) && review.getResult() == TaskReviewResult.APPROVED));
         }
