@@ -171,6 +171,36 @@ class TaskServiceTest {
 
         assertEquals("Clean kitchen", result.title());
         assertEquals(1, result.maxParticipants());
+        assertEquals(10, result.averageValuation());
+        verify(taskRepository).save(any(Task.class));
+    }
+
+    @Test
+    void createsTaskWithDefaultInitialValueWhenOmitted() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                CREATOR,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        null,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.LOW,
+                        Optional.empty(),
+                        "Household",
+                        null));
+
+        assertEquals(5, result.averageValuation());
         verify(taskRepository).save(any(Task.class));
     }
 
@@ -208,7 +238,7 @@ class TaskServiceTest {
         var assigned = taskService.assignParticipantWithUser(TASK_ID, null, REVIEWER);
 
         assertEquals(
-                List.of(creator.getUsername(), reviewer.getUsername()),
+                List.of(creator.getUser().getUsername(), reviewer.getUser().getUsername()),
                 assigned.participants().stream()
                         .map(TaskParticipantDTO::username)
                         .toList());
@@ -218,14 +248,16 @@ class TaskServiceTest {
     @Test
     void onlyCreatorCanAssignAnotherParticipant() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 2);
-        var anotherMember = new GroupMember(group, "other_member", GroupRole.MEMBER);
-        group.getMembers().add(anotherMember);
+        var otherUser = new User("other_member", "Other Member", "other@example.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(otherUser, "id", 2L);
+        var anotherMember = group.addMember(otherUser, GroupRole.MEMBER);
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
         when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
 
         assertThrows(
                 MissingPermissionsException.class,
-                () -> taskService.assignParticipantWithUser(TASK_ID, anotherMember.getUsername(), REVIEWER));
+                () -> taskService.assignParticipantWithUser(
+                        TASK_ID, anotherMember.getUser().getUsername(), REVIEWER));
         verify(taskRepository, never()).save(task);
     }
 
@@ -235,12 +267,16 @@ class TaskServiceTest {
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByGroupIdAndUsername(
+                        GROUP_ID, reviewer.getUser().getUsername()))
+                .thenReturn(Optional.of(reviewer));
         when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
 
-        var assigned = taskService.assignParticipantWithUser(TASK_ID, reviewer.getUsername(), CREATOR);
+        var assigned = taskService.assignParticipantWithUser(
+                TASK_ID, reviewer.getUser().getUsername(), CREATOR);
 
         assertEquals(
-                List.of(creator.getUsername(), reviewer.getUsername()),
+                List.of(creator.getUser().getUsername(), reviewer.getUser().getUsername()),
                 assigned.participants().stream()
                         .map(TaskParticipantDTO::username)
                         .toList());
@@ -286,6 +322,9 @@ class TaskServiceTest {
                 previousAssignment, "assignedAt", Instant.now().minus(Duration.ofHours(23)));
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByGroupIdAndUsername(
+                        GROUP_ID, reviewer.getUser().getUsername()))
+                .thenReturn(Optional.of(reviewer));
         when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
         when(taskParticipantRepository.findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(
                         reviewer, category))
@@ -293,7 +332,8 @@ class TaskServiceTest {
 
         var error = assertThrows(
                 ConflictException.class,
-                () -> taskService.assignParticipantWithUser(TASK_ID, reviewer.getUsername(), CREATOR));
+                () -> taskService.assignParticipantWithUser(
+                        TASK_ID, reviewer.getUser().getUsername(), CREATOR));
 
         assertTrue(error.getMessage().contains("hour"));
         verify(taskRepository, never()).save(task);
@@ -411,15 +451,12 @@ class TaskServiceTest {
         assertTrue(task.addParticipant(reviewer));
         task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
         when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
-        taskService.submitTaskWithUser(
-                TASK_ID,
-                new TaskSubmissionCreateDTO(
-                        "Done", new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence")),
-                CREATOR);
+        taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
         assertEquals(
                 List.of(5L, 5L),
@@ -433,7 +470,10 @@ class TaskServiceTest {
     @Test
     void distributesRemainderInAssignmentOrder() {
         ReflectionTestUtils.setField(task, "maxParticipants", 3);
-        var anotherMember = new GroupMember(group, "another_member", GroupRole.MEMBER);
+        var anotherUser =
+                new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(anotherUser, "id", 3L);
+        var anotherMember = group.addMember(anotherUser, GroupRole.MEMBER);
         assertTrue(task.addParticipant(reviewer));
         assertTrue(task.addParticipant(anotherMember));
 
@@ -453,15 +493,12 @@ class TaskServiceTest {
         assertTrue(task.addParticipant(reviewer));
         ReflectionTestUtils.setField(task, "maxParticipants", 1);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
         var error = assertThrows(
                 ConflictException.class,
-                () -> taskService.submitTaskWithUser(
-                        TASK_ID,
-                        new TaskSubmissionCreateDTO(
-                                "Done", new TaskEvidenceDTO(EvidenceType.IMAGE, "https://example.com/evidence")),
-                        CREATOR));
+                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
 
         assertTrue(error.getMessage().contains("participant limit"));
         assertTrue(error.getMessage().contains("Evidence was not saved"));

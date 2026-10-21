@@ -2,8 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 
-import { getGetTasksForGroupQueryKey, useGetMembers, useGetTasksForGroup, useGetUser } from "@/api/model";
-import { assignTaskParticipant } from "@/api/model/tasks/assign-task-participant";
+import {
+  assignParticipant,
+  getGetTasksForGroupQueryKey,
+  useGetMembers,
+  useGetTasksForGroup,
+  useGetUser,
+} from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskDetails } from "@/components/TaskDetails/TaskDetails";
 import { TaskValuationGraph } from "@/components/TaskValuationGraph/TaskValuationGraph";
@@ -25,7 +30,8 @@ export const TaskDetailsScreen = () => {
   const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const assignmentMutation = useMutation({
-    mutationFn: (username?: string) => assignTaskParticipant(selectedTaskId, username, orvalFetcher),
+    mutationFn: (username?: string) =>
+      assignParticipant(selectedTaskId, username ? { username } : {}, undefined, orvalFetcher),
     onSuccess: () => {
       setSelectedAssignee("");
       return queryClient.invalidateQueries({ queryKey: getGetTasksForGroupQueryKey(groupId, {}) });

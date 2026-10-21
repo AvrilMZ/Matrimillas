@@ -27,10 +27,16 @@ public record TaskDTO(
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
                 int maxMembersPerSubmission,
-        @Schema(example = "1", minimum = "1", description = "Maximum number of participants, including the creator")
+        @Schema(
+                        example = "1",
+                        minimum = "1",
+                        description = "Maximum number of participants, including the creator",
+                        requiredMode = Schema.RequiredMode.REQUIRED)
                 @Min(value = 1, message = "Maximum participants must be at least 1")
                 int maxParticipants,
-        @Schema(description = "Usernames of the members assigned to the task")
+        @Schema(
+                        description = "Members assigned to the task and their awarded points",
+                        requiredMode = Schema.RequiredMode.REQUIRED)
                 @NotNull(message = "Participants are required")
                 List<TaskParticipantDTO> participants,
         @Schema(description = "Username of the activity creator") @NotBlank(message = "Creator username is required")

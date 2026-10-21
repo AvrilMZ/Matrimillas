@@ -153,20 +153,22 @@ public class TaskServiceImpl implements TaskService {
                 .findByIdForUpdate(taskCreator.getId())
                 .orElseThrow(() -> new NoSuchEntityException(creatorId));
         ensureCategoryCooldownElapsed(category, taskCreator);
+        int maxParticipants = dto.maxParticipants() == null ? 1 : dto.maxParticipants();
+        long initialValue = dto.initialValue() == null ? 5L : dto.initialValue();
         var task = new Task(
                 group,
                 category,
                 taskCreator,
                 dto.title(),
                 dto.maxMembersPerSubmission(),
-                dto.maxParticipants(),
+                maxParticipants,
                 dto.dueDate(),
                 dto.approvalMethod(),
                 dto.priority(),
                 dto.evidenceType().orElse(null),
-                dto.initialValue());
+                initialValue);
 
-        task.setValuation(taskCreator, createTaskDTO.initialValue());
+        task.setValuation(taskCreator, initialValue);
         return taskRepository.save(task);
     }
 
@@ -181,27 +183,27 @@ public class TaskServiceImpl implements TaskService {
             throw new ConflictException("Participants can only be assigned to active activities.");
         }
 
-        GroupMember participant = assigner;
-        if (username != null && !username.equals(assigner.getUsername())) {
-            if (!task.getCreator().getUsername().equals(assigner.getUsername())) {
+        GroupMember target = assigner;
+        if (username != null && !username.equals(assigner.getUser().getUsername())) {
+            if (!task.getCreator().getId().equals(assigner.getId())) {
                 throw new MissingPermissionsException("Only the activity creator can assign another participant.");
             }
-            participant = task.getGroup().getMembers().stream()
-                    .filter(member -> member.getUsername().equals(username))
-                    .findFirst()
+            target = groupMemberRepository
+                    .findByGroupIdAndUsername(groupId, username)
                     .orElseThrow(() -> new NoSuchEntityException(username));
         }
 
-        GroupMember targetParticipant = participant;
+        final GroupMember resolvedTarget = target;
         boolean alreadyAssigned = task.getParticipants().stream()
-                .anyMatch(member -> member.getUsername().equals(targetParticipant.getUsername()));
+                .anyMatch(member -> member.getId().equals(resolvedTarget.getId()));
         if (alreadyAssigned) {
             return TaskMapper.mapToDTO(task);
         }
 
-        targetParticipant = groupMemberRepository
-                .findByIdForUpdate(targetParticipant.getId())
-                .orElseThrow(() -> new NoSuchEntityException(targetUsername));
+        GroupMember targetParticipant = groupMemberRepository
+                .findByIdForUpdate(resolvedTarget.getId())
+                .orElseThrow(() -> new NoSuchEntityException(
+                        username != null ? username : resolvedTarget.getUser().getUsername()));
         ensureCategoryCooldownElapsed(task.getGroupCategory(), targetParticipant);
         if (!task.addParticipant(targetParticipant)) {
             throw new ConflictException("This activity has reached its maximum participant capacity.");
@@ -211,8 +213,13 @@ public class TaskServiceImpl implements TaskService {
 
     private void ensureCategoryCooldownElapsed(GroupCategory category, GroupMember participant)
             throws ConflictException {
-        Duration cooldown = category.getCooldown();
-        if (cooldown == null || cooldown.isZero() || cooldown.isNegative()) {
+        var cooldownOpt = category.getCooldown();
+        if (cooldownOpt.isEmpty()) {
+            return;
+        }
+
+        Duration cooldown = cooldownOpt.get();
+        if (cooldown.isZero() || cooldown.isNegative()) {
             return;
         }
 
@@ -361,7 +368,14 @@ public class TaskServiceImpl implements TaskService {
             submission.setEvidenceUrl(evidenceUrl);
         }
 
+        distributePointsIfApproved(task, submission);
         return TaskSubmissionDTO.fromEntity(submission);
+    }
+
+    private void distributePointsIfApproved(Task task, TaskSubmission submission) {
+        if (submission.getStatus() == TaskSubmissionStatus.APPROVED && task.distributePoints()) {
+            taskRepository.save(task);
+        }
     }
 
     private String createEvidenceFilename(MultipartFile file, EvidenceType evidenceType)
@@ -487,9 +501,7 @@ public class TaskServiceImpl implements TaskService {
                     .findByIdForUpdate(submission.getTask().getId())
                     .orElseThrow(
                             () -> new NoSuchEntityException(submission.getTask().getId()));
-            if (task.distributePoints()) {
-                taskRepository.save(task);
-            }
+            distributePointsIfApproved(task, submission);
         }
         return TaskReviewDTO.fromEntity(savedReview);
     }

@@ -104,14 +104,15 @@ public class TaskRestController {
         return ResponseEntity.created(URI.create("/tasks/" + taskDTO.taskId())).body(taskDTO);
     }
 
-    @PostMapping(produces = "application/json", path = "/tasks/{taskId}/submissions")
+    @PostMapping(produces = "application/json", path = "/tasks/{taskId}/participants")
     @ApiResponses(
             value = {
                 @ApiResponse(responseCode = "200", description = "Participant assigned"),
-                    @ApiResponse(responseCode = "400", description = "The evidence file is missing or has an invalid type"),
-                    @ApiResponse(responseCode = "403", description = "User is not allowed to assign this participant"),
+                @ApiResponse(responseCode = "403", description = "User is not allowed to assign this participant"),
                 @ApiResponse(responseCode = "404", description = "Task or group member not found"),
-                @ApiResponse(responseCode = "409", description = "Task has reached its participant capacity")
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Task has reached its participant capacity or the assignee is in cooldown")
             })
     public ResponseEntity<TaskDTO> assignParticipant(
             @PathVariable Long taskId,

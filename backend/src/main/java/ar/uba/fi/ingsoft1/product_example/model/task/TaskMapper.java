@@ -14,7 +14,7 @@ public class TaskMapper {
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipantDTO::new)
                         .toList(),
-                task.getCreator().getUsername(),
+                task.getCreator().getUser().getUsername(),
                 task.getDueDate(),
                 task.getApprovalMethod(),
                 task.getPriority(),

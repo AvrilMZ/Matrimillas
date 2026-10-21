@@ -354,4 +354,34 @@ class TaskRestControllerTest {
 
         mockMvc.perform(get("/tasks/10/valuations")).andExpect(status().isNotFound());
     }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createTaskAcceptsFrontendPayload() throws Exception {
+        when(taskService.createTaskWithUser(eq(GROUP_ID), eq(1L), any())).thenReturn(taskDTO());
+
+        mockMvc.perform(
+                        post("/groups/1/tasks")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household","initialValue":5}
+                                """))
+                .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createTaskToleratesMissingInitialValue() throws Exception {
+        when(taskService.createTaskWithUser(eq(GROUP_ID), eq(1L), any())).thenReturn(taskDTO());
+
+        mockMvc.perform(
+                        post("/groups/1/tasks")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household"}
+                                """))
+                .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
+    }
 }

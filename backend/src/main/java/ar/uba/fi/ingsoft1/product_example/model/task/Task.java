@@ -191,8 +191,7 @@ public class Task {
             throw new IllegalArgumentException("GroupMember must belong to the same group as the Task");
         }
         if (participantAssignments.stream()
-                .anyMatch(
-                        assignment -> assignment.getParticipant().getUsername().equals(participant.getUsername()))) {
+                .anyMatch(assignment -> assignment.getParticipant().getId().equals(participant.getId()))) {
             return false;
         }
         if (participantAssignments.size() >= maxParticipants) {
