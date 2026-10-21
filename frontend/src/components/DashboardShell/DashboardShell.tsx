@@ -88,6 +88,7 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
     tabs.push(
       { label: "Tasks", href: base, active: location === base || location.startsWith(`${base}/tasks`) },
       { label: "Members", href: `${base}/members`, active: location.startsWith(`${base}/members`) },
+      { label: "Transfers", href: `${base}/transfers`, active: location.startsWith(`${base}/transfers`) },
     );
     if (isAdmin) {
       tabs.push(
@@ -178,6 +179,11 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
             <span className={styles.pageLabel}>Overview</span>
           )}
           <div className={styles.topBarActions}>
+            {user && (
+              <span className={styles.balance} data-negative={(user.balance ?? 0) < 0} title="Your current points">
+                {user.balance ?? 0} pts
+              </span>
+            )}
             <ThemeToggle />
             <Link href="/profile" className={styles.avatar} aria-label="Profile">
               {initial}
