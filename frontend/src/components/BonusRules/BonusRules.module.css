@@ -2,7 +2,9 @@
   display: grid;
   gap: 1rem;
   width: min(100%, 52rem);
-  color: var(--color-text-inherited);
+  /* Hereda el color del tema (--color-text-primary) para que las etiquetas
+     compartidas del formulario (que no fijan color) sean legibles en ambos modos. */
+  color: var(--color-text-primary);
 }
 
 .list {
@@ -46,8 +48,8 @@
   flex: 0 0 auto;
   border-radius: 999px;
   padding: 0.3rem 0.65rem;
-  color: var(--color-role-admin);
-  background: var(--color-role-admin-bg);
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-tag);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -174,9 +176,9 @@
 }
 
 .error {
-  border: 1px solid var(--color-danger-border);
-  color: var(--color-danger);
-  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger-border-muted);
+  color: var(--color-danger-muted);
+  background: var(--color-danger-alpha-10);
 }
 
 @media (max-width: 42rem) {
