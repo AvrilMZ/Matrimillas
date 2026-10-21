@@ -444,7 +444,8 @@ class TaskServiceTest {
                 new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
-                null);
+                null,
+                INITIAL_VALUATION);
         TaskSubmission original = new TaskSubmission(taskWithoutEvidence, creator, null, "Done");
         ReflectionTestUtils.setField(original, "id", SUBMISSION_ID);
         original.addReview(new TaskReview(original, reviewer, TaskReviewResult.REJECTED, "Not done"));

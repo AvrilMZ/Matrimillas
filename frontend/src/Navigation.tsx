@@ -47,6 +47,9 @@ export const Navigation = () => {
             <Route path="/groups/:id/members">
               <GroupMembersScreen />
             </Route>
+            <Route path="/groups/:id/transfers">
+              <TransfersScreen />
+            </Route>
             <Route path="/groups/:id/bonus-rules">
               <BonusRulesScreen />
             </Route>
