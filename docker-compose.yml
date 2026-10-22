@@ -12,8 +12,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    ports:
-      - "8025:8025" # Mails de prueba
+    command: ["--webroot", "/mailpit/"]
 
   db:
     image: postgres:15-alpine
