@@ -14,6 +14,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -88,6 +89,29 @@ public class GroupServiceImpl implements GroupService {
     List<GroupMember> getMembers(long groupId) throws GroupNotFoundException {
         if (!groupRepository.existsById(groupId)) throw new GroupNotFoundException(groupId);
         return groupMemberRepository.findByGroupId(groupId).stream().toList();
+    }
+
+    @Override
+    public List<LeaderboardEntryDTO> getLeaderboard(long groupId, long requesterId)
+            throws GroupNotFoundException, MissingPermissionsException {
+        if (!groupRepository.existsById(groupId)) {
+            throw new GroupNotFoundException(groupId);
+        }
+
+        requireMember(groupId, requesterId);
+
+        List<LeaderboardRowDTO> rows = groupMemberRepository.findLeaderboardByGroupId(groupId);
+
+        List<LeaderboardEntryDTO> leaderboard = new ArrayList<>();
+
+        for (int i = 0; i < rows.size(); i++) {
+            LeaderboardRowDTO row = rows.get(i);
+
+            leaderboard.add(new LeaderboardEntryDTO(
+                    i + 1, row.displayName(), row.points(), row.userId().equals(requesterId)));
+        }
+
+        return leaderboard;
     }
 
     GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
