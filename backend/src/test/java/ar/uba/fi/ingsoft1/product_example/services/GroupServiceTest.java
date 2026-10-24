@@ -1,7 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -246,33 +245,35 @@ class GroupServiceTest {
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
         when(groupMemberRepository.findLeaderboardByGroupId(GROUP_ID))
                 .thenReturn(List.of(
-                        new LeaderboardRowDTO(GROUP_MEMBER, "Member", 42.5),
-                        new LeaderboardRowDTO(GROUP_ADMIN, "Admin", 10.0)));
+                        new LeaderboardRowDTO(GROUP_MEMBER, "member_user", "Member", 42.5),
+                        new LeaderboardRowDTO(GROUP_ADMIN, "admin_user", "Admin", 10.0)));
 
         List<LeaderboardEntryDTO> leaderboard = groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN);
 
         assertEquals(2, leaderboard.size());
         assertEquals(1, leaderboard.get(0).position());
+        assertEquals("member_user", leaderboard.get(0).username());
         assertEquals("Member", leaderboard.get(0).displayName());
         assertEquals(42.5, leaderboard.get(0).points());
         assertEquals(2, leaderboard.get(1).position());
+        assertEquals("admin_user", leaderboard.get(1).username());
         assertEquals("Admin", leaderboard.get(1).displayName());
     }
 
     @Test
-    void getLeaderboardMarksOnlyRequesterEntryAsCurrentUser() throws Exception {
+    void getLeaderboardIncludesUsernamesInEntries() throws Exception {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
         when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
         when(groupMemberRepository.findLeaderboardByGroupId(GROUP_ID))
                 .thenReturn(List.of(
-                        new LeaderboardRowDTO(GROUP_ADMIN, "Admin", 20.0),
-                        new LeaderboardRowDTO(GROUP_MEMBER, "Member", 15.0)));
+                        new LeaderboardRowDTO(GROUP_ADMIN, "admin_user", "Admin", 20.0),
+                        new LeaderboardRowDTO(GROUP_MEMBER, "member_user", "Member", 15.0)));
 
         List<LeaderboardEntryDTO> leaderboard = groupService.getLeaderboard(GROUP_ID, GROUP_MEMBER);
 
-        assertFalse(leaderboard.get(0).currentUser());
-        assertTrue(leaderboard.get(1).currentUser());
+        assertEquals("admin_user", leaderboard.get(0).username());
+        assertEquals("member_user", leaderboard.get(1).username());
     }
 
     @Test
@@ -281,11 +282,12 @@ class GroupServiceTest {
         when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
         when(groupMemberRepository.findLeaderboardByGroupId(GROUP_ID))
-                .thenReturn(List.of(new LeaderboardRowDTO(GROUP_MEMBER, "Member", 0.0)));
+                .thenReturn(List.of(new LeaderboardRowDTO(GROUP_MEMBER, "member_user", "Member", 0.0)));
 
         List<LeaderboardEntryDTO> leaderboard = groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN);
 
         assertEquals(1, leaderboard.size());
+        assertEquals("member_user", leaderboard.getFirst().username());
         assertEquals(0.0, leaderboard.getFirst().points());
     }
 

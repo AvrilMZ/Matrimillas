@@ -3,9 +3,9 @@ import type { QueryClient, QueryFunction, UseQueryOptions, UseQueryResult } from
 
 export type LeaderboardEntryDTO = {
   position: number;
+  username: string;
   displayName: string;
   points: number;
-  currentUser: boolean;
 };
 
 export type getLeaderboardResponse200 = {

@@ -46,6 +46,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
             """
     select new ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardRowDTO(
         member.user.id,
+        member.user.username,
         member.user.displayName,
         coalesce(sum(participant.pointsAwarded), 0)
     )
@@ -54,7 +55,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
         on participant.participant = member
         and participant.task.group.id = :groupId
     where member.group.id = :groupId
-    group by member.user.id, member.user.displayName
+    group by member.user.id, member.user.username, member.user.displayName
     order by coalesce(sum(participant.pointsAwarded), 0) desc, member.user.displayName asc
     """)
     List<LeaderboardRowDTO> findLeaderboardByGroupId(@Param("groupId") long groupId);

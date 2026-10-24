@@ -1,4 +1,4 @@
-import { useGetLeaderboard } from "@/api/model";
+import { useGetLeaderboard, useGetUser } from "@/api/model";
 import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -14,6 +14,7 @@ const numberFormatter = new Intl.NumberFormat(undefined, {
 
 export const Leaderboard = ({ groupId }: LeaderboardProps) => {
   const leaderboardQuery = useGetLeaderboard(groupId, { fetcher: orvalFetcher });
+  const userQuery = useGetUser({ fetcher: orvalFetcher });
 
   if (leaderboardQuery.isPending) {
     return (
@@ -34,6 +35,7 @@ export const Leaderboard = ({ groupId }: LeaderboardProps) => {
   }
 
   const leaderboard = leaderboardQuery.data.data;
+  const currentUsername = userQuery.data?.data.username;
 
   return (
     <section className={styles.card} aria-labelledby="leaderboard-heading">
@@ -48,16 +50,19 @@ export const Leaderboard = ({ groupId }: LeaderboardProps) => {
         <p className={styles.empty}>No members to rank yet.</p>
       ) : (
         <ol className={styles.list}>
-          {leaderboard.map((entry) => (
-            <li className={styles.row} data-current={entry.currentUser} key={`${entry.position}-${entry.displayName}`}>
-              <span className={styles.position} aria-label={`Position ${entry.position}`}>
-                {entry.position}
-              </span>
-              <span className={styles.name}>{entry.displayName}</span>
-              {entry.currentUser && <span className={styles.currentBadge}>You</span>}
-              <span className={styles.points}>{numberFormatter.format(entry.points)} pts</span>
-            </li>
-          ))}
+          {leaderboard.map((entry) => {
+            const isCurrentUser = Boolean(currentUsername && entry.username === currentUsername);
+            return (
+              <li className={styles.row} data-current={isCurrentUser} key={entry.username}>
+                <span className={styles.position} aria-label={`Position ${entry.position}`}>
+                  {entry.position}
+                </span>
+                <span className={styles.name}>{entry.displayName}</span>
+                {isCurrentUser && <span className={styles.currentBadge}>You</span>}
+                <span className={styles.points}>{numberFormatter.format(entry.points)} pts</span>
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>

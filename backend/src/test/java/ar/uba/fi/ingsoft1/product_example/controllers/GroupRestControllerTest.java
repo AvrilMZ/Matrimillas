@@ -301,24 +301,24 @@ class GroupRestControllerTest {
     void getLeaderboardReturnsOk() throws Exception {
         when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN))
                 .thenReturn(List.of(
-                        new LeaderboardEntryDTO(1, "Member", 42.5, false),
-                        new LeaderboardEntryDTO(2, "Admin", 10.0, true)));
+                        new LeaderboardEntryDTO(1, "member_user", "Member", 42.5),
+                        new LeaderboardEntryDTO(2, "admin_user", "Admin", 10.0)));
 
         mockMvc.perform(get(LEADERBOARD_URL))
                 .andExpectAll(
                         status().isOk(),
                         jsonPath("$.length()").value(2),
                         jsonPath("$[0].position").value(1),
+                        jsonPath("$[0].username").value("member_user"),
                         jsonPath("$[0].displayName").value("Member"),
-                        jsonPath("$[0].points").value(42.5),
-                        jsonPath("$[0].currentUser").value(false));
+                        jsonPath("$[0].points").value(42.5));
     }
 
     @Test
     @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void getLeaderboardUsesAuthenticatedUserAsRequester() throws Exception {
         when(groupService.getLeaderboard(GROUP_ID, GROUP_MEMBER))
-                .thenReturn(List.of(new LeaderboardEntryDTO(1, "Member", 12.0, true)));
+                .thenReturn(List.of(new LeaderboardEntryDTO(1, "member_user", "Member", 12.0)));
 
         mockMvc.perform(get(LEADERBOARD_URL)).andExpect(status().isOk());
 

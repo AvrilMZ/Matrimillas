@@ -14,9 +14,9 @@ import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpStatus;
@@ -102,16 +102,13 @@ public class GroupServiceImpl implements GroupService {
 
         List<LeaderboardRowDTO> rows = groupMemberRepository.findLeaderboardByGroupId(groupId);
 
-        List<LeaderboardEntryDTO> leaderboard = new ArrayList<>();
-
-        for (int i = 0; i < rows.size(); i++) {
-            LeaderboardRowDTO row = rows.get(i);
-
-            leaderboard.add(new LeaderboardEntryDTO(
-                    i + 1, row.displayName(), row.points(), row.userId().equals(requesterId)));
-        }
-
-        return leaderboard;
+        return IntStream.range(0, rows.size())
+                .mapToObj(i -> new LeaderboardEntryDTO(
+                        i + 1,
+                        rows.get(i).username(),
+                        rows.get(i).displayName(),
+                        rows.get(i).points()))
+                .toList();
     }
 
     GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
