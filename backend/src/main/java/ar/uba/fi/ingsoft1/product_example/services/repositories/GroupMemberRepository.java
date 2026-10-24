@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.services.repositories;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardRowDTO;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,4 +41,21 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     Optional<GroupMember> findByGroupIdAndUserId(Long groupId, Long userId);
 
     boolean existsByGroupIdAndUserId(Long groupId, Long userId);
+
+    @Query(
+            """
+    select new ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardRowDTO(
+        member.user.id,
+        member.user.displayName,
+        coalesce(sum(participant.pointsAwarded), 0)
+    )
+    from GroupMember member
+    left join TaskParticipant participant
+        on participant.participant = member
+        and participant.task.group.id = :groupId
+    where member.group.id = :groupId
+    group by member.user.id, member.user.displayName
+    order by coalesce(sum(participant.pointsAwarded), 0) desc, member.user.displayName asc
+    """)
+    List<LeaderboardRowDTO> findLeaderboardByGroupId(@Param("groupId") long groupId);
 }
