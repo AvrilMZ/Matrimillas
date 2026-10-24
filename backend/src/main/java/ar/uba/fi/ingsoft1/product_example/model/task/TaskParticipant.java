@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(
@@ -32,14 +33,11 @@ public class TaskParticipant {
     private Instant assignedAt = Instant.now();
 
     @Column(nullable = false)
-    private long pointsAwarded;
+    @Setter
+    private double pointsAwarded;
 
     public TaskParticipant(Task task, GroupMember participant) {
         this.task = task;
         this.participant = participant;
-    }
-
-    public void awardPoints(long points) {
-        this.pointsAwarded = points;
     }
 }

@@ -47,7 +47,7 @@ class TaskValuationTest {
     @Test
     void taskIsValuedByItsCreatorWhenCreated() {
         assertEquals(1, task.getValuations().size());
-        assertEquals(INITIAL_VALUATION, task.getAverageValuation());
+        assertEquals((double) INITIAL_VALUATION, task.getAverageValuation());
     }
 
     @Test
@@ -55,7 +55,7 @@ class TaskValuationTest {
         task.setValuation(member, 20L);
 
         assertEquals(2, task.getValuations().size());
-        assertEquals(15L, task.getAverageValuation());
+        assertEquals(15.0, task.getAverageValuation());
     }
 
     @Test

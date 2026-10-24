@@ -54,7 +54,7 @@ class TaskValuationIntegrationTest {
         // a task is created with the initial valuation of its creator
         mockMvc.perform(get("/groups/{groupId}/tasks", groupId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
-                        status().isOk(), jsonPath("$[?(@.taskId == " + taskId + ")].averageValuation", hasItem(4)));
+                        status().isOk(), jsonPath("$[?(@.taskId == " + taskId + ")].averageValuation", hasItem(4.0)));
 
         try (MockedStatic<Instant> mockedInstant = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
             mockedInstant.when(Instant::now).thenReturn(VOTING_OPEN);
@@ -69,7 +69,7 @@ class TaskValuationIntegrationTest {
         // the valuation of the member replaces the initial one
         mockMvc.perform(get("/groups/{groupId}/tasks", groupId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
-                        status().isOk(), jsonPath("$[?(@.taskId == " + taskId + ")].averageValuation", hasItem(9)));
+                        status().isOk(), jsonPath("$[?(@.taskId == " + taskId + ")].averageValuation", hasItem(9.0)));
 
         // when the voting period closes the average valuation of the task becomes part of its history
         ReflectionTestUtils.invokeMethod(taskService, "saveTaskValuationsAtClose");

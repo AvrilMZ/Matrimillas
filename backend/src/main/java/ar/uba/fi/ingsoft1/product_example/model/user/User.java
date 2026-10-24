@@ -51,7 +51,7 @@ public class User implements UserDetails, UserCredentials {
 
     @Column(nullable = false)
     @Getter
-    private int balance = 0;
+    private double balance = 0;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter
@@ -70,12 +70,12 @@ public class User implements UserDetails, UserCredentials {
         this.email = email;
     }
 
-    public void credit(int amount) {
+    public void credit(double amount) {
         this.balance += amount;
     }
 
-    public void debit(int amount, int debtLimit) throws DebtLimitExceededException {
-        int result = this.balance - amount;
+    public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
+        double result = this.balance - amount;
         if (result < -debtLimit) {
             throw new DebtLimitExceededException(-debtLimit - result);
         }

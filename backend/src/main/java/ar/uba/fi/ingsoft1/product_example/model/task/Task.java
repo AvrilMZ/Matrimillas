@@ -209,20 +209,19 @@ public class Task {
 
     public boolean distributePoints() {
         if (pointsDistributed) return false;
-        long totalPoints = getAverageValuation();
-        long pointsPerParticipant = totalPoints / participantAssignments.size();
-        long remainingPoints = totalPoints % participantAssignments.size();
-
-        for (int index = 0; index < participantAssignments.size(); index++) {
-            participantAssignments.get(index).awardPoints(pointsPerParticipant + (index < remainingPoints ? 1 : 0));
+        double totalPoints = getAverageValuation();
+        double pointsPerParticipant = totalPoints / participantAssignments.size();
+        for (TaskParticipant participant : participantAssignments) {
+            participant.setPointsAwarded(pointsPerParticipant);
+            participant.getParticipant().getUser().credit(pointsPerParticipant);
         }
         pointsDistributed = true;
         return true;
     }
 
-    public long getAverageValuation() {
+    public double getAverageValuation() {
         long sum = valuations.stream().mapToLong(TaskValuation::getScore).sum();
-        return sum / valuations.size();
+        return (double) sum / valuations.size();
     }
 
     public void setCategory(GroupCategory groupCategory) {
