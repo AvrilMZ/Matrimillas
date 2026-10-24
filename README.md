@@ -31,7 +31,7 @@ Proxy reverso, solo Docker. Redirige requests HTTP a los distintos contenedores 
 El sistema completo se levanta con Docker Compose desde la raíz del repositorio:
 
 ```bash
-docker compose up -d --build --remove-orphans
+docker compose --profile dev up -d --build --remove-orphans
 ```
 
 Para ejecutar cada componente por separado (por ejemplo, el frontend en modo desarrollo), ver los README de [backend](./backend/README.md) y [frontend](./frontend/README.md).
@@ -75,7 +75,7 @@ Al levantar el sistema con `docker compose`, cada componente se ejecuta en su pr
 | --- | --- |
 | App | http://localhost:20000 |
 | Swagger | http://localhost:20000/api/swagger-ui/index.html |
-| Mailpit (mails de invitación y reseteo de clave) | http://localhost:8025 |
+| Mailpit (mails de invitación y reseteo de clave) | http://localhost:20002 |
 | Adminer (base de datos) | http://localhost:20000/adminer |
 | Logs | http://localhost:20000/logs |
 
