@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.config.security;
 
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -30,8 +31,8 @@ public class SecurityConfig {
     private final JwtAuthenticationProvider jwtAuthenticationProvider;
 
     @Autowired
-    SecurityConfig(JwtService jwtService) {
-        this.jwtAuthenticationProvider = new JwtAuthenticationProvider(jwtService);
+    SecurityConfig(JwtService jwtService, UserRepository userRepository) {
+        this.jwtAuthenticationProvider = new JwtAuthenticationProvider(jwtService, userRepository);
     }
 
     @Bean

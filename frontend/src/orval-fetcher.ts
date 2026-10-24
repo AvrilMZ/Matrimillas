@@ -7,12 +7,21 @@ let refreshPromise: Promise<TokenDTOOutput> | null = null;
 
 export const orvalFetcher: typeof globalThis.fetch = async (input, init) => {
   const response = await requestWithAccessToken(input, init);
-  if (response.status !== 401 || isRefreshRequest(input)) {
+
+  if (isRefreshRequest(input) || !(await isInvalidTokenResponse(response))) {
+    return response;
+  }
+  // Sin sesión no hay nada que refrescar: devolvemos el error tal cual
+  if (getTokenState().state === "LOGGED_OUT") {
     return response;
   }
 
-  const tokens = await refreshAccessToken();
-  return requestWithAccessToken(input, init, tokens.accessToken);
+  try {
+    const tokens = await refreshAccessToken();
+    return requestWithAccessToken(input, init, tokens.accessToken);
+  } catch {
+    return response; // el catch de refreshAccessToken ya dejó el estado en LOGGED_OUT
+  }
 };
 
 async function requestWithAccessToken(input: RequestInfo | URL, init?: RequestInit, accessToken?: string) {
@@ -59,4 +68,11 @@ async function refreshAccessToken(): Promise<TokenDTOOutput> {
 
 function isRefreshRequest(input: RequestInfo | URL) {
   return input.toString().endsWith("/sessions");
+}
+
+async function isInvalidTokenResponse(response: Response) {
+  if (response.status === 401) return true;
+  if (response.status !== 403) return false;
+  const body = await response.clone().json().catch(() => null);
+  return body?.type !== "urn:product-example:problem:missing-permissions";
 }

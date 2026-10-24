@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -23,6 +24,7 @@ import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusConditionType;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,9 +60,13 @@ class GroupBonusRuleRestControllerTest {
     @MockitoBean
     private BonusRuleService bonusRuleService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void resolveAuthenticatedUser() {
         TestAuthentication.installJwtPrincipal();
+        when(userRepository.existsById(anyLong())).thenReturn(true);
     }
 
     private BonusRuleDTO bonusRuleDTO() {
