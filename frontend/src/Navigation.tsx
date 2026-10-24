@@ -11,6 +11,7 @@ import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
 import { GroupInvitationScreen } from "@/screens/GroupInvitationScreen.tsx";
 import { GroupInvitationStatus } from "@/screens/GroupInvitationStatus.tsx";
 import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
+import { GroupLeaderboardScreen } from "@/screens/GroupLeaderboardScreen.tsx"
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
@@ -76,6 +77,9 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id/tasks/:taskId">
               <TaskDetailsScreen />
+            </Route>
+            <Route path="/groups/:id/leaderboard">
+              <GroupLeaderboardScreen />
             </Route>
             <Route path="/groups/:id">
               <GroupScreen />

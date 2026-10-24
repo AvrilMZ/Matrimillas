@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardEntryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CreateGroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
@@ -33,6 +34,9 @@ public interface GroupService {
     GroupDTO createGroupAsGroupDTO(GroupCreateDTO data, Long creatorId) throws UserNotFoundException;
 
     List<GroupMemberDTO> getMembersAsGroupMemberDTO(long groupId, Long userId)
+            throws GroupNotFoundException, MissingPermissionsException;
+
+    List<LeaderboardEntryDTO> getLeaderboard(long groupId, long requesterId)
             throws GroupNotFoundException, MissingPermissionsException;
 
     void inviteMember(long groupId, Long inviterId, Long invitedId)

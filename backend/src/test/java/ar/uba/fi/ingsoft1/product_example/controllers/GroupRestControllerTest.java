@@ -17,6 +17,7 @@ import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardEntryDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -61,6 +62,7 @@ class GroupRestControllerTest {
     private static final String GROUPS_URL = "/groups";
     private static final String GROUP_URL = "/groups/1";
     private static final String MEMBERS_URL = "/groups/1/members";
+    private static final String LEADERBOARD_URL = "/groups/1/leaderboard";
     private static final String INVITATIONS_URL = "/groups/1/invitations";
     private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER_USERNAME;
     private static final String DEBT_LIMIT_URL = "/groups/1/debt-limit";
@@ -290,6 +292,65 @@ class GroupRestControllerTest {
                 .thenThrow(new GroupNotFoundException(GROUP_ID));
 
         mockMvc.perform(get(MEMBERS_URL)).andExpect(status().isNotFound());
+    }
+
+    /* ====== LEADERBOARD TESTS ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void getLeaderboardReturnsOk() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(List.of(
+                        new LeaderboardEntryDTO(1, "member_user", "Member", 42.5),
+                        new LeaderboardEntryDTO(2, "admin_user", "Admin", 10.0)));
+
+        mockMvc.perform(get(LEADERBOARD_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].position").value(1),
+                        jsonPath("$[0].username").value("member_user"),
+                        jsonPath("$[0].displayName").value("Member"),
+                        jsonPath("$[0].points").value(42.5));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getLeaderboardUsesAuthenticatedUserAsRequester() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(List.of(new LeaderboardEntryDTO(1, "member_user", "Member", 12.0)));
+
+        mockMvc.perform(get(LEADERBOARD_URL)).andExpect(status().isOk());
+
+        verify(groupService).getLeaderboard(GROUP_ID, GROUP_MEMBER);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void getLeaderboardCanReturnEmptyList() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN)).thenReturn(List.of());
+
+        mockMvc.perform(get(LEADERBOARD_URL))
+                .andExpectAll(status().isOk(), jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void getLeaderboardOfMissingGroupReturnsNotFound() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN)).thenThrow(new GroupNotFoundException(GROUP_ID));
+
+        mockMvc.perform(get(LEADERBOARD_URL)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void getLeaderboardForNonMemberReturnsForbidden() throws Exception {
+        String message = "The user doesn't belong to the group";
+        when(groupService.getLeaderboard(GROUP_ID, OUTSIDER))
+                .thenThrow(new InsufficientGroupPermissionsException(message));
+
+        mockMvc.perform(get(LEADERBOARD_URL))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
     }
 
     /* ====== INVITATION TESTS - SCRUM-50 ====== */
