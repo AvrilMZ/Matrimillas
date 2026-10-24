@@ -9,7 +9,7 @@ public record TaskParticipantDTO(
         @Schema(
                         description = "Points awarded after the activity is completed",
                         requiredMode = Schema.RequiredMode.REQUIRED)
-                long pointsAwarded) {
+                double pointsAwarded) {
     public TaskParticipantDTO(TaskParticipant participant) {
         this(participant.getParticipant().getUser().getUsername(), participant.getPointsAwarded());
     }

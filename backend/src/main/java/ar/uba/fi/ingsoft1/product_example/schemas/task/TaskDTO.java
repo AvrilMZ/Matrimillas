@@ -71,4 +71,4 @@ public record TaskDTO(
         @Schema(example = "5", description = "Value of the task")
                 @Min(value = 0, message = "Initial value must be a non-negative integer")
                 @NotBlank
-                long averageValuation) {}
+                double averageValuation) {}

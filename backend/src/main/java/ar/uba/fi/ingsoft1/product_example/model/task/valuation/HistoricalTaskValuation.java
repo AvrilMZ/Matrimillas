@@ -30,9 +30,9 @@ public class HistoricalTaskValuation {
 
     // "value" is a reserved word in some databases (H2, for instance), so the column is renamed
     @Column(name = "task_value", nullable = false)
-    private long value;
+    private double value;
 
-    public HistoricalTaskValuation(Task task, Instant closingTime, long value) {
+    public HistoricalTaskValuation(Task task, Instant closingTime, double value) {
         this.task = task;
         this.closingTime = closingTime;
         this.value = value;

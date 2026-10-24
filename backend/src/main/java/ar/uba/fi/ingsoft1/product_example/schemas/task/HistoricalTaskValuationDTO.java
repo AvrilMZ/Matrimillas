@@ -11,7 +11,7 @@ public record HistoricalTaskValuationDTO(
         @Schema(example = "2", minimum = "1", description = "Value of the task")
                 @Min(value = 0, message = "Value must be positive")
                 @NotBlank
-                long value) {
+                double value) {
 
     public HistoricalTaskValuationDTO(HistoricalTaskValuation entity) {
         this(entity.getClosingTime(), entity.getValue());

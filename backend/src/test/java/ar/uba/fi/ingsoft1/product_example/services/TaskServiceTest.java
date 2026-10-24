@@ -459,7 +459,7 @@ class TaskServiceTest {
         taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
 
         assertEquals(
-                List.of(5L, 5L),
+                List.of(5.0, 5.0),
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipant::getPointsAwarded)
                         .toList());
@@ -480,7 +480,7 @@ class TaskServiceTest {
         assertTrue(task.distributePoints());
 
         assertEquals(
-                List.of(4L, 3L, 3L),
+                List.of(10.0 / 3.0, 10.0 / 3.0, 10.0 / 3.0),
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipant::getPointsAwarded)
                         .toList());
@@ -594,7 +594,7 @@ class TaskServiceTest {
 
         assertEquals("user_3", result.reviewerUsername());
         assertEquals(
-                List.of(5L, 5L),
+                List.of(5.0, 5.0),
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipant::getPointsAwarded)
                         .toList());
@@ -765,7 +765,7 @@ class TaskServiceTest {
         verify(taskValuationRepository).save(any());
         assertEquals(1, task.getValuations().size());
         assertEquals(25L, task.getValuations().getFirst().getScore());
-        assertEquals(25L, task.getAverageValuation());
+        assertEquals(25.0, task.getAverageValuation());
     }
 
     @Test
@@ -777,7 +777,7 @@ class TaskServiceTest {
         atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 30, REVIEWER));
 
         assertEquals(2, task.getValuations().size());
-        assertEquals(20L, task.getAverageValuation());
+        assertEquals(20.0, task.getAverageValuation());
         verify(taskValuationRepository).save(any());
     }
 
@@ -791,7 +791,7 @@ class TaskServiceTest {
         atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 40, CREATOR));
 
         assertEquals(1, task.getValuations().size());
-        assertEquals(40L, task.getAverageValuation());
+        assertEquals(40.0, task.getAverageValuation());
         verify(taskValuationRepository, times(2)).save(any());
     }
 
@@ -913,7 +913,7 @@ class TaskServiceTest {
         var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR);
 
         assertEquals(1, result.size());
-        assertEquals(INITIAL_VALUATION, result.getFirst().averageValuation());
+        assertEquals((double) INITIAL_VALUATION, result.getFirst().averageValuation());
     }
 
     private Task createTask(String title, Date dueDate) {
