@@ -32,6 +32,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -65,9 +66,13 @@ class TaskRestControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void resolveUsers() throws Exception {
         TestAuthentication.installJwtPrincipal();
+        when(userRepository.existsById(anyLong())).thenReturn(true);
         when(userService.getUserIdByUsername(any())).thenAnswer(i -> switch (i.getArgument(0, String.class)) {
             case REVIEWER -> 3L;
             case "member" -> 2L;

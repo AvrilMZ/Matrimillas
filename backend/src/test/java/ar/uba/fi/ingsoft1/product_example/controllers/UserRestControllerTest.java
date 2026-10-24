@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -19,6 +20,7 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundExcep
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -52,9 +54,13 @@ class UserRestControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void installJwtPrincipal() {
         TestAuthentication.installJwtPrincipal();
+        when(userRepository.existsById(anyLong())).thenReturn(true);
     }
 
     /* ====== USER REGISTRATION TESTS - SCRUM-44 ====== */

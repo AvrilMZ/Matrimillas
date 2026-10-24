@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -22,6 +23,7 @@ import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,9 +84,13 @@ class GroupRestControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void resolveAuthenticatedUsers() throws Exception {
         TestAuthentication.installJwtPrincipal();
+        when(userRepository.existsById(anyLong())).thenReturn(true);
         when(userService.getUserIdByUsername(any()))
                 .thenAnswer(invocation -> switch (invocation.getArgument(0, String.class)) {
                     case GROUP_ADMIN_USERNAME -> GROUP_ADMIN;
