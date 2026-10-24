@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,6 +22,8 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundExcep
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardEntryDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardRowDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CreateGroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.ModifyGroupCategory;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
@@ -232,6 +235,78 @@ class GroupServiceTest {
         assertThrows(
                 InsufficientGroupPermissionsException.class,
                 () -> groupService.getMembersAsGroupMemberDTO(GROUP_ID, OUTSIDER));
+    }
+
+    /* ====== LEADERBOARD TESTS ====== */
+
+    @Test
+    void getLeaderboardReturnsEntriesInRepositoryOrderWithPositions() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+        when(groupMemberRepository.findLeaderboardByGroupId(GROUP_ID))
+                .thenReturn(List.of(
+                        new LeaderboardRowDTO(GROUP_MEMBER, "Member", 42.5),
+                        new LeaderboardRowDTO(GROUP_ADMIN, "Admin", 10.0)));
+
+        List<LeaderboardEntryDTO> leaderboard = groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN);
+
+        assertEquals(2, leaderboard.size());
+        assertEquals(1, leaderboard.get(0).position());
+        assertEquals("Member", leaderboard.get(0).displayName());
+        assertEquals(42.5, leaderboard.get(0).points());
+        assertEquals(2, leaderboard.get(1).position());
+        assertEquals("Admin", leaderboard.get(1).displayName());
+    }
+
+    @Test
+    void getLeaderboardMarksOnlyRequesterEntryAsCurrentUser() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+        when(groupMemberRepository.findLeaderboardByGroupId(GROUP_ID))
+                .thenReturn(List.of(
+                        new LeaderboardRowDTO(GROUP_ADMIN, "Admin", 20.0),
+                        new LeaderboardRowDTO(GROUP_MEMBER, "Member", 15.0)));
+
+        List<LeaderboardEntryDTO> leaderboard = groupService.getLeaderboard(GROUP_ID, GROUP_MEMBER);
+
+        assertFalse(leaderboard.get(0).currentUser());
+        assertTrue(leaderboard.get(1).currentUser());
+    }
+
+    @Test
+    void getLeaderboardIncludesZeroPointMembers() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+        when(groupMemberRepository.findLeaderboardByGroupId(GROUP_ID))
+                .thenReturn(List.of(new LeaderboardRowDTO(GROUP_MEMBER, "Member", 0.0)));
+
+        List<LeaderboardEntryDTO> leaderboard = groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN);
+
+        assertEquals(1, leaderboard.size());
+        assertEquals(0.0, leaderboard.getFirst().points());
+    }
+
+    @Test
+    void getLeaderboardOfMissingGroupFailsWithNotFound() {
+        when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
+
+        assertThrows(GroupNotFoundException.class, () -> groupService.getLeaderboard(MISSING_GROUP_ID, GROUP_ADMIN));
+
+        verify(groupMemberRepository, never()).findLeaderboardByGroupId(any(Long.class));
+    }
+
+    @Test
+    void nonMemberCannotGetLeaderboard() {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, OUTSIDER)).thenReturn(Optional.empty());
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class, () -> groupService.getLeaderboard(GROUP_ID, OUTSIDER));
+
+        verify(groupMemberRepository, never()).findLeaderboardByGroupId(any(Long.class));
     }
 
     /* ====== GROUP SEARCH TESTS - SCRUM-46 ====== */

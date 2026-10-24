@@ -7,14 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.DebtLimitUpdateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupSearchDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationRequestDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.UpdateMemberRoleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -119,6 +112,25 @@ class GroupRestController {
             @AuthenticationPrincipal JwtUserDetails user)
             throws GroupNotFoundException, MissingPermissionsException {
         return groupService.getMembersAsGroupMemberDTO(id, user.userId());
+    }
+
+    @GetMapping("/{groupId}/leaderboard")
+    @Operation(summary = "Get group leaderboard")
+    @ApiResponse(responseCode = "404", description = "Group not found")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
+    @ApiResponse(
+            responseCode = "200",
+            description = "Group leaderboard returned",
+            content =
+                    @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = LeaderboardEntryDTO.class))))
+    public List<LeaderboardEntryDTO> getLeaderboard(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    long groupId,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException {
+        return groupService.getLeaderboard(groupId, user.userId());
     }
 
     @PostMapping("/{groupId}/invitations")
