@@ -15,8 +15,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  BonusRuleCreateDTO,
   BonusRuleDTO,
+  CreateBonusRuleRequest,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -70,7 +70,7 @@ export const getCreateBonusRuleUrl = (groupId: number,) => {
  * @summary Create a bonus rule
  */
 export const createBonusRule = async (groupId: number,
-    bonusRuleCreateDTO: BonusRuleCreateDTO, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createBonusRuleResponseSuccess> => {
+    createBonusRuleRequest: CreateBonusRuleRequest, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createBonusRuleResponseSuccess> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -91,7 +91,7 @@ const res = await (fetchFn ?? fetch)(getCreateBonusRuleUrl(groupId),
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(bonusRuleCreateDTO)
+    body: JSON.stringify(createBonusRuleRequest)
   }
 )
 
@@ -143,9 +143,9 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateBonusRuleMutationResult = NonNullable<Awaited<ReturnType<typeof createBonusRule>>>
-    export type CreateBonusRuleMutationBody = BonusRuleCreateDTO
+    export type CreateBonusRuleMutationBody = CreateBonusRuleRequest
     export type CreateBonusRuleMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
-    export type CreateBonusRuleMutationVariables = {groupId: number;data: BonusRuleCreateDTO}
+    export type CreateBonusRuleMutationVariables = {groupId: number;data: CreateBonusRuleRequest}
 
     /**
  * @summary Create a bonus rule
