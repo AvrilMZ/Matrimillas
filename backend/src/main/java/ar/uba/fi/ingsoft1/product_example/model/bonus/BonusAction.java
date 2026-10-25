@@ -1,4 +1,4 @@
-package ar.uba.fi.ingsoft1.product_example.model.bonusrule;
+package ar.uba.fi.ingsoft1.product_example.model.bonus;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

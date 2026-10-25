@@ -3,9 +3,9 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
-import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateBonusRuleRequest;
+import ar.uba.fi.ingsoft1.product_example.services.BonusRuleServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Bonus Rules", description = "Endpoints for managing group bonus rules")
 public class GroupBonusRuleRestController {
 
-    private final BonusRuleService bonusRuleService;
+    private final BonusRuleServiceImpl bonusRuleService;
 
     @GetMapping(produces = "application/json")
     @Operation(
@@ -71,9 +71,10 @@ public class GroupBonusRuleRestController {
     public BonusRuleDTO createBonusRule(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
-            @Valid @RequestBody BonusRuleCreateDTO dto,
+            @Valid @RequestBody CreateBonusRuleRequest dto,
             @AuthenticationPrincipal JwtUserDetails userDetails)
             throws NoSuchEntityException, MissingPermissionsException {
+
         return bonusRuleService.createBonusRule(groupId, dto, userDetails.userId());
     }
 

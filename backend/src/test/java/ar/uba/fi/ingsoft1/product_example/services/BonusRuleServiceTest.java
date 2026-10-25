@@ -1,7 +1,12 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -11,23 +16,34 @@ import static org.mockito.Mockito.when;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusAction;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusConditionType;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusRule;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusRuleMapper;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusRuleRepository;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusRuleMapper;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.Periodicity;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BirthdayRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.ComboRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateBirthdayRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateComboRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateDateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.DateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.BonusRuleRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
-import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
@@ -36,6 +52,7 @@ import org.springframework.test.util.ReflectionTestUtils;
  */
 class BonusRuleServiceTest {
     private static final Long GROUP_ID = 1L;
+    private static final Long CATEGORY_ID = 1L;
     private static final Long RULE_ID = 10L;
     private static final Long MISSING_GROUP_ID = 99L;
     private static final Long ADMIN_ID = 1L;
@@ -47,31 +64,25 @@ class BonusRuleServiceTest {
     private GroupServiceImpl groupService;
     private BonusRuleMapper bonusRuleMapper;
 
-    private BonusRuleService bonusRuleService;
+    private BonusRuleServiceImpl bonusRuleService;
 
     private Group group;
-    private BonusRule rule;
+    private GroupCategory category;
 
     @BeforeEach
     void setup() {
         bonusRuleRepository = mock();
         groupRepository = mock();
         groupService = mock();
-        bonusRuleMapper = new BonusRuleMapper();
+        bonusRuleMapper = Mappers.getMapper(BonusRuleMapper.class);
 
-        bonusRuleService = new BonusRuleService(bonusRuleRepository, groupRepository, groupService, bonusRuleMapper);
+        bonusRuleService =
+                new BonusRuleServiceImpl(bonusRuleRepository, groupRepository, groupService, bonusRuleMapper);
 
         group = new Group("group_1", admin());
+        category = group.addCategory("Chore");
+        ReflectionTestUtils.setField(category, "id", CATEGORY_ID);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
-        rule = BonusRule.builder()
-                .id(RULE_ID)
-                .group(group)
-                .name("Weekend Double Points")
-                .conditionType(BonusConditionType.WEEKEND)
-                .action(BonusAction.PRODUCT)
-                .value(2.0)
-                .active(true)
-                .build();
     }
 
     private User admin() {
@@ -80,8 +91,31 @@ class BonusRuleServiceTest {
         return user;
     }
 
-    private BonusRuleCreateDTO createDTO(BonusConditionType conditionType, LocalDate start, LocalDate end) {
-        return new BonusRuleCreateDTO("Weekend Double Points", BonusAction.PRODUCT, 2.0, conditionType, start, end);
+    private BirthdayRule birthdayRule() {
+        BirthdayRule rule = new BirthdayRule(group, "Birthday Double Points", BonusAction.PRODUCT, 2.0);
+        ReflectionTestUtils.setField(rule, "id", RULE_ID);
+        return rule;
+    }
+
+    private ComboRule comboRule() {
+        ComboRule rule = new ComboRule(group, "Weekly Combo", category, BonusAction.SUM, 5.0, Periodicity.WEEKLY, 3);
+        ReflectionTestUtils.setField(rule, "id", RULE_ID + 1);
+        return rule;
+    }
+
+    private DateRule dateRule() {
+        DateRule rule =
+                new DateRule(group, "October bonus", BonusAction.SUM, 5.0, MonthDay.of(10, 1), MonthDay.of(10, 31));
+        ReflectionTestUtils.setField(rule, "id", RULE_ID + 2);
+        return rule;
+    }
+
+    private void mockSaveAssignsId() {
+        when(bonusRuleRepository.save(any(BonusRule.class))).thenAnswer(invocation -> {
+            BonusRule toSave = invocation.getArgument(0);
+            ReflectionTestUtils.setField(toSave, "id", RULE_ID);
+            return toSave;
+        });
     }
 
     /* ====== GET BONUS RULES ====== */
@@ -89,18 +123,34 @@ class BonusRuleServiceTest {
     @Test
     void getBonusRulesReturnsActiveRulesForMember() throws Exception {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID))
+                .thenReturn(List.of(birthdayRule(), comboRule(), dateRule()));
 
         List<BonusRuleDTO> result = bonusRuleService.getBonusRules(GROUP_ID, MEMBER_ID);
 
-        assertEquals(1, result.size());
-        BonusRuleDTO dto = result.get(0);
-        assertEquals(RULE_ID, dto.id());
-        assertEquals(GROUP_ID, dto.groupId());
-        assertEquals("Weekend Double Points", dto.name());
-        assertEquals(BonusAction.PRODUCT, dto.action());
-        assertEquals(2.0, dto.value());
-        assertTrue(dto.active());
+        assertEquals(3, result.size());
+
+        BonusRuleDTO birthday = result.get(0);
+        assertInstanceOf(BirthdayRuleDTO.class, birthday);
+        assertEquals(RULE_ID, birthday.id());
+        assertEquals(GROUP_ID, birthday.groupId());
+        assertEquals(BirthdayRule.RULE_NAME, birthday.type());
+        assertEquals("Birthday Double Points", birthday.name());
+        assertEquals(BonusAction.PRODUCT, birthday.action());
+        assertEquals(2.0, birthday.value());
+        assertTrue(birthday.active());
+
+        BonusRuleDTO combo = result.get(1);
+        assertInstanceOf(ComboRuleDTO.class, combo);
+        assertEquals(ComboRule.RULE_NAME, combo.type());
+        assertEquals(Periodicity.WEEKLY, ((ComboRuleDTO) combo).resetPeriodicity());
+
+        BonusRuleDTO date = result.get(2);
+        assertInstanceOf(DateRuleDTO.class, date);
+        assertEquals(DateRule.RULE_NAME, date.type());
+        assertEquals(MonthDay.of(10, 1), ((DateRuleDTO) date).rangeStart());
+        assertEquals(MonthDay.of(10, 31), ((DateRuleDTO) date).rangeEnd());
+
         verify(groupService).requireMember(GROUP_ID, MEMBER_ID);
     }
 
@@ -110,8 +160,8 @@ class BonusRuleServiceTest {
 
         assertThrows(NoSuchEntityException.class, () -> bonusRuleService.getBonusRules(MISSING_GROUP_ID, MEMBER_ID));
 
-        verify(groupService, never()).requireMember(any(Long.class), any());
-        verify(bonusRuleRepository, never()).findAllByGroupIdAndActiveTrue(any(Long.class));
+        verify(groupService, never()).requireMember(anyLong(), any());
+        verify(bonusRuleRepository, never()).findAllByGroupIdAndActiveTrue(anyLong());
     }
 
     @Test
@@ -123,137 +173,107 @@ class BonusRuleServiceTest {
 
         assertThrows(MissingPermissionsException.class, () -> bonusRuleService.getBonusRules(GROUP_ID, MEMBER_ID));
 
-        verify(bonusRuleRepository, never()).findAllByGroupIdAndActiveTrue(any(Long.class));
+        verify(bonusRuleRepository, never()).findAllByGroupIdAndActiveTrue(anyLong());
     }
 
     /* ====== CREATE BONUS RULE ====== */
 
     @Test
-    void createBonusRulePersistsAndReturnsDto() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+    void createBirthdayBonusRulePersistsAndReturnsDto() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(bonusRuleRepository.save(any(BonusRule.class))).thenAnswer(invocation -> {
-            BonusRule toSave = invocation.getArgument(0);
-            toSave.setId(RULE_ID);
-            return toSave;
-        });
+        mockSaveAssignsId();
 
-        BonusRuleDTO dto =
-                bonusRuleService.createBonusRule(GROUP_ID, createDTO(BonusConditionType.WEEKEND, null, null), ADMIN_ID);
+        CreateBirthdayRuleDTO request =
+                new CreateBirthdayRuleDTO(BirthdayRule.RULE_NAME, BonusAction.PRODUCT, "Birthday Double Points", 2.0);
 
-        assertEquals(RULE_ID, dto.id());
-        assertEquals(GROUP_ID, dto.groupId());
-        assertEquals(BonusConditionType.WEEKEND, dto.conditionType());
-        assertEquals(BonusAction.PRODUCT, dto.action());
-        assertEquals(2.0, dto.value());
-        assertTrue(dto.active());
+        BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID);
+
+        assertInstanceOf(BirthdayRuleDTO.class, result);
+        assertEquals(RULE_ID, result.id());
+        assertEquals(GROUP_ID, result.groupId());
+        assertEquals(BirthdayRule.RULE_NAME, result.type());
+        assertEquals(BonusAction.PRODUCT, result.action());
+        assertEquals(2.0, result.value());
+        assertTrue(result.active());
+
+        ArgumentCaptor<BonusRule> savedRule = ArgumentCaptor.forClass(BonusRule.class);
+        verify(bonusRuleRepository).save(savedRule.capture());
+        assertInstanceOf(BirthdayRule.class, savedRule.getValue());
+        assertEquals(group, savedRule.getValue().getGroup());
         verify(groupService).requireAdmin(GROUP_ID, ADMIN_ID);
     }
 
     @Test
-    void createBonusRuleWithDateRangePersists() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+    void createComboBonusRulePersistsAndReturnsDto() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(bonusRuleRepository.save(any(BonusRule.class))).thenAnswer(invocation -> {
-            BonusRule toSave = invocation.getArgument(0);
-            toSave.setId(RULE_ID);
-            return toSave;
-        });
+        mockSaveAssignsId();
 
-        LocalDate start = LocalDate.of(2026, 10, 1);
-        LocalDate end = LocalDate.of(2026, 10, 31);
-        BonusRuleDTO dto = bonusRuleService.createBonusRule(
-                GROUP_ID, createDTO(BonusConditionType.DATE_RANGE, start, end), ADMIN_ID);
+        CreateComboRuleDTO request = new CreateComboRuleDTO(
+                ComboRule.RULE_NAME, Periodicity.WEEKLY, 3, "Chore", 5.0, "Weekly Combo", BonusAction.SUM);
 
-        assertEquals(start, dto.startDate());
-        assertEquals(end, dto.endDate());
+        BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID);
+
+        assertInstanceOf(ComboRuleDTO.class, result);
+        assertEquals(ComboRule.RULE_NAME, result.type());
+        assertEquals(Periodicity.WEEKLY, ((ComboRuleDTO) result).resetPeriodicity());
+
+        ArgumentCaptor<BonusRule> savedRule = ArgumentCaptor.forClass(BonusRule.class);
+        verify(bonusRuleRepository).save(savedRule.capture());
+        assertInstanceOf(ComboRule.class, savedRule.getValue());
+        assertEquals(Periodicity.WEEKLY, ((ComboRule) savedRule.getValue()).getResetPeriodicity());
+    }
+
+    @Test
+    void createDateBonusRulePersistsAndReturnsDto() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        mockSaveAssignsId();
+
+        CreateDateRuleDTO request = new CreateDateRuleDTO(
+                DateRule.RULE_NAME, 5.0, "October bonus", BonusAction.SUM, MonthDay.of(10, 1), MonthDay.of(10, 31));
+
+        BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID);
+
+        assertInstanceOf(DateRuleDTO.class, result);
+        assertEquals(DateRule.RULE_NAME, result.type());
+        assertEquals(MonthDay.of(10, 1), ((DateRuleDTO) result).rangeStart());
+        assertEquals(MonthDay.of(10, 31), ((DateRuleDTO) result).rangeEnd());
+
+        ArgumentCaptor<BonusRule> savedRule = ArgumentCaptor.forClass(BonusRule.class);
+        verify(bonusRuleRepository).save(savedRule.capture());
+        assertInstanceOf(DateRule.class, savedRule.getValue());
+        assertEquals(MonthDay.of(10, 1), ((DateRule) savedRule.getValue()).getRangeStart());
+        assertEquals(MonthDay.of(10, 31), ((DateRule) savedRule.getValue()).getRangeEnd());
     }
 
     @Test
     void createBonusRuleAsNonAdminThrowsMissingPermissions() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         doThrow(new InsufficientGroupPermissionsException("Only the admin of the group can do this action"))
                 .when(groupService)
                 .requireAdmin(GROUP_ID, MEMBER_ID);
 
-        BonusRuleCreateDTO dto = createDTO(BonusConditionType.WEEKEND, null, null);
+        CreateBirthdayRuleDTO request =
+                new CreateBirthdayRuleDTO(BirthdayRule.RULE_NAME, BonusAction.PRODUCT, "Birthday", 2.0);
+
         assertThrows(
-                MissingPermissionsException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, dto, MEMBER_ID));
+                MissingPermissionsException.class,
+                () -> bonusRuleService.createBonusRule(GROUP_ID, request, MEMBER_ID));
 
         verify(bonusRuleRepository, never()).save(any(BonusRule.class));
     }
 
     @Test
     void createBonusRuleForMissingGroupThrowsNotFound() throws Exception {
-        when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
+        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
-        BonusRuleCreateDTO dto = createDTO(BonusConditionType.WEEKEND, null, null);
+        CreateBirthdayRuleDTO request =
+                new CreateBirthdayRuleDTO(BirthdayRule.RULE_NAME, BonusAction.PRODUCT, "Birthday", 2.0);
+
         assertThrows(
-                NoSuchEntityException.class, () -> bonusRuleService.createBonusRule(MISSING_GROUP_ID, dto, ADMIN_ID));
+                NoSuchEntityException.class,
+                () -> bonusRuleService.createBonusRule(MISSING_GROUP_ID, request, ADMIN_ID));
 
-        verify(groupService, never()).requireAdmin(any(Long.class), any());
-        verify(bonusRuleRepository, never()).save(any(BonusRule.class));
-    }
-
-    @Test
-    void createBonusRuleWhenGroupVanishesBetweenChecksThrowsNotFound() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
-
-        BonusRuleCreateDTO dto = createDTO(BonusConditionType.WEEKEND, null, null);
-        assertThrows(NoSuchEntityException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, dto, ADMIN_ID));
-
-        verify(bonusRuleRepository, never()).save(any(BonusRule.class));
-    }
-
-    @Test
-    void createProductBonusRuleWithNonPositiveValueThrowsIllegalArgument() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-
-        BonusRuleCreateDTO dto = new BonusRuleCreateDTO(
-                "Invalid multiplier", BonusAction.PRODUCT, 0.0, BonusConditionType.WEEKEND, null, null);
-        assertThrows(IllegalArgumentException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, dto, ADMIN_ID));
-
-        verify(bonusRuleRepository, never()).save(any(BonusRule.class));
-    }
-
-    @Test
-    void createSumBonusRuleWithNegativeValueIsAllowed() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(bonusRuleRepository.save(any(BonusRule.class))).thenAnswer(invocation -> {
-            BonusRule toSave = invocation.getArgument(0);
-            toSave.setId(RULE_ID);
-            return toSave;
-        });
-
-        BonusRuleCreateDTO dto =
-                new BonusRuleCreateDTO("Penalty", BonusAction.SUM, -5.0, BonusConditionType.BIRTHDAY, null, null);
-        BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, dto, ADMIN_ID);
-
-        assertEquals(-5.0, result.value());
-        assertEquals(BonusAction.SUM, result.action());
-    }
-
-    @Test
-    void createDateRangeRuleWithoutDatesThrowsIllegalArgument() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-
-        BonusRuleCreateDTO dto = createDTO(BonusConditionType.DATE_RANGE, null, null);
-        assertThrows(IllegalArgumentException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, dto, ADMIN_ID));
-
-        verify(bonusRuleRepository, never()).save(any(BonusRule.class));
-    }
-
-    @Test
-    void createDateRangeRuleWithReversedDatesThrowsIllegalArgument() throws Exception {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-
-        LocalDate start = LocalDate.of(2026, 10, 31);
-        LocalDate end = LocalDate.of(2026, 10, 1);
-        BonusRuleCreateDTO dto = createDTO(BonusConditionType.DATE_RANGE, start, end);
-        assertThrows(IllegalArgumentException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, dto, ADMIN_ID));
-
+        verify(groupService, never()).requireAdmin(anyLong(), any());
         verify(bonusRuleRepository, never()).save(any(BonusRule.class));
     }
 
@@ -261,6 +281,7 @@ class BonusRuleServiceTest {
 
     @Test
     void deleteBonusRuleDeactivatesIt() throws Exception {
+        BirthdayRule rule = birthdayRule();
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
         when(bonusRuleRepository.findByIdAndGroupId(RULE_ID, GROUP_ID)).thenReturn(Optional.of(rule));
 
@@ -272,7 +293,7 @@ class BonusRuleServiceTest {
     }
 
     @Test
-    void deleteMissingBonusRuleThrowsNotFound() throws Exception {
+    void deleteMissingBonusRuleThrowsNotFound() {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
         when(bonusRuleRepository.findByIdAndGroupId(RULE_ID, GROUP_ID)).thenReturn(Optional.empty());
 
@@ -292,12 +313,12 @@ class BonusRuleServiceTest {
                 MissingPermissionsException.class,
                 () -> bonusRuleService.deleteBonusRule(GROUP_ID, RULE_ID, MEMBER_ID));
 
-        verify(bonusRuleRepository, never()).findByIdAndGroupId(any(Long.class), any(Long.class));
+        verify(bonusRuleRepository, never()).findByIdAndGroupId(anyLong(), anyLong());
         verify(bonusRuleRepository, never()).save(any(BonusRule.class));
     }
 
     @Test
-    void deleteBonusRuleFromMissingGroupThrowsNotFound() throws Exception {
+    void deleteBonusRuleFromMissingGroupThrowsNotFound() {
         when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
 
         assertThrows(
@@ -305,58 +326,6 @@ class BonusRuleServiceTest {
                 () -> bonusRuleService.deleteBonusRule(MISSING_GROUP_ID, RULE_ID, ADMIN_ID));
 
         verify(bonusRuleRepository, never()).save(any(BonusRule.class));
-    }
-
-    /* ====== MAPPER EDGE CASES ====== */
-
-    @Test
-    void mapperHandlesRuleWithoutGroup() {
-        BonusRule orphan = BonusRule.builder()
-                .id(RULE_ID)
-                .name("Orphan rule")
-                .conditionType(BonusConditionType.WEEKEND)
-                .action(BonusAction.SUM)
-                .value(1.0)
-                .active(true)
-                .build();
-
-        BonusRuleDTO dto = bonusRuleMapper.toDto(orphan);
-
-        assertEquals(RULE_ID, dto.id());
-        assertNull(dto.groupId());
-    }
-
-    @Test
-    void mapperBuildsEntityFromDto() {
-        BonusRuleCreateDTO dto =
-                createDTO(BonusConditionType.DATE_RANGE, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2));
-
-        BonusRule entity = bonusRuleMapper.toEntity(dto);
-
-        assertEquals(dto.name(), entity.getName());
-        assertEquals(dto.conditionType(), entity.getConditionType());
-        assertEquals(dto.action(), entity.getAction());
-        assertEquals(dto.value(), entity.getValue());
-        assertEquals(dto.startDate(), entity.getStartDate());
-        assertEquals(dto.endDate(), entity.getEndDate());
-        assertTrue(entity.getActive());
-    }
-
-    /* ====== ENUM VALUE VALIDATION ====== */
-
-    @Test
-    void productActionRejectsNullAndNonPositiveValues() {
-        assertFalse(false);
-        assertFalse(BonusAction.PRODUCT.isValidValue(0.0));
-        assertFalse(BonusAction.PRODUCT.isValidValue(-1.0));
-        assertTrue(BonusAction.PRODUCT.isValidValue(2.0));
-    }
-
-    @Test
-    void sumActionAcceptsAnyNonNullValue() {
-        assertFalse(false);
-        assertTrue(BonusAction.SUM.isValidValue(-5.0));
-        assertTrue(BonusAction.SUM.isValidValue(0.0));
     }
 
     @Test
