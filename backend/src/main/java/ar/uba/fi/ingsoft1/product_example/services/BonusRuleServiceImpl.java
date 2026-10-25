@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
@@ -14,6 +15,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateBirthdayRule
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateBonusRuleRequest;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateComboRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateDateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateWeekendRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.BonusRuleRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import java.util.List;
@@ -54,6 +56,7 @@ public class BonusRuleServiceImpl implements BonusRuleService {
                     case CreateBirthdayRuleDTO birthdayRuleDTO -> createBirthdayRule(group, birthdayRuleDTO);
                     case CreateComboRuleDTO comboRuleDTO -> createComboRule(group, comboRuleDTO);
                     case CreateDateRuleDTO dateRuleDTO -> createDateRule(group, dateRuleDTO);
+                    case CreateWeekendRuleDTO weekendRuleDTO -> createWeekendRule(group, weekendRuleDTO);
                 };
 
         BonusRule saved = bonusRuleRepository.save(newRule);
@@ -75,6 +78,10 @@ public class BonusRuleServiceImpl implements BonusRuleService {
 
     private DateRule createDateRule(Group group, CreateDateRuleDTO dto) {
         return new DateRule(group, dto.name(), dto.action(), dto.value(), dto.rangeStart(), dto.rangeEnd());
+    }
+
+    private WeekendRule createWeekendRule(Group group, CreateWeekendRuleDTO dto) {
+        return new WeekendRule(group, dto.name(), dto.action(), dto.value());
     }
 
     @Override

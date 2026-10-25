@@ -15,18 +15,21 @@ export const ACTION_OPTIONS: Array<{ value: BonusAction; label: string }> = [
 
 export const RULE_TYPE_OPTIONS: Array<{ value: BonusRuleType; label: string }> = [
   { value: "birthday", label: "Birthday" },
+  { value: "weekend", label: "Weekend" },
   { value: "combo", label: "Combo" },
   { value: "date", label: "Date range" },
 ];
 
 export const RULE_TYPE_LABELS: Record<BonusRuleType, string> = {
   birthday: "Birthday",
+  weekend: "Weekend",
   combo: "Combo",
   date: "Date range",
 };
 
 export const RULE_TYPE_DESCRIPTIONS: Record<BonusRuleType, string> = {
   birthday: "Applies when a task is submitted on the member's birthday.",
+  weekend: "Applies when a task is submitted on a Saturday or Sunday.",
   combo: "Applies after a member completes the configured number of tasks in one category.",
   date: "Applies to tasks submitted inside a yearly date range. The end date is excluded.",
 };

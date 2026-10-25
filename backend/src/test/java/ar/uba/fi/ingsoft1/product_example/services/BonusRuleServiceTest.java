@@ -23,6 +23,7 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.Periodicity;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
@@ -34,7 +35,9 @@ import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.ComboRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateBirthdayRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateComboRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateDateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateWeekendRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.DateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.WeekendRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.BonusRuleRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import java.time.MonthDay;
@@ -110,6 +113,12 @@ class BonusRuleServiceTest {
         return rule;
     }
 
+    private WeekendRule weekendRule() {
+        WeekendRule rule = new WeekendRule(group, "Weekend Double Points", BonusAction.PRODUCT, 2.0);
+        ReflectionTestUtils.setField(rule, "id", RULE_ID + 3);
+        return rule;
+    }
+
     private void mockSaveAssignsId() {
         when(bonusRuleRepository.save(any(BonusRule.class))).thenAnswer(invocation -> {
             BonusRule toSave = invocation.getArgument(0);
@@ -124,11 +133,11 @@ class BonusRuleServiceTest {
     void getBonusRulesReturnsActiveRulesForMember() throws Exception {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
         when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID))
-                .thenReturn(List.of(birthdayRule(), comboRule(), dateRule()));
+                .thenReturn(List.of(birthdayRule(), comboRule(), dateRule(), weekendRule()));
 
         List<BonusRuleDTO> result = bonusRuleService.getBonusRules(GROUP_ID, MEMBER_ID);
 
-        assertEquals(3, result.size());
+        assertEquals(4, result.size());
 
         BonusRuleDTO birthday = result.get(0);
         assertInstanceOf(BirthdayRuleDTO.class, birthday);
@@ -150,6 +159,11 @@ class BonusRuleServiceTest {
         assertEquals(DateRule.RULE_NAME, date.type());
         assertEquals(MonthDay.of(10, 1), ((DateRuleDTO) date).rangeStart());
         assertEquals(MonthDay.of(10, 31), ((DateRuleDTO) date).rangeEnd());
+
+        BonusRuleDTO weekend = result.get(3);
+        assertInstanceOf(WeekendRuleDTO.class, weekend);
+        assertEquals(WeekendRule.RULE_NAME, weekend.type());
+        assertEquals("Weekend Double Points", weekend.name());
 
         verify(groupService).requireMember(GROUP_ID, MEMBER_ID);
     }
@@ -243,6 +257,29 @@ class BonusRuleServiceTest {
         assertInstanceOf(DateRule.class, savedRule.getValue());
         assertEquals(MonthDay.of(10, 1), ((DateRule) savedRule.getValue()).getRangeStart());
         assertEquals(MonthDay.of(10, 31), ((DateRule) savedRule.getValue()).getRangeEnd());
+    }
+
+    @Test
+    void createWeekendBonusRulePersistsAndReturnsDto() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        mockSaveAssignsId();
+
+        CreateWeekendRuleDTO request =
+                new CreateWeekendRuleDTO(WeekendRule.RULE_NAME, BonusAction.PRODUCT, "Weekend Double Points", 2.0);
+
+        BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID);
+
+        assertInstanceOf(WeekendRuleDTO.class, result);
+        assertEquals(WeekendRule.RULE_NAME, result.type());
+        assertEquals("Weekend Double Points", result.name());
+        assertEquals(BonusAction.PRODUCT, result.action());
+        assertEquals(2.0, result.value());
+
+        ArgumentCaptor<BonusRule> savedRule = ArgumentCaptor.forClass(BonusRule.class);
+        verify(bonusRuleRepository).save(savedRule.capture());
+        assertInstanceOf(WeekendRule.class, savedRule.getValue());
+        assertEquals(group, savedRule.getValue().getGroup());
+        verify(groupService).requireAdmin(GROUP_ID, ADMIN_ID);
     }
 
     @Test

@@ -4,10 +4,12 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BirthdayRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.ComboRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.DateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.WeekendRuleDTO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -24,6 +26,7 @@ public interface BonusRuleMapper {
             case BirthdayRule birthdayRule -> toDto(birthdayRule);
             case ComboRule comboRule -> toDto(comboRule);
             case DateRule dateRule -> toDto(dateRule);
+            case WeekendRule weekendRule -> toDto(weekendRule);
         };
     }
 
@@ -39,4 +42,8 @@ public interface BonusRuleMapper {
     @Mapping(target = "groupId", source = "group.id")
     @Mapping(target = "type", source = "ruleName")
     DateRuleDTO toDto(DateRule rule);
+
+    @Mapping(target = "groupId", source = "group.id")
+    @Mapping(target = "type", source = "ruleName")
+    WeekendRuleDTO toDto(WeekendRule rule);
 }

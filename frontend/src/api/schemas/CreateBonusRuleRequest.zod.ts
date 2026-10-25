@@ -8,8 +8,9 @@ import * as zod from 'zod';
 import { CreateBirthdayRuleDTO } from './CreateBirthdayRuleDTO.zod';
 import { CreateComboRuleDTO } from './CreateComboRuleDTO.zod';
 import { CreateDateRuleDTO } from './CreateDateRuleDTO.zod';
+import { CreateWeekendRuleDTO } from './CreateWeekendRuleDTO.zod';
 
-export const CreateBonusRuleRequest = zod.union([CreateBirthdayRuleDTO,CreateComboRuleDTO,CreateDateRuleDTO]).describe('Request for creating a bonus rule');
+export const CreateBonusRuleRequest = zod.union([CreateBirthdayRuleDTO,CreateComboRuleDTO,CreateDateRuleDTO,CreateWeekendRuleDTO]).describe('Request for creating a bonus rule');
 
 export type CreateBonusRuleRequest = zod.input<typeof CreateBonusRuleRequest>;
 export type CreateBonusRuleRequestOutput = zod.output<typeof CreateBonusRuleRequest>;

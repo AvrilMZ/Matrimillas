@@ -2,7 +2,13 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { z } from "zod";
 
 import { useCreateBonusRule, useGetCategories } from "@/api/model";
-import { CreateBirthdayRuleDTO, CreateBonusRuleRequest, CreateComboRuleDTO, CreateDateRuleDTO } from "@/api/schemas";
+import {
+  CreateBirthdayRuleDTO,
+  CreateBonusRuleRequest,
+  CreateComboRuleDTO,
+  CreateDateRuleDTO,
+  CreateWeekendRuleDTO,
+} from "@/api/schemas";
 import { getApiError, getApiErrorMessage } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -78,6 +84,13 @@ const comboRuleFormSchema = CreateComboRuleDTO.extend({
   ...unusedDateFields,
 });
 
+const weekendRuleFormSchema = CreateWeekendRuleDTO.extend({
+  name: nameSchema,
+  value: numberInput(valueSchema, "Value must be a positive number"),
+  ...unusedComboFields,
+  ...unusedDateFields,
+});
+
 const dateRuleFormSchema = CreateDateRuleDTO.extend({
   name: nameSchema,
   value: numberInput(valueSchema, "Value must be a positive number"),
@@ -96,6 +109,7 @@ const dateRuleFormSchema = CreateDateRuleDTO.extend({
 
 const bonusRuleFormSchema = z.discriminatedUnion("type", [
   birthdayRuleFormSchema,
+  weekendRuleFormSchema,
   comboRuleFormSchema,
   dateRuleFormSchema,
 ]);

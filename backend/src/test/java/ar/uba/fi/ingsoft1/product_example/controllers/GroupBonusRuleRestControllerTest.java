@@ -20,10 +20,12 @@ import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BirthdayRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.DateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.WeekendRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.BonusRuleServiceImpl;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.time.MonthDay;
@@ -88,18 +90,23 @@ class GroupBonusRuleRestControllerTest {
                 MonthDay.of(10, 31));
     }
 
+    private BonusRuleDTO weekendRuleDTO() {
+        return new WeekendRuleDTO(
+                RULE_ID + 2, GROUP_ID, WeekendRule.RULE_NAME, "Weekend Double Points", BonusAction.PRODUCT, 2.0, true);
+    }
+
     /* ====== GET ====== */
 
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void getBonusRulesReturnsOk() throws Exception {
         when(bonusRuleService.getBonusRules(eq(GROUP_ID), eq(GROUP_ADMIN_ID)))
-                .thenReturn(List.of(birthdayRuleDTO(), dateRuleDTO()));
+                .thenReturn(List.of(birthdayRuleDTO(), dateRuleDTO(), weekendRuleDTO()));
 
         mockMvc.perform(get(RULES_URL))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.length()").value(2),
+                        jsonPath("$.length()").value(3),
                         jsonPath("$[0].id").value(RULE_ID),
                         jsonPath("$[0].groupId").value(GROUP_ID),
                         jsonPath("$[0].type").value(BirthdayRule.RULE_NAME),
@@ -109,7 +116,11 @@ class GroupBonusRuleRestControllerTest {
                         jsonPath("$[0].active").value(true),
                         jsonPath("$[1].type").value(DateRule.RULE_NAME),
                         jsonPath("$[1].rangeStart").value("10-01"),
-                        jsonPath("$[1].rangeEnd").value("10-31"));
+                        jsonPath("$[1].rangeEnd").value("10-31"),
+                        jsonPath("$[2].type").value(WeekendRule.RULE_NAME),
+                        jsonPath("$[2].name").value("Weekend Double Points"),
+                        jsonPath("$[2].action").value("PRODUCT"),
+                        jsonPath("$[2].value").value(2.0));
     }
 
     @Test
@@ -167,6 +178,26 @@ class GroupBonusRuleRestControllerTest {
                         jsonPath("$.type").value(DateRule.RULE_NAME),
                         jsonPath("$.rangeStart").value("10-01"),
                         jsonPath("$.rangeEnd").value("10-31"));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createWeekendBonusRuleReturnsCreated() throws Exception {
+        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
+                .thenReturn(weekendRuleDTO());
+
+        mockMvc.perform(
+                        post(RULES_URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"type\":\"weekend\",\"name\":\"Weekend Double Points\",\"action\":\"PRODUCT\",\"value\":2.0}"))
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.type").value(WeekendRule.RULE_NAME),
+                        jsonPath("$.name").value("Weekend Double Points"),
+                        jsonPath("$.action").value("PRODUCT"),
+                        jsonPath("$.value").value(2.0),
+                        jsonPath("$.active").value(true));
     }
 
     @Test

@@ -51,6 +51,27 @@ describe("BonusRuleForm", () => {
     });
   });
 
+  test("sends the generated weekend request shape", async () => {
+    render(<BonusRuleForm groupId={1} onCancel={() => {}} onCreated={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText("Name:"), { target: { value: "Weekend bonus" } });
+    fireEvent.change(screen.getByLabelText("Type:"), { target: { value: "weekend" } });
+    fireEvent.change(screen.getByLabelText("Value:"), { target: { value: "2" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create rule" }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith({
+      groupId: 1,
+      data: {
+        type: "weekend",
+        name: "Weekend bonus",
+        action: "SUM",
+        value: 2,
+      },
+    });
+  });
+
   test("sends the generated combo request shape", async () => {
     render(<BonusRuleForm groupId={1} onCancel={() => {}} onCreated={() => {}} />);
 

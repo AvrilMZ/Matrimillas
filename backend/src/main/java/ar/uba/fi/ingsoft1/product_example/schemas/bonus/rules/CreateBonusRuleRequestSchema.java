@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -15,11 +16,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(
         name = "CreateBonusRuleRequest",
         description = "Request for creating a bonus rule",
-        oneOf = {CreateBirthdayRuleDTO.class, CreateComboRuleDTO.class, CreateDateRuleDTO.class},
+        oneOf = {
+            CreateBirthdayRuleDTO.class,
+            CreateComboRuleDTO.class,
+            CreateDateRuleDTO.class,
+            CreateWeekendRuleDTO.class
+        },
         discriminatorProperty = "type",
         discriminatorMapping = {
             @DiscriminatorMapping(value = ComboRule.RULE_NAME, schema = CreateComboRuleDTO.class),
             @DiscriminatorMapping(value = BirthdayRule.RULE_NAME, schema = CreateBirthdayRuleDTO.class),
-            @DiscriminatorMapping(value = DateRule.RULE_NAME, schema = CreateDateRuleDTO.class)
+            @DiscriminatorMapping(value = DateRule.RULE_NAME, schema = CreateDateRuleDTO.class),
+            @DiscriminatorMapping(value = WeekendRule.RULE_NAME, schema = CreateWeekendRuleDTO.class)
         })
 public interface CreateBonusRuleRequestSchema {}

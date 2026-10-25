@@ -13,7 +13,7 @@ import org.hibernate.annotations.ConcreteProxy;
 @ConcreteProxy
 @Getter
 @NoArgsConstructor
-public abstract sealed class BonusRule permits BirthdayRule, ComboRule, DateRule {
+public abstract sealed class BonusRule permits BirthdayRule, ComboRule, DateRule, WeekendRule {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
