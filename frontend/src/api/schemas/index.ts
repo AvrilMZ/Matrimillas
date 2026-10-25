@@ -27,6 +27,7 @@ export * from './InvalidCredentialsProblemDetail.zod';
 export * from './InvalidRequestResponse.zod';
 export * from './InvitationDetailsDTO.zod';
 export * from './InvitationRequestDTO.zod';
+export * from './LeaderboardEntryDTO.zod';
 export * from './MalformedRequestProblemDetail.zod';
 export * from './MissingPermissionsProblemDetail.zod';
 export * from './ModifyGroupCategory.zod';
