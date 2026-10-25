@@ -17,6 +17,7 @@ import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
@@ -215,7 +216,8 @@ class UserServiceTest {
     }
 
     @Test
-    void resetPasswordAndLogin_validToken_updatesPasswordAndReturnsTokens() throws InvalidTokenException {
+    void resetPasswordAndLogin_validToken_updatesPasswordAndReturnsTokens()
+            throws InvalidTokenException, PasswordReuseException {
         String token = jwtService.createToken(new JwtUserDetails(USER_ID, USERNAME, UserRole.USER));
 
         TokenDTO tokens = userService.resetPasswordAndLogin(token, "NewPassword123$");
@@ -223,6 +225,15 @@ class UserServiceTest {
         assertNotNull(tokens);
         verify(userRepository).save(any(User.class));
         verify(refreshTokenService).deleteFor(any(User.class));
+    }
+
+    @Test
+    void resetPasswordAndLogin_currentPassword_throwsPasswordReuseException() {
+        String token = jwtService.createToken(new JwtUserDetails(USER_ID, USERNAME, UserRole.USER));
+
+        assertThrows(PasswordReuseException.class, () -> userService.resetPasswordAndLogin(token, PASSWORD));
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

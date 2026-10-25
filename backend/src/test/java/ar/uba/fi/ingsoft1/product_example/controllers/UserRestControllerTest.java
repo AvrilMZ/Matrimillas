@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
@@ -228,7 +229,8 @@ class UserRestControllerTest {
                 .thenReturn(new TokenDTO("access-token-123", "refresh-token-456"));
 
         mockMvc.perform(post("/users/reset-password")
-                        .content("{\"token\":\"sample-token\",\"password\":\"NewPassword123$\"}")
+                        .content("{\"token\":\"sample-token\",\"password\":\"NewPassword123$\","
+                                + "\"repeatPassword\":\"NewPassword123$\"}")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpectAll(
                         status().isOk(),
@@ -236,6 +238,24 @@ class UserRestControllerTest {
                         jsonPath("$.refreshToken").value("refresh-token-456"));
 
         verify(userService).resetPasswordAndLogin("sample-token", "NewPassword123$");
+    }
+
+    @Test
+    void resetPasswordWithCurrentPasswordReturnsBadRequest() throws Exception {
+        when(userService.resetPasswordAndLogin("sample-token", "NewPassword123$"))
+                .thenThrow(new PasswordReuseException());
+
+        mockMvc.perform(post("/users/reset-password")
+                        .content("{\"token\":\"sample-token\",\"password\":\"NewPassword123$\","
+                                + "\"repeatPassword\":\"NewPassword123$\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$.type").value("urn:product-example:problem:validation-error"),
+                        jsonPath("$.detail").value("New password must be different from the current password"),
+                        jsonPath("$.errors[0].field").value("password"),
+                        jsonPath("$.errors[0].reason")
+                                .value("New password must be different from the current password"));
     }
 
     /* ====== CURRENT USER TESTS - SCRUM-45 ====== */

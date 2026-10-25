@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
@@ -40,7 +41,7 @@ public interface UserService extends UserDetailsService {
 
     TokenDTO refresh(RefreshDTO data) throws InvalidTokenException;
 
-    TokenDTO resetPasswordAndLogin(String token, String password) throws InvalidTokenException;
+    TokenDTO resetPasswordAndLogin(String token, String password) throws InvalidTokenException, PasswordReuseException;
 
     void requestPasswordReset(String email) throws UserNotFoundException;
 }
