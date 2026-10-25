@@ -146,3 +146,14 @@
   color: var(--color-text-tertiary);
   background: var(--color-bg-raised);
 }
+
+.errorMessage {
+  margin: 0.5rem 0 0;
+  color: var(--color-danger-muted);
+  font-size: 0.85rem;
+}
+
+.dangerButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -129,9 +129,7 @@ export const PointTransfers = ({ groupId }: { groupId: number }) => {
                     {sign}
                     {item.amount} pts
                   </span>
-                  <span className={styles.date}>
-                    {item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}
-                  </span>
+                  <span className={styles.date}>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</span>
                 </li>
               );
             })}
