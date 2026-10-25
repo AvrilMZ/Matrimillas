@@ -73,6 +73,9 @@ function isRefreshRequest(input: RequestInfo | URL) {
 async function isInvalidTokenResponse(response: Response) {
   if (response.status === 401) return true;
   if (response.status !== 403) return false;
-  const body = await response.clone().json().catch(() => null);
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
   return body?.type !== "urn:product-example:problem:missing-permissions";
 }

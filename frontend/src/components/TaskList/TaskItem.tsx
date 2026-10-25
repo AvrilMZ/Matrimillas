@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useLocation } from "wouter";
 
 import { getGetTasksForGroupQueryKey, useCreateOrUpdateTaskValuation, useDeleteTask } from "@/api/model";
