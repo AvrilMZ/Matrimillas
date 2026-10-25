@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.responses.InvalidRequestResponse;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -156,6 +157,21 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         problem.setDetail(ex.getMessage());
         // TODO grab fieldname from exception
         problem.setErrors(List.of(new ValidationError("file", ex.getMessage())));
+        return problem;
+    }
+
+    @ApiResponse(
+            responseCode = "400",
+            description = "The new password must be different from the current password",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ExceptionHandler(PasswordReuseException.class)
+    public ProblemDetail handlePasswordReuse(PasswordReuseException ex) {
+        var problem = new ValidationProblemDetail();
+        problem.setDetail(ex.getMessage());
+        problem.setErrors(List.of(new ValidationError("password", ex.getMessage())));
         return problem;
     }
 

@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ForgotPasswordDTO;
@@ -105,7 +106,7 @@ public class UserRestController {
     @ApiResponse(responseCode = "200", description = "Password reset successfully")
     @ApiResponse(responseCode = "400", description = "Invalid token or password")
     public ResponseEntity<TokenDTO> resetPassword(@Valid @NonNull @RequestBody ResetPasswordDTO data)
-            throws InvalidTokenException {
+            throws InvalidTokenException, PasswordReuseException {
         TokenDTO tokenDto = userService.resetPasswordAndLogin(data.token(), data.password());
         return ResponseEntity.ok(tokenDto);
     }
