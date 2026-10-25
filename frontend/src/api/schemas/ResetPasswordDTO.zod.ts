@@ -11,11 +11,17 @@ export const resetPasswordDTOPasswordMax = 50;
 
 
 export const resetPasswordDTOPasswordRegExp = new RegExp('^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$');
+export const resetPasswordDTORepeatPasswordMin = 6;
+export const resetPasswordDTORepeatPasswordMax = 50;
+
+
+export const resetPasswordDTORepeatPasswordRegExp = new RegExp('^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$');
 
 
 export const ResetPasswordDTO = zod.object({
   "token": zod.string(),
-  "password": zod.string().min(resetPasswordDTOPasswordMin).max(resetPasswordDTOPasswordMax).regex(resetPasswordDTOPasswordRegExp)
+  "password": zod.string().min(resetPasswordDTOPasswordMin).max(resetPasswordDTOPasswordMax).regex(resetPasswordDTOPasswordRegExp),
+  "repeatPassword": zod.string().min(resetPasswordDTORepeatPasswordMin).max(resetPasswordDTORepeatPasswordMax).regex(resetPasswordDTORepeatPasswordRegExp)
 });
 
 export type ResetPasswordDTO = zod.input<typeof ResetPasswordDTO>;

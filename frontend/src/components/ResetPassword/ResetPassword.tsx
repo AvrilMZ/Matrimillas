@@ -14,11 +14,18 @@ export const ResetPasswordFormSchema = z
         /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$/,
         "Must contain uppercase, lowercase, number, and one of: *, $, _",
       ),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
+    repeatPassword: z
+        .string()
+        .min(6, "Must be at least 6 characters")
+        .max(50, "Must be at most 50 characters")
+        .regex(
+            /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$/,
+            "Must contain uppercase, lowercase, number, and one of: *, $, _",
+        ),
   })
-  .refine((data) => data.password === data.confirmPassword, {
+  .refine((data) => data.password === data.repeatPassword, {
     message: "Passwords do not match",
-    path: ["confirmPassword"],
+    path: ["repeatPassword"],
   });
 
 export type ResetPasswordFormValues = z.infer<typeof ResetPasswordFormSchema>;
@@ -32,7 +39,7 @@ export const ResetPassword = ({ onSubmit, submitError }: Props) => {
   const formData = useAppForm({
     defaultValues: {
       password: "",
-      confirmPassword: "",
+      repeatPassword: "",
     },
     validators: {
       onChange: ResetPasswordFormSchema,
@@ -48,8 +55,8 @@ export const ResetPassword = ({ onSubmit, submitError }: Props) => {
         <formData.FormContainer extraError={submitError} submitLabel="Reset password">
           <formData.AppField name="password" children={(field) => <field.PasswordField label="New password" />} />
           <formData.AppField
-            name="confirmPassword"
-            children={(field) => <field.PasswordField label="Confirm password" />}
+            name="repeatPassword"
+            children={(field) => <field.PasswordField label="Repeat password" />}
           />
         </formData.FormContainer>
       </formData.AppForm>

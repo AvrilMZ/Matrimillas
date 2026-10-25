@@ -12,7 +12,6 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    profiles: ["dev"]
     ports:
       - "${MAILPIT_PORT}:8025"
 
