@@ -356,7 +356,15 @@ public class TaskServiceImpl implements TaskService {
                     createEvidenceFilename(dto.file(), task.getEvidenceType().get());
         }
 
-        TaskSubmission submission = submissionRepository.save(new TaskSubmission(task, submitter, null, dto.comment()));
+        TaskSubmission submission = new TaskSubmission(task, submitter, null, dto.comment());
+
+        if (submission.getEligibleReviewers().isEmpty()
+                && task.getApprovalMethod() != ApprovalMethod.NO_APPROVAL_NEEDED) {
+            throw new ConflictException(
+                    "There are no members who can review this submission. Assign a reviewer or set the task to require no approval.");
+        }
+
+        submission = submissionRepository.save(submission);
 
         if (evidenceFilename != null) {
             String evidenceUrl = fileService.storeFile(

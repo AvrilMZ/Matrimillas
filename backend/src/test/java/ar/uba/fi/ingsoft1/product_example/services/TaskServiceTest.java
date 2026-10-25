@@ -446,6 +446,20 @@ class TaskServiceTest {
     }
 
     @Test
+    void adminOnlyReviewerCannotSubmitTaskWithApprovalNeeded() throws Exception {
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), REVIEWER));
+
+        verify(submissionRepository, never()).save(any(TaskSubmission.class));
+        verify(fileService, never()).storeFile(any(), any(), any());
+    }
+
+    @Test
     void distributesActivityPointsEquallyWhenSubmissionIsApprovedAutomatically() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 2);
         assertTrue(task.addParticipant(reviewer));
