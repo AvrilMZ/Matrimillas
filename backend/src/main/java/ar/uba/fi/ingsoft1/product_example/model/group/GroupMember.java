@@ -1,10 +1,13 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -43,6 +46,14 @@ public class GroupMember {
     @OneToMany(mappedBy = "submitter", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<TaskSubmission> submissions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<PointMovement> pointMovements = new ArrayList<>();
+
+    public List<PointMovement> getPointMovements() {
+        return Collections.unmodifiableList(pointMovements);
+    }
+
     public GroupMember(Group group, User user, GroupRole role) {
         this.group = group;
         this.user = user;
@@ -63,5 +74,11 @@ public class GroupMember {
 
     public void changeRole(GroupRole newRole) {
         this.role = newRole;
+    }
+
+    public PointMovement addPointMovement(PointMovementType type, String reason, String description, double amount) {
+        PointMovement pointMovement = new PointMovement(this, type, reason, description, amount);
+        pointMovements.add(pointMovement);
+        return pointMovement;
     }
 }

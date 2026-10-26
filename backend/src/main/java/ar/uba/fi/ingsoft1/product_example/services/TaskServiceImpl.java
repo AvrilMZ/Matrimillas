@@ -378,29 +378,31 @@ public class TaskServiceImpl implements TaskService {
         return TaskSubmissionDTO.fromEntity(submission);
     }
 
-   void distributePointsIfApproved(TaskSubmission submission) {
+    void distributePointsIfApproved(TaskSubmission submission) {
         Task task = submission.getTask();
         if (submission.getStatus() != TaskSubmissionStatus.APPROVED || task.isPointsDistributed()) {
             return;
         }
 
-
         double totalPoints = task.getAverageValuation();
         double pointsPerParticipant =
                 totalPoints / task.getParticipantAssignments().size();
-            for (TaskParticipant participant : task.getParticipantAssignments()) {
-                var finalPointsAwarded = applyBonuses(submission, pointsPerParticipant);
-                participant.setPointsAwarded(finalPointsAwarded);
-                participant.getParticipant().getUser().credit(finalPointsAwarded);
-                participant.getParticipant().addPointMovement(
+        for (TaskParticipant participant : task.getParticipantAssignments()) {
+            var finalPointsAwarded = applyBonuses(submission, pointsPerParticipant);
+            participant.setPointsAwarded(finalPointsAwarded);
+            participant.getParticipant().getUser().credit(finalPointsAwarded);
+            participant
+                    .getParticipant()
+                    .addPointMovement(
                             PointMovementType.TASK,
                             "Task approved: " + task.getTitle(),
-                            "Task \"" + taskTitle + "\" was approved and you earned " + finalPointsAwarded + " points.",
+                            "Task \"" + task.getTitle() + "\" was approved and you earned " + finalPointsAwarded
+                                    + " points.",
                             finalPointsAwarded);
-            }
+        }
 
-       task.markPointsDistributed();
-       taskRepository.save(task);
+        task.markPointsDistributed();
+        taskRepository.save(task);
     }
 
     private double applyBonuses(TaskSubmission submission, double basePoints) {
