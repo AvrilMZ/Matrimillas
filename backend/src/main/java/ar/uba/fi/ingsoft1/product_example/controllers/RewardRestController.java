@@ -1,0 +1,58 @@
+package ar.uba.fi.ingsoft1.product_example.controllers;
+
+import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardCreateDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
+import ar.uba.fi.ingsoft1.product_example.services.RewardService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/groups/{groupId}/rewards")
+@RequiredArgsConstructor
+@Tag(name = "Rewards", description = "Endpoints for managing group rewards")
+public class RewardRestController {
+
+    private final RewardService rewardService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a reward", description = "Allows the group administrator to create a reward.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Reward created",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = RewardDTO.class))),
+                @ApiResponse(responseCode = "400", description = "Missing name or cost, or cost is not positive"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "The authenticated user is not an administrator of the group"),
+                @ApiResponse(responseCode = "404", description = "Group not found"),
+                @ApiResponse(responseCode = "409", description = "A reward with that name already exists")
+            })
+    public RewardDTO createReward(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    Long groupId,
+            @Valid @RequestBody RewardCreateDTO dto,
+            @AuthenticationPrincipal JwtUserDetails userDetails)
+            throws NoSuchEntityException, MissingPermissionsException, DuplicateEntityException {
+        return rewardService.createReward(groupId, dto, userDetails.userId());
+    }
+}
