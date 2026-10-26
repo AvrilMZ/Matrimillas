@@ -16,11 +16,13 @@ import type {
 
 import type {
   BonusRuleDTO,
+  ConflictProblemDetail,
   CreateBonusRuleRequest,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
-  MissingPermissionsProblemDetail
+  MissingPermissionsProblemDetail,
+  RateLimitedProblemDetail
 } from '../../schemas';
 
 
@@ -50,10 +52,20 @@ export type createBonusRuleResponse404 = {
   status: 404
 }
 
+export type createBonusRuleResponse409 = {
+  data: ConflictProblemDetail
+  status: 409
+}
+
+export type createBonusRuleResponse429 = {
+  data: RateLimitedProblemDetail
+  status: 429
+}
+
 export type createBonusRuleResponseSuccess = (createBonusRuleResponse201) & {
   headers: Headers;
 };
-export type createBonusRuleResponseError = (createBonusRuleResponse400 | createBonusRuleResponse401 | createBonusRuleResponse403 | createBonusRuleResponse404) & {
+export type createBonusRuleResponseError = (createBonusRuleResponse400 | createBonusRuleResponse401 | createBonusRuleResponse403 | createBonusRuleResponse404 | createBonusRuleResponse409 | createBonusRuleResponse429) & {
   headers: Headers;
 };
 
@@ -115,7 +127,7 @@ const res = await (fetchFn ?? fetch)(getCreateBonusRuleUrl(groupId),
 
 export const getCreateBonusRuleMutationKey = () => ['createBonusRule'] as const;
 
-export const getCreateBonusRuleMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
+export const getCreateBonusRuleMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail | RateLimitedProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBonusRule>>, TError,CreateBonusRuleMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof createBonusRule>>, TError,CreateBonusRuleMutationVariables, TContext> => {
 
@@ -144,13 +156,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type CreateBonusRuleMutationResult = NonNullable<Awaited<ReturnType<typeof createBonusRule>>>
     export type CreateBonusRuleMutationBody = CreateBonusRuleRequest
-    export type CreateBonusRuleMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+    export type CreateBonusRuleMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail | RateLimitedProblemDetail; status?: number }
     export type CreateBonusRuleMutationVariables = {groupId: number;data: CreateBonusRuleRequest}
 
     /**
  * @summary Create a bonus rule
  */
-export const useCreateBonusRule = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
+export const useCreateBonusRule = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail | RateLimitedProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBonusRule>>, TError,CreateBonusRuleMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createBonusRule>>,
