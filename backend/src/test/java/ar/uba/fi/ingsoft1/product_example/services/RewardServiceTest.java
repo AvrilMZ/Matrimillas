@@ -1,7 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
@@ -16,6 +15,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.RewardRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,11 +55,18 @@ public class RewardServiceTest {
         return user;
     }
 
-    private RewardCreateDTO createDTO(String name) {
-        return new RewardCreateDTO(name, 50);
+    private RewardCreateDTO createDTO() {
+        return new RewardCreateDTO("Cinema", 50);
+    }
+
+    private Reward reward(Long rewardId, String name, Integer cost) {
+        Reward reward = new Reward(group, name, cost);
+        ReflectionTestUtils.setField(reward, "id", rewardId);
+        return reward;
     }
 
     /* ====== CREATE REWARDS ====== */
+
     @Test
     void createRewardPersistsAndReturnsDto() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
@@ -71,7 +78,7 @@ public class RewardServiceTest {
             return toSave;
         });
 
-        RewardDTO result = rewardService.createReward(GROUP_ID, createDTO("Cinema"), ADMIN_ID);
+        RewardDTO result = rewardService.createReward(GROUP_ID, createDTO(), ADMIN_ID);
 
         assertEquals(REWARD_ID, result.id());
         assertEquals(GROUP_ID, result.groupId());
@@ -87,7 +94,7 @@ public class RewardServiceTest {
                 .when(groupService)
                 .requireAdmin(GROUP_ID, MEMBER_ID);
 
-        RewardCreateDTO dto = createDTO("Cinema");
+        RewardCreateDTO dto = createDTO();
         assertThrows(MissingPermissionsException.class, () -> rewardService.createReward(GROUP_ID, dto, MEMBER_ID));
 
         verify(rewardRepository, never()).save(any(Reward.class));
@@ -98,7 +105,7 @@ public class RewardServiceTest {
     void createRewardForNonExistingGroupThrowsNotFound() throws Exception {
         when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
-        RewardCreateDTO dto = createDTO("Cinema");
+        RewardCreateDTO dto = createDTO();
         assertThrows(NoSuchEntityException.class, () -> rewardService.createReward(MISSING_GROUP_ID, dto, ADMIN_ID));
 
         verify(groupService, never()).requireAdmin(any(Long.class), any());
@@ -111,9 +118,60 @@ public class RewardServiceTest {
         when(rewardRepository.existsByGroupIdAndNameIgnoringCase(GROUP_ID, "Cinema"))
                 .thenReturn(true);
 
-        RewardCreateDTO dto = createDTO("Cinema");
+        RewardCreateDTO dto = createDTO();
         assertThrows(DuplicateEntityException.class, () -> rewardService.createReward(GROUP_ID, dto, ADMIN_ID));
 
         verify(rewardRepository, never()).save(any(Reward.class));
+    }
+
+    /* ====== GET REWARDS ====== */
+
+    @Test
+    void getRewardsReturnsGroupAvailableRewardsForMember() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(rewardRepository.findAllByGroupId(GROUP_ID))
+                .thenReturn(List.of(reward(10L, "Cinema", 50), reward(11L, "Go out with friends", 30)));
+
+        List<RewardDTO> result = rewardService.getRewards(GROUP_ID, MEMBER_ID);
+
+        assertEquals(
+                List.of(
+                        new RewardDTO(10L, GROUP_ID, "Cinema", 50),
+                        new RewardDTO(11L, GROUP_ID, "Go out with friends", 30)),
+                result);
+        verify(groupService).requireMember(GROUP_ID, MEMBER_ID);
+    }
+
+    @Test
+    void getRewardsWithoutRewardsReturnsEmptyList() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(rewardRepository.findAllByGroupId(GROUP_ID)).thenReturn(List.of());
+
+        List<RewardDTO> result = rewardService.getRewards(GROUP_ID, MEMBER_ID);
+
+        assertTrue(result.isEmpty());
+        verify(groupService).requireMember(GROUP_ID, MEMBER_ID);
+    }
+
+    @Test
+    void getRewardsAsOutsiderThrowsMissingPermissions() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        doThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"))
+                .when(groupService)
+                .requireMember(GROUP_ID, OUTSIDER_ID);
+
+        assertThrows(MissingPermissionsException.class, () -> rewardService.getRewards(GROUP_ID, OUTSIDER_ID));
+
+        verify(rewardRepository, never()).findAllByGroupId(any(Long.class));
+    }
+
+    @Test
+    void getRewardsFromMissingGroupThrowsNotFound() throws Exception {
+        when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
+
+        assertThrows(NoSuchEntityException.class, () -> rewardService.getRewards(MISSING_GROUP_ID, MEMBER_ID));
+
+        verify(groupService, never()).requireMember(any(Long.class), any());
+        verify(rewardRepository, never()).findAllByGroupId(any(Long.class));
     }
 }

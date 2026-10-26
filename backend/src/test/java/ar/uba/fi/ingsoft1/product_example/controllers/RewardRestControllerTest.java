@@ -3,11 +3,13 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
@@ -15,6 +17,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissio
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.RewardService;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +36,10 @@ public class RewardRestControllerTest {
     private static final Long REWARD_ID = 10L;
     private static final String GROUP_ADMIN_USERNAME = "user_1";
     private static final Long GROUP_ADMIN_ID = 1L;
+    private static final String GROUP_MEMBER_USERNAME = "user_2";
+    private static final Long GROUP_MEMBER_ID = 2L;
+    private static final String OUTSIDER_USERNAME = "user_3";
+    private static final Long OUTSIDER_ID = 3L;
     private static final String REWARDS_URL = "/groups/1/rewards";
 
     @Autowired
@@ -55,6 +62,7 @@ public class RewardRestControllerTest {
     }
 
     /* ====== POST ====== */
+
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createRewardReturnsCreated() throws Exception {
@@ -158,5 +166,59 @@ public class RewardRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Cinema\",\"cost\":50}"))
                 .andExpect(status().isConflict());
+    }
+
+    /* ====== GET ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getRewardsReturnsOk() throws Exception {
+        when(rewardService.getRewards(eq(GROUP_ID), eq(GROUP_MEMBER_ID)))
+                .thenReturn(List.of(rewardDTO(10L, "Cinema", 50), rewardDTO(11L, "Go out with friends", 30)));
+
+        mockMvc.perform(get(REWARDS_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].id").value(10L),
+                        jsonPath("$[0].groupId").value(GROUP_ID),
+                        jsonPath("$[0].name").value("Cinema"),
+                        jsonPath("$[0].cost").value(50),
+                        jsonPath("$[1].id").value(11L),
+                        jsonPath("$[1].name").value("Go out with friends"),
+                        jsonPath("$[1].cost").value(30));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getRewardsWithoutAvailableRewardsReturnsEmptyList() throws Exception {
+        when(rewardService.getRewards(eq(GROUP_ID), eq(GROUP_MEMBER_ID))).thenReturn(List.of());
+
+        mockMvc.perform(get(REWARDS_URL))
+                .andExpectAll(status().isOk(), jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void getRewardsAsOutsiderReturnsForbidden() throws Exception {
+        when(rewardService.getRewards(eq(GROUP_ID), eq(OUTSIDER_ID)))
+                .thenThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+
+        mockMvc.perform(get(REWARDS_URL)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getRewardsForMissingGroupReturnsNotFound() throws Exception {
+        when(rewardService.getRewards(eq(GROUP_ID), eq(GROUP_MEMBER_ID)))
+                .thenThrow(new NoSuchEntityException("Group not found: " + GROUP_ID));
+
+        mockMvc.perform(get(REWARDS_URL)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getRewardsWithoutAuthenticationReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get(REWARDS_URL)).andExpect(status().isUnauthorized());
+        verify(rewardService, never()).getRewards(any(), any());
     }
 }
