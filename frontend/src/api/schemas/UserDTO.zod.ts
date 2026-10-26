@@ -10,7 +10,7 @@ export const UserDTO = zod.object({
   "username": zod.string().optional(),
   "displayName": zod.string().optional(),
   "email": zod.string().optional(),
-  "balance": zod.int().optional()
+  "balance": zod.number().optional()
 });
 
 export type UserDTO = zod.input<typeof UserDTO>;

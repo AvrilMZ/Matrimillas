@@ -6,5 +6,5 @@ export * from './change-member-role';
 export * from './change-debt-limit';
 export * from './get-group-by-id';
 export * from './get-members';
-export * from './get-invitation-details';
 export * from './get-leaderboard';
+export * from './get-invitation-details';

@@ -5,18 +5,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import * as zod from 'zod';
+import { BirthdayRuleDTO } from './BirthdayRuleDTO.zod';
+import { ComboRuleDTO } from './ComboRuleDTO.zod';
+import { DateRuleDTO } from './DateRuleDTO.zod';
+import { WeekendRuleDTO } from './WeekendRuleDTO.zod';
 
-export const BonusRuleDTO = zod.object({
-  "id": zod.int().optional().describe('Unique identifier of the bonus rule'),
-  "groupId": zod.int().optional().describe('Identifier of the group the rule belongs to'),
-  "name": zod.string().optional().describe('Descriptive name of the rule'),
-  "conditionType": zod.enum(['WEEKEND', 'BIRTHDAY', 'DATE_RANGE']).optional().describe('Trigger condition configured'),
-  "startDate": zod.iso.date().optional().describe('Start date for date range condition'),
-  "endDate": zod.iso.date().optional().describe('End date for date range condition'),
-  "action": zod.enum(['SUM', 'PRODUCT']).optional().describe('Mathematical operation applied'),
-  "value": zod.number().optional().describe('Value or multiplier applied'),
-  "active": zod.boolean().optional().describe('Indicates whether the rule is currently active for the group')
-}).describe('Details of a registered group bonus rule');
+export const BonusRuleDTO = zod.union([BirthdayRuleDTO,ComboRuleDTO,DateRuleDTO,WeekendRuleDTO]).describe('Details of a registered group bonus rule');
 
 export type BonusRuleDTO = zod.input<typeof BonusRuleDTO>;
 export type BonusRuleDTOOutput = zod.output<typeof BonusRuleDTO>;

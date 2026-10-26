@@ -1,7 +1,5 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,23 +10,33 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.ProblemType;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusAction;
-import ar.uba.fi.ingsoft1.product_example.model.bonusrule.BonusConditionType;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
-import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BirthdayRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.DateRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.WeekendRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.services.BonusRuleServiceImpl;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
-import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -58,7 +66,7 @@ class GroupBonusRuleRestControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private BonusRuleService bonusRuleService;
+    private BonusRuleServiceImpl bonusRuleService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -69,17 +77,27 @@ class GroupBonusRuleRestControllerTest {
         when(userRepository.existsById(anyLong())).thenReturn(true);
     }
 
-    private BonusRuleDTO bonusRuleDTO() {
-        return new BonusRuleDTO(
-                RULE_ID,
+    private BonusRuleDTO birthdayRuleDTO() {
+        return new BirthdayRuleDTO(
+                RULE_ID, GROUP_ID, BirthdayRule.RULE_NAME, "Birthday Double Points", BonusAction.PRODUCT, 2.0, true);
+    }
+
+    private BonusRuleDTO dateRuleDTO() {
+        return new DateRuleDTO(
+                RULE_ID + 1,
                 GROUP_ID,
-                "Weekend Double Points",
-                BonusConditionType.WEEKEND,
-                null,
-                null,
-                BonusAction.PRODUCT,
-                2.0,
-                true);
+                DateRule.RULE_NAME,
+                "October bonus",
+                BonusAction.SUM,
+                5.0,
+                true,
+                MonthDay.of(10, 1),
+                MonthDay.of(10, 31));
+    }
+
+    private BonusRuleDTO weekendRuleDTO() {
+        return new WeekendRuleDTO(
+                RULE_ID + 2, GROUP_ID, WeekendRule.RULE_NAME, "Weekend Double Points", BonusAction.PRODUCT, 2.0, true);
     }
 
     /* ====== GET ====== */
@@ -87,19 +105,27 @@ class GroupBonusRuleRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void getBonusRulesReturnsOk() throws Exception {
-        when(bonusRuleService.getBonusRules(eq(GROUP_ID), eq(GROUP_ADMIN_ID))).thenReturn(List.of(bonusRuleDTO()));
+        when(bonusRuleService.getBonusRules(eq(GROUP_ID), eq(GROUP_ADMIN_ID)))
+                .thenReturn(List.of(birthdayRuleDTO(), dateRuleDTO(), weekendRuleDTO()));
 
         mockMvc.perform(get(RULES_URL))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.length()").value(1),
+                        jsonPath("$.length()").value(3),
                         jsonPath("$[0].id").value(RULE_ID),
                         jsonPath("$[0].groupId").value(GROUP_ID),
-                        jsonPath("$[0].name").value("Weekend Double Points"),
+                        jsonPath("$[0].type").value(BirthdayRule.RULE_NAME),
+                        jsonPath("$[0].name").value("Birthday Double Points"),
                         jsonPath("$[0].action").value("PRODUCT"),
                         jsonPath("$[0].value").value(2.0),
-                        jsonPath("$[0].conditionType").value("WEEKEND"),
-                        jsonPath("$[0].active").value(true));
+                        jsonPath("$[0].active").value(true),
+                        jsonPath("$[1].type").value(DateRule.RULE_NAME),
+                        jsonPath("$[1].rangeStart").value("10-01"),
+                        jsonPath("$[1].rangeEnd").value("10-31"),
+                        jsonPath("$[2].type").value(WeekendRule.RULE_NAME),
+                        jsonPath("$[2].name").value("Weekend Double Points"),
+                        jsonPath("$[2].action").value("PRODUCT"),
+                        jsonPath("$[2].value").value(2.0));
     }
 
     @Test
@@ -124,48 +150,134 @@ class GroupBonusRuleRestControllerTest {
 
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
-    void createBonusRuleReturnsCreated() throws Exception {
+    void createBirthdayBonusRuleReturnsCreated() throws Exception {
         when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
-                .thenReturn(bonusRuleDTO());
+                .thenReturn(birthdayRuleDTO());
 
         mockMvc.perform(
                         post(RULES_URL)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"Weekend Double Points\",\"action\":\"PRODUCT\",\"value\":2.0,\"conditionType\":\"WEEKEND\"}"))
+                                        "{\"type\":\"birthday\",\"name\":\"Birthday Double Points\",\"action\":\"PRODUCT\",\"value\":2.0}"))
                 .andExpectAll(
                         status().isCreated(),
                         jsonPath("$.id").value(RULE_ID),
+                        jsonPath("$.type").value(BirthdayRule.RULE_NAME),
                         jsonPath("$.action").value("PRODUCT"),
                         jsonPath("$.active").value(true));
     }
 
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
-    void createDateRangeBonusRuleReturnsCreated() throws Exception {
-        BonusRuleDTO dto = new BonusRuleDTO(
-                RULE_ID,
-                GROUP_ID,
-                "October bonus",
-                BonusConditionType.DATE_RANGE,
-                LocalDate.of(2026, 10, 1),
-                LocalDate.of(2026, 10, 31),
-                BonusAction.SUM,
-                5.0,
-                true);
+    void createDateBonusRuleReturnsCreated() throws Exception {
         when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
-                .thenReturn(dto);
+                .thenReturn(dateRuleDTO());
 
         mockMvc.perform(
                         post(RULES_URL)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"October bonus\",\"action\":\"SUM\",\"value\":5.0,\"conditionType\":\"DATE_RANGE\",\"startDate\":\"2026-10-01\",\"endDate\":\"2026-10-31\"}"))
+                                        "{\"type\":\"date\",\"name\":\"October bonus\",\"action\":\"SUM\",\"value\":5.0,\"rangeStart\":\"10-01\",\"rangeEnd\":\"10-31\"}"))
                 .andExpectAll(
                         status().isCreated(),
-                        jsonPath("$.conditionType").value("DATE_RANGE"),
-                        jsonPath("$.startDate").value("2026-10-01"),
-                        jsonPath("$.endDate").value("2026-10-31"));
+                        jsonPath("$.type").value(DateRule.RULE_NAME),
+                        jsonPath("$.rangeStart").value("10-01"),
+                        jsonPath("$.rangeEnd").value("10-31"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"99-99", "02-30"})
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createDateBonusRuleWithInvalidRangeReturnsValidationProblem(String rangeStart) throws Exception {
+        mockMvc.perform(post(RULES_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"type\":\"date\",\"name\":\"October bonus\",\"action\":\"SUM\",\"value\":5.0,\"rangeStart\":\""
+                                        + rangeStart
+                                        + "\",\"rangeEnd\":\"10-31\"}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
+                        jsonPath("$.type").value(ProblemType.VALIDATION_ERROR),
+                        jsonPath("$.errors[0].field").value("rangeStart"),
+                        jsonPath("$.errors[0].reason").value("Expected a valid calendar date in MM-dd format"));
+
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createDateBonusRuleWithReversedRangeReturnsValidationProblem() throws Exception {
+        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
+                .thenThrow(new InvalidDateRangeException("End date must be after the start date"));
+
+        mockMvc.perform(
+                        post(RULES_URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"type\":\"date\",\"name\":\"October bonus\",\"action\":\"SUM\",\"value\":5.0,\"rangeStart\":\"10-31\",\"rangeEnd\":\"10-01\"}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
+                        jsonPath("$.type").value(ProblemType.VALIDATION_ERROR),
+                        jsonPath("$.errors[0].field").value("rangeEnd"),
+                        jsonPath("$.errors[0].reason").value("End date must be after the start date"));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createComboBonusRuleWithoutRequiredTasksReturnsValidationProblem() throws Exception {
+        mockMvc.perform(
+                        post(RULES_URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"type\":\"combo\",\"taskCategory\":\"Chores\",\"name\":\"Combo\",\"action\":\"SUM\",\"value\":2.0}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
+                        jsonPath("$.type").value(ProblemType.VALIDATION_ERROR),
+                        jsonPath("$.errors[0].field").value("requiredTasks"),
+                        jsonPath("$.errors[0].reason").value("Required tasks are required"));
+
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createComboBonusRuleWithRequiredTasksBelowMinimumReturnsValidationProblem() throws Exception {
+        mockMvc.perform(
+                        post(RULES_URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"type\":\"combo\",\"taskCategory\":\"Chores\",\"name\":\"Combo\",\"action\":\"SUM\",\"value\":2.0,\"requiredTasks\":1}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
+                        jsonPath("$.type").value(ProblemType.VALIDATION_ERROR),
+                        jsonPath("$.errors[0].field").value("requiredTasks"),
+                        jsonPath("$.errors[0].reason").value("Required tasks must be at least 2"));
+
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createWeekendBonusRuleReturnsCreated() throws Exception {
+        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
+                .thenReturn(weekendRuleDTO());
+
+        mockMvc.perform(
+                        post(RULES_URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"type\":\"weekend\",\"name\":\"Weekend Double Points\",\"action\":\"PRODUCT\",\"value\":2.0}"))
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.type").value(WeekendRule.RULE_NAME),
+                        jsonPath("$.name").value("Weekend Double Points"),
+                        jsonPath("$.action").value("PRODUCT"),
+                        jsonPath("$.value").value(2.0),
+                        jsonPath("$.active").value(true));
     }
 
     @Test
@@ -173,10 +285,10 @@ class GroupBonusRuleRestControllerTest {
     void createBonusRuleWithBlankNameReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\" \",\"action\":\"PRODUCT\",\"value\":2.0,\"conditionType\":\"WEEKEND\"}"))
+                        .content("{\"type\":\"birthday\",\"name\":\" \",\"action\":\"PRODUCT\",\"value\":2.0}"))
                 .andExpect(status().isBadRequest());
 
-        verify(bonusRuleService, never()).createBonusRule(any(Long.class), any(), any());
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
     }
 
     @Test
@@ -184,10 +296,10 @@ class GroupBonusRuleRestControllerTest {
     void createBonusRuleWithoutActionReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"No action\",\"value\":2.0,\"conditionType\":\"WEEKEND\"}"))
+                        .content("{\"type\":\"birthday\",\"name\":\"No action\",\"value\":2.0}"))
                 .andExpect(status().isBadRequest());
 
-        verify(bonusRuleService, never()).createBonusRule(any(Long.class), any(), any());
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
     }
 
     @Test
@@ -195,36 +307,44 @@ class GroupBonusRuleRestControllerTest {
     void createBonusRuleWithoutValueReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"No value\",\"action\":\"PRODUCT\",\"conditionType\":\"WEEKEND\"}"))
+                        .content("{\"type\":\"birthday\",\"name\":\"No value\",\"action\":\"PRODUCT\"}"))
                 .andExpect(status().isBadRequest());
 
-        verify(bonusRuleService, never()).createBonusRule(any(Long.class), any(), any());
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createBonusRuleWithoutTypeReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(RULES_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"No type\",\"action\":\"PRODUCT\",\"value\":2.0}"))
+                .andExpect(status().isBadRequest());
+
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createDateBonusRuleWithoutRangeReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(RULES_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"date\",\"name\":\"No range\",\"action\":\"SUM\",\"value\":5.0}"))
+                .andExpect(status().isBadRequest());
+
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
     }
 
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createBonusRuleWithMalformedBodyReturnsBadRequest() throws Exception {
         mockMvc.perform(post(RULES_URL).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Broken\","))
-                .andExpect(status().isBadRequest());
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
+                        jsonPath("$.type").value(ProblemType.MALFORMED_REQUEST));
 
-        verify(bonusRuleService, never()).createBonusRule(any(Long.class), any(), any());
-    }
-
-    @Test
-    @WithMockUser(username = GROUP_ADMIN_USERNAME)
-    void createBonusRuleWithInvalidDateRangeThrowsIllegalArgument() throws Exception {
-        when(bonusRuleService.createBonusRule(eq(GROUP_ID), any(), eq(GROUP_ADMIN_ID)))
-                .thenThrow(new IllegalArgumentException("Invalid date range for bonus rule"));
-
-        var exception = assertThrows(
-                jakarta.servlet.ServletException.class,
-                () -> mockMvc.perform(
-                        post(RULES_URL)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"name\":\"Bad range\",\"action\":\"SUM\",\"value\":1.0,\"conditionType\":\"DATE_RANGE\",\"startDate\":\"2026-10-31\",\"endDate\":\"2026-10-01\"}")));
-
-        assertInstanceOf(IllegalArgumentException.class, exception.getCause());
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
     }
 
     @Test
@@ -237,17 +357,15 @@ class GroupBonusRuleRestControllerTest {
                         post(RULES_URL)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"Nope\",\"action\":\"PRODUCT\",\"value\":2.0,\"conditionType\":\"WEEKEND\"}"))
+                                        "{\"type\":\"combo\",\"taskCategory\":\"Chores\",\"name\":\"Nope\",\"action\":\"PRODUCT\",\"value\":2.0,\"requiredTasks\":3}"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void createBonusRuleWithoutAuthenticationReturnsUnauthorized() throws Exception {
-        mockMvc.perform(
-                        post(RULES_URL)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"name\":\"Nope\",\"action\":\"PRODUCT\",\"value\":2.0,\"conditionType\":\"WEEKEND\"}"))
+        mockMvc.perform(post(RULES_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"birthday\",\"name\":\"Nope\",\"action\":\"PRODUCT\",\"value\":2.0}"))
                 .andExpect(status().isUnauthorized());
     }
 

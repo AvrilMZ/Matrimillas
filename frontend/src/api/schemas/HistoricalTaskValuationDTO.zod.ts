@@ -12,7 +12,7 @@ export const historicalTaskValuationDTOValueMin = 0;
 
 export const HistoricalTaskValuationDTO = zod.object({
   "timestamp": zod.iso.datetime({"offset":true}).describe('The time when the task was valued'),
-  "value": zod.int().min(historicalTaskValuationDTOValueMin).describe('Value of the task')
+  "value": zod.number().min(historicalTaskValuationDTOValueMin).describe('Value of the task')
 });
 
 export type HistoricalTaskValuationDTO = zod.input<typeof HistoricalTaskValuationDTO>;
