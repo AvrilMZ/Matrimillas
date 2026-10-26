@@ -11,6 +11,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.RewardRepository;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,5 +38,19 @@ public class RewardServiceImpl implements RewardService {
 
         Reward newReward = rewardRepository.save(new Reward(group, dto.name(), dto.cost()));
         return RewardMapper.toRewardDTO(newReward);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RewardDTO> getRewards(Long groupId, Long userId)
+            throws NoSuchEntityException, MissingPermissionsException {
+        if (!groupRepository.existsById(groupId)) {
+            throw new GroupNotFoundException(groupId);
+        }
+        groupService.requireMember(groupId, userId);
+
+        return rewardRepository.findByGroupId(groupId).stream()
+                .map(RewardMapper::toRewardDTO)
+                .toList();
     }
 }

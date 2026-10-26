@@ -9,12 +9,14 @@ import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.RewardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -54,5 +56,27 @@ public class RewardRestController {
             @AuthenticationPrincipal JwtUserDetails userDetails)
             throws NoSuchEntityException, MissingPermissionsException, DuplicateEntityException {
         return rewardService.createReward(groupId, dto, userDetails.userId());
+    }
+
+    @GetMapping(produces = "application/json")
+    @Operation(summary = "List group rewards", description = "Returns all available rewards of the group.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Rewards returned",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        array = @ArraySchema(schema = @Schema(implementation = RewardDTO.class)))),
+                @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group"),
+                @ApiResponse(responseCode = "404", description = "Group not found")
+            })
+    public List<RewardDTO> getRewards(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    Long groupId,
+            @AuthenticationPrincipal JwtUserDetails userDetails)
+            throws NoSuchEntityException, MissingPermissionsException {
+        return rewardService.getRewards(groupId, userDetails.userId());
     }
 }
