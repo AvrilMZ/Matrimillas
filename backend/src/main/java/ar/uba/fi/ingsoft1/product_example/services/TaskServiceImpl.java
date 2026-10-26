@@ -381,14 +381,14 @@ public class TaskServiceImpl implements TaskService {
     private void distributePointsIfApproved(Task task, TaskSubmission submission) {
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED && task.distributePoints()) {
             taskRepository.save(task);
-            var group = task.getGroup();
+            Long groupId = task.getGroup().getId();
             String taskTitle = task.getTitle();
             for (TaskParticipant participant : task.getParticipantAssignments()) {
                 double points = participant.getPointsAwarded();
                 if (points > 0) {
                     String username = participant.getParticipant().getUser().getUsername();
                     pointMovementService.recordMovement(
-                            group,
+                            groupId,
                             username,
                             PointMovementType.TASK,
                             "Task approved: " + taskTitle,

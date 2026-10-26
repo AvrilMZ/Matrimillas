@@ -58,7 +58,7 @@ public class TransferServiceImpl implements TransferService {
         PointTransfer transfer =
                 transferRepository.save(new PointTransfer(group, fromUsername, toUsername, data.amount()));
         pointMovementService.recordMovement(
-                group,
+                groupId,
                 fromUsername,
                 PointMovementType.TRANSFER,
                 "Transfer sent to " + toUsername,
@@ -66,7 +66,7 @@ public class TransferServiceImpl implements TransferService {
                 -data.amount());
 
         pointMovementService.recordMovement(
-                group,
+                groupId,
                 toUsername,
                 PointMovementType.TRANSFER,
                 "Transfer received from " + fromUsername,
