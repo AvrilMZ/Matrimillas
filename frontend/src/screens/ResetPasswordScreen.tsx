@@ -37,9 +37,7 @@ export const ResetPasswordScreen = () => {
           errors?: { reason?: string }[];
         } | null;
         const reason = errorData?.errors?.[0]?.reason;
-        setSubmitError(
-          new Error(reason ?? errorData?.detail ?? errorData?.title ?? "Failed to reset password"),
-        );
+        setSubmitError(new Error(reason ?? errorData?.detail ?? errorData?.title ?? "Failed to reset password"));
         return;
       }
 

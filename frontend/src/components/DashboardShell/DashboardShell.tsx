@@ -89,6 +89,7 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
       { label: "Tasks", href: base, active: location === base || location.startsWith(`${base}/tasks`) },
       { label: "Members", href: `${base}/members`, active: location.startsWith(`${base}/members`) },
       { label: "Transfers", href: `${base}/transfers`, active: location.startsWith(`${base}/transfers`) },
+      { label: "Movements", href: `${base}/movements`, active: location.startsWith(`${base}/movements`) },
       { label: "Bonus rules", href: `${base}/bonus-rules`, active: location.startsWith(`${base}/bonus-rules`) },
       { label: "Leaderboard", href: `${base}/leaderboard`, active: location.startsWith(`${base}/leaderboard`) },
     );

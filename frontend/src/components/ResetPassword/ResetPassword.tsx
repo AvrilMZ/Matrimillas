@@ -15,13 +15,13 @@ export const ResetPasswordFormSchema = z
         "Must contain uppercase, lowercase, number, and one of: *, $, _",
       ),
     repeatPassword: z
-        .string()
-        .min(6, "Must be at least 6 characters")
-        .max(50, "Must be at most 50 characters")
-        .regex(
-            /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$/,
-            "Must contain uppercase, lowercase, number, and one of: *, $, _",
-        ),
+      .string()
+      .min(6, "Must be at least 6 characters")
+      .max(50, "Must be at most 50 characters")
+      .regex(
+        /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$/,
+        "Must contain uppercase, lowercase, number, and one of: *, $, _",
+      ),
   })
   .refine((data) => data.password === data.repeatPassword, {
     message: "Passwords do not match",
