@@ -489,19 +489,25 @@ class TaskServiceTest {
         ReflectionTestUtils.setField(task, "maxParticipants", 3);
         var anotherUser =
                 new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER);
-        ReflectionTestUtils.setField(anotherUser, "id", 3L);
+        ReflectionTestUtils.setField(anotherUser, "id", 4L);
         var anotherMember = group.addMember(anotherUser, GroupRole.MEMBER);
         assertTrue(task.addParticipant(reviewer));
         assertTrue(task.addParticipant(anotherMember));
 
-        assertTrue(task.distributePoints());
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission submission = new TaskSubmission(task, creator, null, "Done");
+
+        taskService.distributePointsIfApproved(submission);
 
         assertEquals(
                 List.of(10.0 / 3.0, 10.0 / 3.0, 10.0 / 3.0),
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipant::getPointsAwarded)
                         .toList());
-        org.junit.jupiter.api.Assertions.assertFalse(task.distributePoints());
+        assertTrue(task.isPointsDistributed());
+
+        taskService.distributePointsIfApproved(submission);
+        verify(taskRepository).save(task);
     }
 
     @Test

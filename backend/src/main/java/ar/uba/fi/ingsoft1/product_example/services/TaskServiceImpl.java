@@ -374,29 +374,42 @@ public class TaskServiceImpl implements TaskService {
             submission.setEvidenceUrl(evidenceUrl);
         }
 
-        distributePointsIfApproved(task, submission);
+        distributePointsIfApproved(submission);
         return TaskSubmissionDTO.fromEntity(submission);
     }
 
-    private void distributePointsIfApproved(Task task, TaskSubmission submission) {
-        if (submission.getStatus() == TaskSubmissionStatus.APPROVED && task.distributePoints()) {
-            taskRepository.save(task);
-            Long groupId = task.getGroup().getId();
-            String taskTitle = task.getTitle();
-            for (TaskParticipant participant : task.getParticipantAssignments()) {
-                double points = participant.getPointsAwarded();
-                if (points > 0) {
-                    String username = participant.getParticipant().getUser().getUsername();
-                    pointMovementService.recordMovement(
-                            groupId,
-                            username,
-                            PointMovementType.TASK,
-                            "Task approved: " + taskTitle,
-                            "Task \"" + taskTitle + "\" was approved and you earned " + points + " points.",
-                            points);
-                }
-            }
+   void distributePointsIfApproved(TaskSubmission submission) {
+        Task task = submission.getTask();
+        if (submission.getStatus() != TaskSubmissionStatus.APPROVED || task.isPointsDistributed()) {
+            return;
         }
+
+
+        double totalPoints = task.getAverageValuation();
+        double pointsPerParticipant =
+                totalPoints / task.getParticipantAssignments().size();
+            for (TaskParticipant participant : task.getParticipantAssignments()) {
+                var finalPointsAwarded = applyBonuses(submission, pointsPerParticipant);
+                participant.setPointsAwarded(finalPointsAwarded);
+                participant.getParticipant().getUser().credit(finalPointsAwarded);
+                participant.getParticipant().addPointMovement(
+                            PointMovementType.TASK,
+                            "Task approved: " + task.getTitle(),
+                            "Task \"" + taskTitle + "\" was approved and you earned " + finalPointsAwarded + " points.",
+                            finalPointsAwarded);
+            }
+
+       task.markPointsDistributed();
+       taskRepository.save(task);
+    }
+
+    private double applyBonuses(TaskSubmission submission, double basePoints) {
+        var bonuses = submission.getTask().getGroup().getBonusRules();
+        for (var bonusRule : bonuses) {
+            if (bonusRule.meetsConditionForBonus(submission))
+                basePoints = bonusRule.getAction().apply(basePoints, bonusRule.getValue());
+        }
+        return basePoints;
     }
 
     private String createEvidenceFilename(MultipartFile file, EvidenceType evidenceType)
@@ -518,11 +531,7 @@ public class TaskServiceImpl implements TaskService {
         TaskReview savedReview = reviewRepository.save(review);
         submissionRepository.save(submission);
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
-            Task task = taskRepository
-                    .findByIdForUpdate(submission.getTask().getId())
-                    .orElseThrow(
-                            () -> new NoSuchEntityException(submission.getTask().getId()));
-            distributePointsIfApproved(task, submission);
+            distributePointsIfApproved(submission);
         }
         return TaskReviewDTO.fromEntity(savedReview);
     }

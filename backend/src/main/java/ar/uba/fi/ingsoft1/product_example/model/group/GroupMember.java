@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
 import java.util.ArrayList;
@@ -38,6 +39,9 @@ public class GroupMember {
 
     @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<Task> tasks = new ArrayList<>();
+
+    @OneToMany(mappedBy = "submitter", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<TaskSubmission> submissions = new ArrayList<>();
 
     public GroupMember(Group group, User user, GroupRole role) {
         this.group = group;
