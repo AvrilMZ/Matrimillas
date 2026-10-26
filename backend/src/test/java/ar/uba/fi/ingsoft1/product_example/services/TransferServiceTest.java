@@ -52,6 +52,7 @@ class TransferServiceTest {
     private UserRepository userRepository;
     private PointTransferRepository transferRepository;
     private UserServiceImpl userService;
+    private PointMovementService pointMovementService;
 
     private TransferServiceImpl transferService;
 
@@ -66,9 +67,15 @@ class TransferServiceTest {
         userRepository = mock();
         transferRepository = mock();
         userService = mock();
+        pointMovementService = mock();
 
         transferService = new TransferServiceImpl(
-                groupService, groupMemberRepository, userRepository, transferRepository, userService);
+                groupService,
+                groupMemberRepository,
+                userRepository,
+                transferRepository,
+                userService,
+                pointMovementService);
 
         ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER);
         ReflectionTestUtils.setField(ana, "id", ANA_ID);

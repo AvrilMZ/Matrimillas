@@ -70,6 +70,7 @@ class TaskServiceTest {
     private HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private FileService fileService;
     private TaskParticipantRepository taskParticipantRepository;
+    private PointMovementService pointMovementService;
     private Group group;
     private GroupMember creator;
     private GroupMember reviewer;
@@ -88,6 +89,7 @@ class TaskServiceTest {
         groupMemberRepository = mock();
         fileService = mock();
         userService = mock();
+        pointMovementService = mock();
         taskValuationRepository = mock();
         historicalTaskValuationRepository = mock();
         taskParticipantRepository = mock();
@@ -117,7 +119,8 @@ class TaskServiceTest {
                 taskValuationRepository,
                 historicalTaskValuationRepository,
                 fileService,
-                taskParticipantRepository);
+                taskParticipantRepository,
+                pointMovementService);
 
         group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);

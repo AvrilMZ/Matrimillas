@@ -5,6 +5,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.task.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
@@ -47,6 +48,7 @@ public class TaskServiceImpl implements TaskService {
     private final HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private final FileService fileService;
     private final TaskParticipantRepository taskParticipantRepository;
+    private final PointMovementService pointMovementService;
 
     @Override
     public void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException {
@@ -379,6 +381,21 @@ public class TaskServiceImpl implements TaskService {
     private void distributePointsIfApproved(Task task, TaskSubmission submission) {
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED && task.distributePoints()) {
             taskRepository.save(task);
+            var group = task.getGroup();
+            String taskTitle = task.getTitle();
+            for (TaskParticipant participant : task.getParticipantAssignments()) {
+                double points = participant.getPointsAwarded();
+                if (points > 0) {
+                    String username = participant.getParticipant().getUser().getUsername();
+                    pointMovementService.recordMovement(
+                            group,
+                            username,
+                            PointMovementType.TASK,
+                            "Task approved: " + taskTitle,
+                            "Task \"" + taskTitle + "\" was approved and you earned " + points + " points.",
+                            points);
+                }
+            }
         }
     }
 
