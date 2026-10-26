@@ -22,12 +22,27 @@ public interface BonusRuleMapper {
             return null;
         }
 
-        return switch (rule) {
-            case BirthdayRule birthdayRule -> toDto(birthdayRule);
-            case ComboRule comboRule -> toDto(comboRule);
-            case DateRule dateRule -> toDto(dateRule);
-            case WeekendRule weekendRule -> toDto(weekendRule);
-        };
+        return rule.accept(new BonusRule.Visitor<>() {
+            @Override
+            public BonusRuleDTO visit(BirthdayRule rule) {
+                return toDto(rule);
+            }
+
+            @Override
+            public BonusRuleDTO visit(ComboRule rule) {
+                return toDto(rule);
+            }
+
+            @Override
+            public BonusRuleDTO visit(DateRule rule) {
+                return toDto(rule);
+            }
+
+            @Override
+            public BonusRuleDTO visit(WeekendRule rule) {
+                return toDto(rule);
+            }
+        });
     }
 
     @Mapping(target = "groupId", source = "group.id")

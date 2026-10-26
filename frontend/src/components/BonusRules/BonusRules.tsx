@@ -8,13 +8,7 @@ import { orvalFetcher } from "@/orval-fetcher";
 
 import { BonusRuleForm } from "./BonusRuleForm";
 import styles from "./BonusRules.module.css";
-import {
-  PERIODICITY_LABELS,
-  RULE_TYPE_DESCRIPTIONS,
-  RULE_TYPE_LABELS,
-  formatBonusAction,
-  formatBonusValue,
-} from "./bonus-rule-options";
+import { RULE_TYPE_DESCRIPTIONS, RULE_TYPE_LABELS, formatBonusAction, formatBonusValue } from "./bonus-rule-options";
 
 type BonusRulesProps = {
   groupId: number;
@@ -94,12 +88,10 @@ export const BonusRules = ({ groupId }: BonusRulesProps) => {
                       {rule.type === "combo" && (
                         <>
                           <span className={styles.meta}>
-                            {rule.tasksCompleted ?? "?"} {rule.tasksCompleted === 1 ? "task" : "tasks"} in{" "}
+                            {rule.requiredTasks ?? "?"} {rule.requiredTasks === 1 ? "task" : "tasks"} in{" "}
                             <strong>{rule.taskCategory}</strong>
                           </span>
-                          <span className={styles.meta}>
-                            Resets {PERIODICITY_LABELS[rule.resetPeriodicity ?? "DAILY"].toLowerCase()}
-                          </span>
+                          <span className={styles.meta}>Resets weekly</span>
                         </>
                       )}
                       {rule.type === "date" && (

@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.*;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
@@ -172,6 +173,21 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         var problem = new ValidationProblemDetail();
         problem.setDetail(ex.getMessage());
         problem.setErrors(List.of(new ValidationError("password", ex.getMessage())));
+        return problem;
+    }
+
+    @ApiResponse(
+            responseCode = "400",
+            description = "The start and end dates define an invalid range",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ProblemDetail handleInvalidDateRange(InvalidDateRangeException ex) {
+        var problem = new ValidationProblemDetail();
+        problem.setDetail(ex.getMessage());
+        problem.setErrors(List.of(new ValidationError("rangeEnd", ex.getMessage())));
         return problem;
     }
 

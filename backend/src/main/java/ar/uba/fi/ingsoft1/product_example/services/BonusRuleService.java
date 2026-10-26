@@ -11,7 +11,7 @@ public interface BonusRuleService {
             throws NoSuchEntityException, MissingPermissionsException;
 
     BonusRuleDTO createBonusRule(long groupId, CreateBonusRuleRequest dto, Long userId)
-            throws NoSuchEntityException, MissingPermissionsException;
+            throws Exception, NoSuchEntityException, MissingPermissionsException;
 
     void deleteBonusRule(long groupId, long ruleId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;

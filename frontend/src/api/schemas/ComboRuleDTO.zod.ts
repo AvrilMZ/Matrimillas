@@ -6,6 +6,7 @@
  */
 import * as zod from 'zod';
 
+export const comboRuleDTORequiredTasksMin = 2;
 
 
 
@@ -14,13 +15,12 @@ export const ComboRuleDTO = zod.object({
   "groupId": zod.int().optional().describe('Identifier of the group the rule belongs to'),
   "type": zod.enum(['combo']).describe('Concrete type of the bonus rule'),
   "taskCategory": zod.string().describe('The category to which the combo applies'),
-  "tasksCompleted": zod.int().min(1).optional(),
+  "requiredTasks": zod.int().min(comboRuleDTORequiredTasksMin).optional().describe('Tasks required in the current week; progress resets weekly'),
   "name": zod.string().optional().describe('Descriptive name of the rule'),
   "action": zod.enum(['SUM', 'PRODUCT']).optional().describe('Mathematical operation applied'),
   "value": zod.number().optional().describe('Value or multiplier applied'),
-  "active": zod.boolean().optional().describe('Indicates whether the rule is currently active for the group'),
-  "resetPeriodicity": zod.enum(['DAILY', 'WEEKLY', 'MONTHLY']).optional().describe('Period after which the combo progress is reset')
-}).describe('Bonus rule that rewards completing a combination of tasks');
+  "active": zod.boolean().optional().describe('Indicates whether the rule is currently active for the group')
+}).describe('Bonus rule that rewards completing a combination of tasks. Progress resets weekly.');
 
 export type ComboRuleDTO = zod.input<typeof ComboRuleDTO>;
 export type ComboRuleDTOOutput = zod.output<typeof ComboRuleDTO>;

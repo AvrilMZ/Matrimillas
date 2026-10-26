@@ -1,9 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules;
 
-import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
-import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
-import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
-import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.*;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -17,4 +14,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 })
 @Schema(implementation = CreateBonusRuleRequestSchema.class)
 public sealed interface CreateBonusRuleRequest
-        permits CreateBirthdayRuleDTO, CreateComboRuleDTO, CreateDateRuleDTO, CreateWeekendRuleDTO {}
+        permits CreateBirthdayRuleDTO, CreateComboRuleDTO, CreateDateRuleDTO, CreateWeekendRuleDTO {
+    interface Visitor<R> {
+        R visit(CreateBirthdayRuleDTO dto) throws Exception;
+
+        R visit(CreateComboRuleDTO dto) throws Exception;
+
+        R visit(CreateDateRuleDTO dto) throws Exception;
+
+        R visit(CreateWeekendRuleDTO dto) throws Exception;
+    }
+
+    <R> R accept(Visitor<R> visitor) throws Exception;
+}

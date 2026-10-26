@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
@@ -18,7 +19,11 @@ import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateDateRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateWeekendRuleDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.BonusRuleRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
+import java.time.MonthDay;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @RequiredArgsConstructor
 public class BonusRuleServiceImpl implements BonusRuleService {
+
+    private static final DateTimeFormatter MONTH_DAY_FORMATTER =
+            DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
 
     private final BonusRuleRepository bonusRuleRepository;
     private final GroupRepository groupRepository;
@@ -46,18 +54,32 @@ public class BonusRuleServiceImpl implements BonusRuleService {
 
     @Override
     public BonusRuleDTO createBonusRule(long groupId, CreateBonusRuleRequest dto, Long userId)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, Exception {
 
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         groupService.requireAdmin(groupId, userId);
 
-        var newRule =
-                switch (dto) {
-                    case CreateBirthdayRuleDTO birthdayRuleDTO -> createBirthdayRule(group, birthdayRuleDTO);
-                    case CreateComboRuleDTO comboRuleDTO -> createComboRule(group, comboRuleDTO);
-                    case CreateDateRuleDTO dateRuleDTO -> createDateRule(group, dateRuleDTO);
-                    case CreateWeekendRuleDTO weekendRuleDTO -> createWeekendRule(group, weekendRuleDTO);
-                };
+        var newRule = dto.accept(new CreateBonusRuleRequest.Visitor<BonusRule>() {
+            @Override
+            public BonusRule visit(CreateBirthdayRuleDTO birthdayRuleDTO) {
+                return createBirthdayRule(group, birthdayRuleDTO);
+            }
+
+            @Override
+            public BonusRule visit(CreateComboRuleDTO comboRuleDTO) throws NoSuchEntityException {
+                return createComboRule(group, comboRuleDTO);
+            }
+
+            @Override
+            public BonusRule visit(CreateDateRuleDTO dateRuleDTO) throws InvalidDateRangeException {
+                return createDateRule(group, dateRuleDTO);
+            }
+
+            @Override
+            public BonusRule visit(CreateWeekendRuleDTO weekendRuleDTO) {
+                return createWeekendRule(group, weekendRuleDTO);
+            }
+        });
 
         BonusRule saved = bonusRuleRepository.save(newRule);
         return bonusRuleMapper.toDto(saved);
@@ -72,12 +94,21 @@ public class BonusRuleServiceImpl implements BonusRuleService {
                 .filter(cat -> cat.getName().equals(dto.taskCategory()))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchEntityException("No such category"));
-        return new ComboRule(
-                group, dto.name(), category, dto.action(), dto.value(), dto.periodicity(), dto.tasksCompleted());
+        return new ComboRule(group, dto.name(), category, dto.action(), dto.value(), dto.requiredTasks());
     }
 
-    private DateRule createDateRule(Group group, CreateDateRuleDTO dto) {
-        return new DateRule(group, dto.name(), dto.action(), dto.value(), dto.rangeStart(), dto.rangeEnd());
+    private DateRule createDateRule(Group group, CreateDateRuleDTO dto) throws InvalidDateRangeException {
+        var rangeStart = parseMonthDay(dto.rangeStart());
+        var rangeEnd = parseMonthDay(dto.rangeEnd());
+        if (!rangeEnd.isAfter(rangeStart)) {
+            throw new InvalidDateRangeException("End date must be after the start date");
+        }
+
+        return new DateRule(group, dto.name(), dto.action(), dto.value(), rangeStart, rangeEnd);
+    }
+
+    private MonthDay parseMonthDay(String value) {
+        return MonthDay.parse(value, MONTH_DAY_FORMATTER);
     }
 
     private WeekendRule createWeekendRule(Group group, CreateWeekendRuleDTO dto) {

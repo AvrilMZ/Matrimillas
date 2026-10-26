@@ -30,4 +30,9 @@ public non-sealed class BirthdayRule extends BonusRule {
     public boolean meetsConditionForBonus(TaskSubmission submission) {
         return false;
     }
+
+    @Override
+    public <R> R accept(Visitor<R> visitor) {
+        return visitor.visit(this);
+    }
 }

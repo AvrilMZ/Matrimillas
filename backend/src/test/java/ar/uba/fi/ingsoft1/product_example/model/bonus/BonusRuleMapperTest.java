@@ -9,7 +9,6 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
-import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.Periodicity;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
@@ -62,15 +61,16 @@ class BonusRuleMapperTest {
 
     @Test
     void mapsComboRuleToItsDtoSubtype() {
-        ComboRule rule = new ComboRule(
-                group, "Weekly Combo", new GroupCategory(group, "Chore"), BonusAction.SUM, 5.0, Periodicity.WEEKLY, 3);
+        ComboRule rule =
+                new ComboRule(group, "Weekly Combo", new GroupCategory(group, "Chore"), BonusAction.SUM, 5.0, 3);
         ReflectionTestUtils.setField(rule, "id", RULE_ID);
 
         BonusRuleDTO dto = mapper.toDto(rule);
 
         assertInstanceOf(ComboRuleDTO.class, dto);
         assertEquals(ComboRule.RULE_NAME, dto.type());
-        assertEquals(Periodicity.WEEKLY, ((ComboRuleDTO) dto).resetPeriodicity());
+        assertEquals("Chore", ((ComboRuleDTO) dto).taskCategory());
+        assertEquals(3, ((ComboRuleDTO) dto).requiredTasks());
     }
 
     @Test

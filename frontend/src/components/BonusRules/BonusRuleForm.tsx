@@ -17,9 +17,7 @@ import styles from "./BonusRules.module.css";
 import {
   ACTION_OPTIONS,
   BonusAction,
-  BonusPeriodicity,
   BonusRuleType,
-  PERIODICITY_OPTIONS,
   RULE_TYPE_DESCRIPTIONS,
   RULE_TYPE_OPTIONS,
 } from "./bonus-rule-options";
@@ -45,7 +43,7 @@ const numberInput = (schema: z.ZodNumber, message: string) =>
     .transform(Number)
     .pipe(schema);
 
-const tasksCompletedSchema = CreateComboRuleDTO.shape.tasksCompleted.unwrap();
+const requiredTasksSchema = CreateComboRuleDTO.shape.requiredTasks;
 const taskCategorySchema = CreateComboRuleDTO.shape.taskCategory.trim().min(1, "Category is required for a combo rule");
 const monthDaySchema = (schema: z.ZodString, label: string) =>
   schema.refine(isRealMonthDay, `${label} must be a valid date in MM-DD format`);
@@ -54,8 +52,7 @@ const monthDaySchema = (schema: z.ZodString, label: string) =>
 // corresponden al tipo elegido. Así el esquema de cada variante recibe la misma forma.
 const unusedComboFields = {
   taskCategory: z.string(),
-  periodicity: CreateComboRuleDTO.shape.periodicity,
-  tasksCompleted: z.string(),
+  requiredTasks: z.string(),
 };
 const unusedDateFields = {
   rangeStart: z.string(),
@@ -76,10 +73,7 @@ const birthdayRuleFormSchema = CreateBirthdayRuleDTO.extend({
 const comboRuleFormSchema = CreateComboRuleDTO.extend({
   name: nameSchema,
   value: numberInput(valueSchema, "Value must be a positive number"),
-  tasksCompleted: numberInput(
-    tasksCompletedSchema,
-    "Tasks completed must be a whole number greater than or equal to 1",
-  ),
+  requiredTasks: numberInput(requiredTasksSchema, "Required tasks must be a whole number greater than or equal to 2"),
   taskCategory: taskCategorySchema,
   ...unusedDateFields,
 });
@@ -148,8 +142,7 @@ export const BonusRuleForm = ({ groupId, onCancel, onCreated }: BonusRuleFormPro
       action: "SUM" as BonusAction,
       value: "",
       taskCategory: "",
-      periodicity: "DAILY" as BonusPeriodicity,
-      tasksCompleted: "1",
+      requiredTasks: "2",
       rangeStart: "",
       rangeEnd: "",
     },
@@ -193,12 +186,8 @@ export const BonusRuleForm = ({ groupId, onCancel, onCreated }: BonusRuleFormPro
                       )}
                     />
                     <formData.AppField
-                      name="periodicity"
-                      children={(field) => <field.SelectField label="Reset period:" options={PERIODICITY_OPTIONS} />}
-                    />
-                    <formData.AppField
-                      name="tasksCompleted"
-                      children={(field) => <field.NumberField label="Tasks to complete:" min={1} />}
+                      name="requiredTasks"
+                      children={(field) => <field.NumberField label="Tasks to complete:" min={2} />}
                     />
                     {categoriesQuery.isError && (
                       <p className={styles.inlineError} role="alert">

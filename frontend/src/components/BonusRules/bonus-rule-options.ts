@@ -6,7 +6,6 @@ import { type CreateBonusRuleRequest } from "@/api/schemas";
  */
 export type BonusAction = CreateBonusRuleRequest["action"];
 export type BonusRuleType = CreateBonusRuleRequest["type"];
-export type BonusPeriodicity = Extract<CreateBonusRuleRequest, { type: "combo" }>["periodicity"];
 
 export const ACTION_OPTIONS: Array<{ value: BonusAction; label: string }> = [
   { value: "SUM", label: "Add points" },
@@ -30,20 +29,8 @@ export const RULE_TYPE_LABELS: Record<BonusRuleType, string> = {
 export const RULE_TYPE_DESCRIPTIONS: Record<BonusRuleType, string> = {
   birthday: "Applies when a task is submitted on the member's birthday.",
   weekend: "Applies when a task is submitted on a Saturday or Sunday.",
-  combo: "Applies after a member completes the configured number of tasks in one category.",
+  combo: "Applies after a member completes the configured number of tasks in one category. Progress resets weekly.",
   date: "Applies to tasks submitted inside a yearly date range. The end date is excluded.",
-};
-
-export const PERIODICITY_OPTIONS: Array<{ value: BonusPeriodicity; label: string }> = [
-  { value: "DAILY", label: "Daily" },
-  { value: "WEEKLY", label: "Weekly" },
-  { value: "MONTHLY", label: "Monthly" },
-];
-
-export const PERIODICITY_LABELS: Record<BonusPeriodicity, string> = {
-  DAILY: "Daily",
-  WEEKLY: "Weekly",
-  MONTHLY: "Monthly",
 };
 
 /** "x2" para multiplicadores y "+5" para sumas. */

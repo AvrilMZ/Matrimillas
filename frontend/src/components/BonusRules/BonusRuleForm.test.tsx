@@ -79,7 +79,6 @@ describe("BonusRuleForm", () => {
     fireEvent.change(screen.getByLabelText("Type:"), { target: { value: "combo" } });
     fireEvent.change(screen.getByLabelText("Value:"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("Category:"), { target: { value: "Chores" } });
-    fireEvent.change(screen.getByLabelText("Reset period:"), { target: { value: "WEEKLY" } });
     fireEvent.change(screen.getByLabelText("Tasks to complete:"), { target: { value: "4" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Create rule" }));
@@ -92,8 +91,7 @@ describe("BonusRuleForm", () => {
         name: "Weekly combo",
         action: "SUM",
         value: 3,
-        periodicity: "WEEKLY",
-        tasksCompleted: 4,
+        requiredTasks: 4,
         taskCategory: "Chores",
       },
     });

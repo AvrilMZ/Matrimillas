@@ -22,7 +22,7 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
-import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.Periodicity;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
@@ -101,7 +101,7 @@ class BonusRuleServiceTest {
     }
 
     private ComboRule comboRule() {
-        ComboRule rule = new ComboRule(group, "Weekly Combo", category, BonusAction.SUM, 5.0, Periodicity.WEEKLY, 3);
+        ComboRule rule = new ComboRule(group, "Weekly Combo", category, BonusAction.SUM, 5.0, 3);
         ReflectionTestUtils.setField(rule, "id", RULE_ID + 1);
         return rule;
     }
@@ -152,7 +152,8 @@ class BonusRuleServiceTest {
         BonusRuleDTO combo = result.get(1);
         assertInstanceOf(ComboRuleDTO.class, combo);
         assertEquals(ComboRule.RULE_NAME, combo.type());
-        assertEquals(Periodicity.WEEKLY, ((ComboRuleDTO) combo).resetPeriodicity());
+        assertEquals(3, ((ComboRuleDTO) combo).requiredTasks());
+        assertEquals("Chore", ((ComboRuleDTO) combo).taskCategory());
 
         BonusRuleDTO date = result.get(2);
         assertInstanceOf(DateRuleDTO.class, date);
@@ -222,19 +223,19 @@ class BonusRuleServiceTest {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         mockSaveAssignsId();
 
-        CreateComboRuleDTO request = new CreateComboRuleDTO(
-                ComboRule.RULE_NAME, Periodicity.WEEKLY, 3, "Chore", 5.0, "Weekly Combo", BonusAction.SUM);
+        CreateComboRuleDTO request =
+                new CreateComboRuleDTO(ComboRule.RULE_NAME, 3L, "Chore", 5.0, "Weekly Combo", BonusAction.SUM);
 
         BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID);
 
         assertInstanceOf(ComboRuleDTO.class, result);
         assertEquals(ComboRule.RULE_NAME, result.type());
-        assertEquals(Periodicity.WEEKLY, ((ComboRuleDTO) result).resetPeriodicity());
+        assertEquals(3, ((ComboRuleDTO) result).requiredTasks());
 
         ArgumentCaptor<BonusRule> savedRule = ArgumentCaptor.forClass(BonusRule.class);
         verify(bonusRuleRepository).save(savedRule.capture());
         assertInstanceOf(ComboRule.class, savedRule.getValue());
-        assertEquals(Periodicity.WEEKLY, ((ComboRule) savedRule.getValue()).getResetPeriodicity());
+        assertEquals(3, ((ComboRule) savedRule.getValue()).getRequiredTasks());
     }
 
     @Test
@@ -242,8 +243,8 @@ class BonusRuleServiceTest {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         mockSaveAssignsId();
 
-        CreateDateRuleDTO request = new CreateDateRuleDTO(
-                DateRule.RULE_NAME, 5.0, "October bonus", BonusAction.SUM, MonthDay.of(10, 1), MonthDay.of(10, 31));
+        CreateDateRuleDTO request =
+                new CreateDateRuleDTO(DateRule.RULE_NAME, 5.0, "October bonus", BonusAction.SUM, "10-01", "10-31");
 
         BonusRuleDTO result = bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID);
 
@@ -257,6 +258,24 @@ class BonusRuleServiceTest {
         assertInstanceOf(DateRule.class, savedRule.getValue());
         assertEquals(MonthDay.of(10, 1), ((DateRule) savedRule.getValue()).getRangeStart());
         assertEquals(MonthDay.of(10, 31), ((DateRule) savedRule.getValue()).getRangeEnd());
+    }
+
+    @Test
+    void createDateBonusRuleWithInvalidRangeThrowsInvalidDateRange() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        CreateDateRuleDTO endBeforeStart =
+                new CreateDateRuleDTO(DateRule.RULE_NAME, 5.0, "October bonus", BonusAction.SUM, "10-31", "10-01");
+        CreateDateRuleDTO sameDay =
+                new CreateDateRuleDTO(DateRule.RULE_NAME, 5.0, "October bonus", BonusAction.SUM, "10-31", "10-31");
+
+        assertThrows(
+                InvalidDateRangeException.class,
+                () -> bonusRuleService.createBonusRule(GROUP_ID, endBeforeStart, ADMIN_ID));
+        assertThrows(
+                InvalidDateRangeException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, sameDay, ADMIN_ID));
+
+        verify(bonusRuleRepository, never()).save(any());
     }
 
     @Test

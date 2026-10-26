@@ -21,4 +21,9 @@ public record CreateWeekendRuleDTO(
                 @NotBlank(message = "Rule name cannot be blank")
                 String name,
         @NotNull(message = "Value is required") @Positive(message = "Value must be positive") Double value)
-        implements CreateBonusRuleRequest {}
+        implements CreateBonusRuleRequest {
+    @Override
+    public <R> R accept(Visitor<R> visitor) throws Exception {
+        return visitor.visit(this);
+    }
+}

@@ -13,7 +13,7 @@ import lombok.Setter;
 @Entity
 @Table(
         name = "group_combo_rules",
-        check = @CheckConstraint(name = "check_tasks_completed_at_least_one", constraint = "tasks_completed >= 1"))
+        check = @CheckConstraint(name = "check_required_tasks_at_least_two", constraint = "required_tasks >= 2"))
 @PrimaryKeyJoinColumn(name = "rule_id")
 @NoArgsConstructor
 @Getter
@@ -28,7 +28,7 @@ public non-sealed class ComboRule extends BonusRule {
     @Getter(AccessLevel.NONE)
     private Long groupId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumns(
             value = {
                 @JoinColumn(
@@ -48,12 +48,8 @@ public non-sealed class ComboRule extends BonusRule {
     private GroupCategory groupCategory;
 
     @Setter
-    @Column(nullable = false)
-    private Periodicity resetPeriodicity;
-
-    @Setter
-    @Column(nullable = false)
-    private long tasksCompleted;
+    @Column(nullable = false, name = "required_tasks")
+    private long requiredTasks;
 
     public ComboRule(
             Group group,
@@ -61,14 +57,12 @@ public non-sealed class ComboRule extends BonusRule {
             GroupCategory groupCategory,
             BonusAction action,
             Double value,
-            Periodicity resetPeriodicity,
-            long tasksCompleted) {
+            long requiredTasks) {
         super(group, name, action, value);
 
         this.groupId = group.getId();
         setCategory(groupCategory);
-        this.resetPeriodicity = resetPeriodicity;
-        this.tasksCompleted = tasksCompleted;
+        this.requiredTasks = requiredTasks;
     }
 
     @Override
@@ -87,5 +81,10 @@ public non-sealed class ComboRule extends BonusRule {
         }
         this.groupCategory = groupCategory;
         this.categoryName = groupCategory.getName();
+    }
+
+    @Override
+    public <R> R accept(Visitor<R> visitor) {
+        return visitor.visit(this);
     }
 }

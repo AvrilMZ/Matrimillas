@@ -51,4 +51,16 @@ public abstract sealed class BonusRule permits BirthdayRule, ComboRule, DateRule
     public abstract String getRuleName();
 
     public abstract boolean meetsConditionForBonus(TaskSubmission submission);
+
+    public interface Visitor<R> {
+        R visit(BirthdayRule rule);
+
+        R visit(ComboRule rule);
+
+        R visit(DateRule rule);
+
+        R visit(WeekendRule rule);
+    }
+
+    public abstract <R> R accept(Visitor<R> visitor);
 }

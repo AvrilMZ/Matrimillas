@@ -41,8 +41,7 @@ class ComboRuleIntegrationTest {
                                         """
                                         {
                                           "type": "combo",
-                                          "periodicity": "WEEKLY",
-                                          "tasksCompleted": 5,
+                                          "requiredTasks": 5,
                                           "taskCategory": "Tareas del hogar",
                                           "value": 2.0,
                                           "name": "Combo test",
