@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.transfer.PointTransfer;
 import ar.uba.fi.ingsoft1.product_example.model.transfer.SelfTransferException;
 import ar.uba.fi.ingsoft1.product_example.model.transfer.TransferMapper;
@@ -30,6 +31,7 @@ public class TransferServiceImpl implements TransferService {
     private final UserRepository userRepository;
     private final PointTransferRepository transferRepository;
     private final UserServiceImpl userService;
+    private final PointMovementService pointMovementService;
 
     @Override
     public TransferDTO transfer(long groupId, String fromUsername, TransferCreateDTO data)
@@ -55,6 +57,22 @@ public class TransferServiceImpl implements TransferService {
 
         PointTransfer transfer =
                 transferRepository.save(new PointTransfer(group, fromUsername, toUsername, data.amount()));
+        pointMovementService.recordMovement(
+                groupId,
+                fromUsername,
+                PointMovementType.TRANSFER,
+                "Transfer sent to " + toUsername,
+                "You sent " + data.amount() + " points to " + toUsername + ".",
+                -data.amount());
+
+        pointMovementService.recordMovement(
+                groupId,
+                toUsername,
+                PointMovementType.TRANSFER,
+                "Transfer received from " + fromUsername,
+                "You received " + data.amount() + " points from " + fromUsername + ".",
+                data.amount());
+
         return TransferMapper.toTransferDTO(transfer);
     }
 
