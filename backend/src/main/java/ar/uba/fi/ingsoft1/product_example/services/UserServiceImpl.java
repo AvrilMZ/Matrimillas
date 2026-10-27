@@ -11,6 +11,7 @@ import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
@@ -190,7 +191,7 @@ class UserServiceImpl implements UserService {
                             regexp = ValidationPatterns.PASSWORD,
                             message = "Password must contain uppercase, lowercase, number, and one of: *, $, _")
                     String password)
-            throws InvalidTokenException {
+            throws InvalidTokenException, PasswordReuseException {
 
         JwtUserDetails userDetails;
         try {
@@ -200,6 +201,10 @@ class UserServiceImpl implements UserService {
         }
 
         User user = userRepository.findByUsername(userDetails.username()).orElseThrow(InvalidTokenException::new);
+
+        if (passwordEncoder.matches(password, user.getPassword())) {
+            throw new PasswordReuseException();
+        }
 
         user.setPassword(passwordEncoder.encode(password));
         userRepository.save(user);

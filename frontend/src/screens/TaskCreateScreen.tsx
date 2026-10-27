@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
-import { useCreateTask } from "@/api/model";
+import { useCreateTask, useGetCategories } from "@/api/model";
 import { TaskDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { Catalog } from "@/components/TaskCatalog/TaskCatalog";
@@ -42,6 +42,9 @@ export const TaskCreateScreen = () => {
       onSuccess: () => navigate(`/groups/${id}`),
     },
   });
+
+  const categoriesQuery = useGetCategories(Number(id), { fetcher: orvalFetcher });
+  const categories = categoriesQuery.data?.data ?? [];
 
   const formData = useAppForm({
     defaultValues: {
@@ -191,7 +194,15 @@ export const TaskCreateScreen = () => {
                   name="initialValue"
                   children={(field) => <field.NumberField label="Initial value:" />}
                 />
-                <formData.AppField name="categoryName" children={(field) => <field.TextField label="Category:" />} />
+                <formData.AppField
+                  name="categoryName"
+                  children={(field) => (
+                    <field.SelectField
+                      label="Category"
+                      options={categories.map((cat) => ({ value: cat.name, label: cat.name }))}
+                    />
+                  )}
+                />
               </formData.FormContainer>
             </formData.AppForm>
           </section>

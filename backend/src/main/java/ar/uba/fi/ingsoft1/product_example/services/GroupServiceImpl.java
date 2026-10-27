@@ -50,7 +50,7 @@ public class GroupServiceImpl implements GroupService {
                 .toList();
     }
 
-    Optional<Group> findById(long groupId) throws GroupNotFoundException {
+    Optional<Group> findById(long groupId) {
         return groupRepository.findById(groupId);
     }
 

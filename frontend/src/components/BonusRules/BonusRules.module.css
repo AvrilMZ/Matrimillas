@@ -70,9 +70,14 @@
   font-weight: 800;
 }
 
-.dateRange {
+.meta {
   color: var(--color-text-tertiary);
   font-size: 0.875rem;
+}
+
+.meta strong {
+  color: var(--color-text-secondary);
+  font-weight: 700;
 }
 
 .deleteButton {
@@ -130,19 +135,17 @@
 }
 
 .hint {
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
-/* El contenedor se integra al grid del formulario (display: contents) para que la
-   etiqueta y el input ocupen las mismas columnas que el resto de los campos. */
-.dateField {
-  display: contents;
-}
-
-.dateFieldHidden {
-  display: none;
+.inlineError {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-danger-muted);
+  font-size: 0.8125rem;
 }
 
 .cancelButton {

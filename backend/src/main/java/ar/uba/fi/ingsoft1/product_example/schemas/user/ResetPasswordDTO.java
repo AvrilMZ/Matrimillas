@@ -12,4 +12,10 @@ public record ResetPasswordDTO(
                 @Pattern(
                         regexp = ValidationPatterns.PASSWORD,
                         message = "Password must contain uppercase, lowercase, number, and one of: *, $, _")
-                String password) {}
+                String password,
+        @NotBlank(message = "Password must not be empty")
+                @Size(min = 6, max = 50, message = "Password must be between 6 and 50 characters")
+                @Pattern(
+                        regexp = ValidationPatterns.PASSWORD,
+                        message = "Password must contain uppercase, lowercase, number, and one of: *, $, _")
+                String repeatPassword) {}

@@ -1,9 +1,15 @@
+import { revalidateLogic } from "@tanstack/react-form";
 import { z } from "zod";
 
-import { useCreateBonusRule } from "@/api/model";
-import { BonusRuleCreateDTO } from "@/api/schemas";
-import { ErrorContainer } from "@/components/form-components/ErrorContainer/ErrorContainer";
-import { getApiError } from "@/config/api-error";
+import { useCreateBonusRule, useGetCategories } from "@/api/model";
+import {
+  CreateBirthdayRuleDTO,
+  CreateBonusRuleRequest,
+  CreateComboRuleDTO,
+  CreateDateRuleDTO,
+  CreateWeekendRuleDTO,
+} from "@/api/schemas";
+import { getApiError, getApiErrorMessage } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -11,49 +17,96 @@ import styles from "./BonusRules.module.css";
 import {
   ACTION_OPTIONS,
   BonusAction,
-  BonusConditionType,
-  CONDITION_DESCRIPTIONS,
-  CONDITION_OPTIONS,
+  BonusRuleType,
+  RULE_TYPE_DESCRIPTIONS,
+  RULE_TYPE_OPTIONS,
 } from "./bonus-rule-options";
 
+const isRealMonthDay = (value: string) => {
+  const [month, day] = value.split("-").map(Number);
+  if (!month || !day) return true; // El formato lo valida el esquema generado.
+
+  const daysInMonth = new Date(Date.UTC(2000, month, 0)).getUTCDate();
+  return day <= daysInMonth;
+};
+
+const nameSchema = CreateBirthdayRuleDTO.shape.name.trim().min(1, "Rule name cannot be blank");
+const valueSchema = CreateBirthdayRuleDTO.shape.value.positive("Value must be a positive number");
+
+/** Convierte los valores de los inputs (siempre strings) al tipo numérico del DTO generado. */
+const numberInput = (schema: z.ZodNumber, message: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, message)
+    .refine((value) => Number.isFinite(Number(value)), message)
+    .transform(Number)
+    .pipe(schema);
+
+const requiredTasksSchema = CreateComboRuleDTO.shape.requiredTasks;
+const taskCategorySchema = CreateComboRuleDTO.shape.taskCategory.trim().min(1, "Category is required for a combo rule");
+const monthDaySchema = (schema: z.ZodString, label: string) =>
+  schema.refine(isRealMonthDay, `${label} must be a valid date in MM-DD format`);
+
+// El formulario mantiene todos los campos en un único estado, incluso los que no
+// corresponden al tipo elegido. Así el esquema de cada variante recibe la misma forma.
+const unusedComboFields = {
+  taskCategory: z.string(),
+  requiredTasks: z.string(),
+};
+const unusedDateFields = {
+  rangeStart: z.string(),
+  rangeEnd: z.string(),
+};
+
 /**
- * Espeja las validaciones del backend (BonusRuleCreateDTO + BonusRuleService):
- * - `value` positivo (PRODUCT además exige un multiplicador > 0).
- * - `DATE_RANGE` requiere startDate y endDate, y startDate <= endDate.
+ * Los esquemas de cada variante se derivan de los DTOs generados por Orval; solo
+ * se agregan las conversiones y reglas que existen en el backend pero no en OpenAPI.
  */
-const bonusRuleFormSchema = z
-  .object({
-    name: z.string().trim().min(1, "Rule name cannot be blank"),
-    action: z.enum(["SUM", "PRODUCT"]),
-    value: z
-      .string()
-      .refine(
-        (value) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) > 0,
-        "Value must be a positive number",
-      ),
-    conditionType: z.enum(["WEEKEND", "BIRTHDAY", "DATE_RANGE"]),
-    startDate: z.string(),
-    endDate: z.string(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.conditionType !== "DATE_RANGE") return;
+const birthdayRuleFormSchema = CreateBirthdayRuleDTO.extend({
+  name: nameSchema,
+  value: numberInput(valueSchema, "Value must be a positive number"),
+  ...unusedComboFields,
+  ...unusedDateFields,
+});
 
-    if (!data.startDate) {
-      ctx.addIssue({ code: "custom", path: ["startDate"], message: "Start date is required for a date range rule" });
-    }
-    if (!data.endDate) {
-      ctx.addIssue({ code: "custom", path: ["endDate"], message: "End date is required for a date range rule" });
-    }
-    if (data.startDate && data.endDate && data.startDate > data.endDate) {
-      ctx.addIssue({ code: "custom", path: ["endDate"], message: "End date must be on or after the start date" });
-    }
-  });
+const comboRuleFormSchema = CreateComboRuleDTO.extend({
+  name: nameSchema,
+  value: numberInput(valueSchema, "Value must be a positive number"),
+  requiredTasks: numberInput(requiredTasksSchema, "Required tasks must be a whole number greater than or equal to 2"),
+  taskCategory: taskCategorySchema,
+  ...unusedDateFields,
+});
 
-/** Extrae los mensajes de los errores que devuelve TanStack Form. */
-const toErrorMessages = (error: unknown): string[] =>
-  typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
-    ? [error.message]
-    : [];
+const weekendRuleFormSchema = CreateWeekendRuleDTO.extend({
+  name: nameSchema,
+  value: numberInput(valueSchema, "Value must be a positive number"),
+  ...unusedComboFields,
+  ...unusedDateFields,
+});
+
+const dateRuleFormSchema = CreateDateRuleDTO.extend({
+  name: nameSchema,
+  value: numberInput(valueSchema, "Value must be a positive number"),
+  rangeStart: monthDaySchema(CreateDateRuleDTO.shape.rangeStart, "Start date"),
+  rangeEnd: monthDaySchema(CreateDateRuleDTO.shape.rangeEnd, "End date"),
+  ...unusedComboFields,
+}).superRefine((value, ctx) => {
+  if (value.rangeStart >= value.rangeEnd) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["rangeEnd"],
+      message: "End date must be after the start date",
+    });
+  }
+});
+
+const bonusRuleFormSchema = z.discriminatedUnion("type", [
+  birthdayRuleFormSchema,
+  weekendRuleFormSchema,
+  comboRuleFormSchema,
+  dateRuleFormSchema,
+]);
 
 type BonusRuleFormProps = {
   groupId: number;
@@ -66,29 +119,39 @@ export const BonusRuleForm = ({ groupId, onCancel, onCreated }: BonusRuleFormPro
     fetcher: orvalFetcher,
     mutation: { onSuccess: onCreated },
   });
+  const categoriesQuery = useGetCategories(groupId, { fetcher: orvalFetcher });
+
+  const categories = categoriesQuery.data?.data ?? [];
+  const categoryPlaceholder = categoriesQuery.isPending
+    ? "Loading categories..."
+    : categoriesQuery.isError
+      ? "Categories unavailable"
+      : categories.length === 0
+        ? "No categories available"
+        : "Select a category";
+  const categoryOptions = [
+    { value: "", label: categoryPlaceholder },
+    ...categories.map((category) => ({ value: category.name, label: category.name })),
+  ];
+  const isCategorySelectDisabled = categoriesQuery.isPending || categoriesQuery.isError || categories.length === 0;
 
   const formData = useAppForm({
     defaultValues: {
       name: "",
+      type: "birthday" as BonusRuleType,
       action: "SUM" as BonusAction,
       value: "",
-      conditionType: "WEEKEND" as BonusConditionType,
-      startDate: "",
-      endDate: "",
+      taskCategory: "",
+      requiredTasks: "2",
+      rangeStart: "",
+      rangeEnd: "",
     },
-    // Solo `onChange`: TanStack Form también ejecuta este validador durante el evento
-    // `submit`, así que da feedback inmediato y bloquea el envío de un formulario inválido.
-    validators: { onChange: bonusRuleFormSchema },
+    // Valida recién al enviar y, a partir de ahí, vuelve a validar en cada cambio.
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: bonusRuleFormSchema },
     onSubmit: async ({ value }) => {
-      const payload = {
-        name: value.name.trim(),
-        action: value.action,
-        value: Number(value.value),
-        conditionType: value.conditionType,
-        ...(value.conditionType === "DATE_RANGE" ? { startDate: value.startDate, endDate: value.endDate } : {}),
-      };
-
-      await createMutation.mutateAsync({ groupId, data: BonusRuleCreateDTO.parse(payload) });
+      const data = CreateBonusRuleRequest.parse(bonusRuleFormSchema.parse(value));
+      await createMutation.mutateAsync({ groupId, data });
     },
   });
 
@@ -99,39 +162,55 @@ export const BonusRuleForm = ({ groupId, onCancel, onCreated }: BonusRuleFormPro
         <formData.FormContainer extraError={getApiError(createMutation.error)} submitLabel="Create rule">
           <formData.AppField name="name" children={(field) => <field.TextField label="Name:" />} />
           <formData.AppField
-            name="conditionType"
-            children={(field) => <field.SelectField label="Condition:" options={CONDITION_OPTIONS} />}
+            name="type"
+            children={(field) => <field.SelectField label="Type:" options={RULE_TYPE_OPTIONS} />}
           />
           <formData.AppField
             name="action"
             children={(field) => <field.SelectField label="Action:" options={ACTION_OPTIONS} />}
           />
           <formData.AppField name="value" children={(field) => <field.NumberField label="Value:" />} />
-          <formData.Subscribe selector={(state) => state.values.conditionType}>
-            {(conditionType) => (
+          <formData.Subscribe selector={(state) => state.values.type}>
+            {(type) => (
               <>
-                {/* Las fechas quedan siempre montadas (solo ocultas) para que el esquema
-                    pueda asociarles sus errores aunque el usuario nunca las toque. */}
-                <div className={conditionType === "DATE_RANGE" ? styles.dateField : styles.dateFieldHidden}>
-                  <formData.AppField name="startDate" children={(field) => <field.DateField label="Start date:" />} />
-                </div>
-                <div className={conditionType === "DATE_RANGE" ? styles.dateField : styles.dateFieldHidden}>
-                  <formData.AppField name="endDate" children={(field) => <field.DateField label="End date:" />} />
-                </div>
-                <p className={styles.hint}>{CONDITION_DESCRIPTIONS[conditionType]}</p>
+                {type === "combo" && (
+                  <>
+                    <formData.AppField
+                      name="taskCategory"
+                      children={(field) => (
+                        <field.SelectField
+                          label="Category:"
+                          options={categoryOptions}
+                          disabled={isCategorySelectDisabled}
+                        />
+                      )}
+                    />
+                    <formData.AppField
+                      name="requiredTasks"
+                      children={(field) => <field.NumberField label="Tasks to complete:" min={2} />}
+                    />
+                    {categoriesQuery.isError && (
+                      <p className={styles.inlineError} role="alert">
+                        {getApiErrorMessage(categoriesQuery.error)}
+                      </p>
+                    )}
+                  </>
+                )}
+                {type === "date" && (
+                  <>
+                    <formData.AppField
+                      name="rangeStart"
+                      children={(field) => <field.MonthDayField label="Start date (MM-DD):" />}
+                    />
+                    <formData.AppField
+                      name="rangeEnd"
+                      children={(field) => <field.MonthDayField label="End date (MM-DD):" />}
+                    />
+                  </>
+                )}
+                <p className={styles.hint}>{RULE_TYPE_DESCRIPTIONS[type]}</p>
               </>
             )}
-          </formData.Subscribe>
-          {/* Cada campo muestra sus errores recién cuando el usuario lo toca, así que
-              listamos aparte los que todavía no se ven en ningún lado. */}
-          <formData.Subscribe
-            selector={(state) =>
-              Object.values(state.fieldMeta)
-                .filter((meta) => !meta.isTouched && state.submissionAttempts === 0)
-                .flatMap((meta) => meta.errors.flatMap(toErrorMessages))
-            }
-          >
-            {(messages) => messages.length > 0 && <ErrorContainer errors={messages.map((message) => ({ message }))} />}
           </formData.Subscribe>
         </formData.FormContainer>
         <button className={styles.cancelButton} type="button" onClick={onCancel}>

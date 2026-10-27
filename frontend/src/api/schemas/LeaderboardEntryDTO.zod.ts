@@ -10,10 +10,10 @@ import * as zod from 'zod';
 
 
 export const LeaderboardEntryDTO = zod.object({
-  "position": zod.int().min(1).optional().describe('Position in the group leaderboard'),
-  "username": zod.string().optional().describe('Username of the group member'),
-  "displayName": zod.string().optional().describe('Display name of the group member'),
-  "points": zod.number().optional().describe('Total points awarded to the member in this group')
+  "position": zod.int().min(1).describe('Position in the group leaderboard'),
+  "username": zod.string().describe('Username of the group member'),
+  "displayName": zod.string().describe('Display name of the group member'),
+  "points": zod.number().describe('Total points awarded to the member in this group')
 }).describe('Ranking of the users by points awarded in a group');
 
 export type LeaderboardEntryDTO = zod.input<typeof LeaderboardEntryDTO>;

@@ -15,6 +15,7 @@ import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
+import { MovementsScreen } from "@/screens/MovementsScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
 import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
 import { RewardScreen } from "@/screens/RewardScreen.tsx";
@@ -51,6 +52,9 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id/transfers">
               <TransfersScreen />
+            </Route>
+            <Route path="/groups/:id/movements">
+              <MovementsScreen />
             </Route>
             <Route path="/groups/:id/bonus-rules">
               <BonusRulesScreen />

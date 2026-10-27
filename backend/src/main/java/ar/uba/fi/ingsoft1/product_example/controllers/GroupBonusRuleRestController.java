@@ -3,8 +3,9 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleCreateDTO;
-import ar.uba.fi.ingsoft1.product_example.schemas.group.BonusRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.BonusRuleDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.bonus.rules.CreateBonusRuleRequest;
 import ar.uba.fi.ingsoft1.product_example.services.BonusRuleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -71,9 +72,10 @@ public class GroupBonusRuleRestController {
     public BonusRuleDTO createBonusRule(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
-            @Valid @RequestBody BonusRuleCreateDTO dto,
+            @Valid @RequestBody CreateBonusRuleRequest dto,
             @AuthenticationPrincipal JwtUserDetails userDetails)
-            throws NoSuchEntityException, MissingPermissionsException {
+            throws NoSuchEntityException, MissingPermissionsException, InvalidDateRangeException, Exception {
+
         return bonusRuleService.createBonusRule(groupId, dto, userDetails.userId());
     }
 

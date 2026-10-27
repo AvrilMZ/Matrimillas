@@ -4,6 +4,7 @@ import { FormContainer } from "@/components/form-components/FormContainer/FormCo
 import {
   DateField,
   FileField,
+  MonthDayField,
   NumberField,
   PasswordField,
   SelectField,
@@ -19,6 +20,7 @@ export const { useAppForm } = createFormHook({
     TextField,
     PasswordField,
     DateField,
+    MonthDayField,
     NumberField,
     FileField,
     SelectField,

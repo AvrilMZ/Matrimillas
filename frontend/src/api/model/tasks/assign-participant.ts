@@ -16,7 +16,7 @@ import type {
 
 import type {
   AssignTaskParticipantDTO,
-  DuplicateEntityProblemDetail,
+  ConflictProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -52,7 +52,7 @@ export type assignParticipantResponse404 = {
 }
 
 export type assignParticipantResponse409 = {
-  data: DuplicateEntityProblemDetail
+  data: ConflictProblemDetail
   status: 409
 }
 
@@ -117,7 +117,7 @@ const res = await (fetchFn ?? fetch)(getAssignParticipantUrl(taskId),
 
 export const getAssignParticipantMutationKey = () => ['assignParticipant'] as const;
 
-export const getAssignParticipantMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
+export const getAssignParticipantMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignParticipant>>, TError,AssignParticipantMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof assignParticipant>>, TError,AssignParticipantMutationVariables, TContext> => {
 
@@ -146,10 +146,10 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type AssignParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof assignParticipant>>>
     export type AssignParticipantMutationBody = AssignTaskParticipantDTO | undefined
-    export type AssignParticipantMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
+    export type AssignParticipantMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
     export type AssignParticipantMutationVariables = {taskId: number;data?: AssignTaskParticipantDTO}
 
-    export const useAssignParticipant = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
+    export const useAssignParticipant = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignParticipant>>, TError,AssignParticipantMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof assignParticipant>>,

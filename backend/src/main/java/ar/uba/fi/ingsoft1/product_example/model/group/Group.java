@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
@@ -54,6 +55,14 @@ public class Group {
         return Collections.unmodifiableList(members);
     }
 
+    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<BonusRule> bonusRules = new ArrayList<>();
+
+    public List<BonusRule> getBonusRules() {
+        return Collections.unmodifiableList(bonusRules);
+    }
+
     public Group(String name, User creator) {
         this.name = name;
         this.creator = creator;
@@ -73,5 +82,10 @@ public class Group {
         var member = new GroupMember(this, user, role);
         members.add(member);
         return member;
+    }
+
+    public BonusRule addRule(BonusRule rule) {
+        bonusRules.add(rule);
+        return rule;
     }
 }

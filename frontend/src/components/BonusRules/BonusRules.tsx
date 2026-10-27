@@ -8,7 +8,7 @@ import { orvalFetcher } from "@/orval-fetcher";
 
 import { BonusRuleForm } from "./BonusRuleForm";
 import styles from "./BonusRules.module.css";
-import { CONDITION_DESCRIPTIONS, CONDITION_LABELS, formatBonusAction, formatBonusValue } from "./bonus-rule-options";
+import { RULE_TYPE_DESCRIPTIONS, RULE_TYPE_LABELS, formatBonusAction, formatBonusValue } from "./bonus-rule-options";
 
 type BonusRulesProps = {
   groupId: number;
@@ -72,35 +72,38 @@ export const BonusRules = ({ groupId }: BonusRulesProps) => {
                 const ruleId = rule.id;
 
                 return (
-                  <li className={styles.ruleCard} key={ruleId ?? `${rule.name}-${index}`}>
+                  <li className={styles.ruleCard} key={ruleId ?? `${rule.type}-${rule.name}-${index}`}>
                     <div className={styles.ruleHeader}>
                       <div>
-                        <h3 className={styles.ruleName}>{rule.name}</h3>
-                        <p className={styles.ruleDescription}>
-                          {rule.conditionType
-                            ? CONDITION_DESCRIPTIONS[rule.conditionType]
-                            : "This rule has no condition configured."}
-                        </p>
+                        <h3 className={styles.ruleName}>{rule.name ?? "Unnamed rule"}</h3>
+                        <p className={styles.ruleDescription}>{RULE_TYPE_DESCRIPTIONS[rule.type]}</p>
                       </div>
-                      <span className={styles.badge}>
-                        {rule.conditionType ? CONDITION_LABELS[rule.conditionType] : "—"}
-                      </span>
+                      <span className={styles.badge}>{RULE_TYPE_LABELS[rule.type]}</span>
                     </div>
 
                     <div className={styles.ruleFooter}>
                       <span className={styles.value} title={formatBonusAction(rule.action)}>
                         {formatBonusValue(rule.action, rule.value)}
                       </span>
-                      {rule.conditionType === "DATE_RANGE" && (
-                        <span className={styles.dateRange}>
-                          {rule.startDate ?? "?"} → {rule.endDate ?? "?"}
+                      {rule.type === "combo" && (
+                        <>
+                          <span className={styles.meta}>
+                            {rule.requiredTasks ?? "?"} {rule.requiredTasks === 1 ? "task" : "tasks"} in{" "}
+                            <strong>{rule.taskCategory}</strong>
+                          </span>
+                          <span className={styles.meta}>Resets weekly</span>
+                        </>
+                      )}
+                      {rule.type === "date" && (
+                        <span className={styles.meta}>
+                          {rule.rangeStart ?? "?"} → {rule.rangeEnd ?? "?"} (end exclusive)
                         </span>
                       )}
                       {isAdmin && ruleId !== undefined && (
                         <button
                           className={styles.deleteButton}
                           type="button"
-                          aria-label={`Delete ${rule.name}`}
+                          aria-label={`Delete ${rule.name ?? "bonus rule"}`}
                           disabled={deleteMutation.isPending}
                           onClick={() => {
                             if (rulePendingDeletion === ruleId) {

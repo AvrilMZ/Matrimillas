@@ -1,42 +1,18 @@
 {
   "openapi": "3.1.0",
-  "info": {
-    "title": "Matrimillas Backend"
-  },
-  "servers": [
-    {
-      "url": "http://localhost:20000/api",
-      "description": "Generated server url"
-    }
-  ],
+  "info": { "title": "Matrimillas Backend" },
+  "servers": [{ "url": "http://localhost:20000/api", "description": "Generated server url" }],
   "tags": [
-    {
-      "name": "Bonus Rules"
-    },
-    {
-      "name": "Evidence"
-    },
-    {
-      "name": "Group Categories"
-    },
-    {
-      "name": "Groups"
-    },
-    {
-      "name": "Rewards"
-    },
-    {
-      "name": "Sessions"
-    },
-    {
-      "name": "Tasks"
-    },
-    {
-      "name": "Transfers"
-    },
-    {
-      "name": "Users"
-    }
+    { "name": "Bonus Rules" },
+    { "name": "Evidence" },
+    { "name": "Group Categories" },
+    { "name": "Groups" },
+    { "name": "Movements" },
+    { "name": "Rewards" },
+    { "name": "Sessions" },
+    { "name": "Tasks" },
+    { "name": "Transfers" },
+    { "name": "Users" }
   ],
   "paths": {
     "/tasks/{taskId}/valuations/{username}": {
@@ -44,101 +20,54 @@
         "tags": ["Tasks"],
         "operationId": "createOrUpdateTaskValuation",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "username",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "username", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskValuationDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskValuationDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "Task is not active or voting period is closed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Task not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Task valuation created or updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "type": "object" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/sessions": {
@@ -147,39 +76,20 @@
         "summary": "Refresh a session",
         "operationId": "refresh",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request body is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
-          "401": {
-            "description": "Invalid refresh token supplied",
-            "content": {}
-          },
+          "401": { "description": "Invalid refresh token supplied", "content": {} },
           "200": {
             "description": "Session refreshed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
           }
         }
       },
@@ -188,34 +98,20 @@
         "summary": "Log in, creating a new session",
         "operationId": "login",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UserLoginDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserLoginDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request body is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "The requested entity was not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
           },
@@ -223,22 +119,14 @@
             "description": "The credentials provided are invalid or missing",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.UnauthorizedException"]
           },
           "201": {
             "description": "Session created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
           }
         }
       }
@@ -249,46 +137,26 @@
         "summary": "Create a new user",
         "operationId": "signUp",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UserCreateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserCreateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
-            "description": "Entity already exists",
+            "description": "The request conflicts with the current state of the resource",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             },
-            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"]
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"]
           },
           "201": {
             "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
           }
         }
       }
@@ -299,46 +167,28 @@
         "summary": "Reset password and obtain session tokens",
         "operationId": "resetPassword",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ResetPasswordDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "Invalid token or password",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "401": {
             "description": "The credentials provided are invalid or missing",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.UnauthorizedException"]
           },
           "200": {
             "description": "Password reset successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenDTO" } } }
           }
         }
       }
@@ -349,39 +199,23 @@
         "summary": "Request password reset link",
         "operationId": "forgotPassword",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ForgotPasswordDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ForgotPasswordDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "Invalid request",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "User no longer exists",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
-          "200": {
-            "description": "Password reset email sent"
-          }
+          "200": { "description": "Password reset email sent" }
         }
       }
     },
@@ -390,35 +224,19 @@
         "tags": ["Tasks"],
         "operationId": "getSubmissions",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "The requested entity was not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
           },
@@ -426,9 +244,7 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -436,12 +252,7 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TaskSubmissionDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/TaskSubmissionDTO" } }
               }
             }
           },
@@ -449,119 +260,69 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Tasks"],
         "operationId": "submitTask",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskSubmissionCreateDTO"
-              }
-            }
-          }
+          "content": { "multipart/form-data": { "schema": { "$ref": "#/components/schemas/TaskSubmissionCreateDTO" } } }
         },
         "responses": {
           "400": {
             "description": "The evidence file is missing or has an invalid type",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "Task is not active or its participant limit has been exceeded",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Task not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "429": {
             "description": "User is in cooldown period for submissions",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RateLimitedProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/RateLimitedProblemDetail" } }
             }
           },
           "201": {
             "description": "Task submitted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskSubmissionDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskSubmissionDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/tasks/{taskId}/participants": {
@@ -569,92 +330,52 @@
         "tags": ["Tasks"],
         "operationId": "assignParticipant",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignTaskParticipantDTO"
-              }
-            }
-          }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignTaskParticipantDTO" } } }
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "Task has reached its participant capacity or the assignee is in cooldown",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Task or group member not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Participant assigned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/submissions/{submissionId}/reviews": {
@@ -662,56 +383,30 @@
         "tags": ["Tasks"],
         "operationId": "reviewSubmission",
         "parameters": [
-          {
-            "name": "submissionId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskReviewCreateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskReviewCreateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
-            "description": "Entity already exists",
+            "description": "The request conflicts with the current state of the resource",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             },
-            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"]
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"]
           },
           "404": {
             "description": "The requested entity was not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
           },
@@ -719,38 +414,24 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskReviewDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskReviewDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/submissions/{appealedSubmissionId}/appeal": {
@@ -762,88 +443,53 @@
             "name": "appealedSubmissionId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
+            "schema": { "type": "integer", "format": "int64" }
           }
         ],
         "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskSubmissionAppealDTO"
-              }
-            }
-          }
+          "content": { "multipart/form-data": { "schema": { "$ref": "#/components/schemas/TaskSubmissionAppealDTO" } } }
         },
         "responses": {
           "400": {
             "description": "Missing new evidence or comment",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "Submission is not rejected, is already an appeal or has already been appealed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Submission not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "201": {
             "description": "Appeal created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskSubmissionDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskSubmissionDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups": {
@@ -870,23 +516,14 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "200": {
             "description": "Groups returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GroupDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/GroupDTO" } }
               }
             }
           },
@@ -894,9 +531,7 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -904,72 +539,44 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Groups"],
         "summary": "Create a group",
         "operationId": "createGroup",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupCreateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupCreateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "The requested entity was not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
           },
           "201": {
             "description": "Group created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -977,18 +584,12 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/transfers": {
@@ -1003,10 +604,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
@@ -1014,30 +612,20 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -1045,12 +633,7 @@
             "description": "Transfer history returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TransferDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/TransferDTO" } }
               }
             }
           },
@@ -1058,18 +641,12 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Transfers"],
@@ -1081,90 +658,55 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransferCreateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransferCreateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The recipient is missing or the amount is not positive",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "The transfer exceeds the group's debt limit or the recipient is the sender",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Group or recipient not found in the group",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "201": {
             "description": "Transfer completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransferDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransferDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/tasks": {
@@ -1172,15 +714,7 @@
         "tags": ["Tasks"],
         "operationId": "getTasksForGroup",
         "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
           {
             "name": "title",
             "in": "query",
@@ -1198,11 +732,7 @@
             "in": "query",
             "description": "Task category name",
             "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Task category name",
-              "example": "Chores"
-            },
+            "schema": { "type": "string", "description": "Task category name", "example": "Chores" },
             "example": "Chores"
           },
           {
@@ -1210,11 +740,7 @@
             "in": "query",
             "description": "Username of the task creator",
             "required": false,
-            "schema": {
-              "type": "string",
-              "description": "Username of the task creator",
-              "example": "alice"
-            },
+            "schema": { "type": "string", "description": "Username of the task creator", "example": "alice" },
             "example": "alice"
           },
           {
@@ -1261,176 +787,105 @@
             "in": "query",
             "description": "Earliest due date, inclusive",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Earliest due date, inclusive"
-            }
+            "schema": { "type": "string", "format": "date-time", "description": "Earliest due date, inclusive" }
           },
           {
             "name": "dueDateTo",
             "in": "query",
             "description": "Latest due date, inclusive",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Latest due date, inclusive"
-            }
+            "schema": { "type": "string", "format": "date-time", "description": "Latest due date, inclusive" }
           }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Tasks retrieved",
             "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TaskDTO"
-                  }
-                }
-              }
+              "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/TaskDTO" } } }
             }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Tasks"],
         "operationId": "createTask",
         "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTaskDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateTaskDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "Creator is in the category cooldown period",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "201": {
             "description": "Task created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/rewards": {
@@ -1445,10 +900,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
@@ -1456,30 +908,20 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -1487,12 +929,7 @@
             "description": "Rewards returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RewardDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RewardDTO" } }
               }
             }
           },
@@ -1500,18 +937,12 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Rewards"],
@@ -1524,90 +955,55 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RewardCreateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RewardCreateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "Missing name or cost, or cost is not positive",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "A reward with that name already exists",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "201": {
             "description": "Reward created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RewardDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RewardDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/invitations": {
@@ -1621,76 +1017,47 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InvitationRequestDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationRequestDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group or user not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
-          "202": {
-            "description": "Invitation accepted"
-          },
-          "409": {
-            "description": "User already belongs to the group or has a pending invitation"
-          },
+          "202": { "description": "Invitation accepted" },
+          "409": { "description": "User already belongs to the group or has a pending invitation" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/categories": {
@@ -1698,44 +1065,26 @@
         "tags": ["Group Categories"],
         "operationId": "getCategories",
         "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -1743,12 +1092,7 @@
             "description": "List of categories",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GroupCategoryDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/GroupCategoryDTO" } }
               }
             }
           },
@@ -1756,111 +1100,65 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Group Categories"],
         "operationId": "createCategory",
         "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGroupCategoryDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateGroupCategoryDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
-            "description": "Entity already exists",
+            "description": "The request conflicts with the current state of the resource",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             },
-            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"]
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"]
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "201": {
             "description": "Category created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupCategoryDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupCategoryDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/bonus-rules": {
@@ -1875,10 +1173,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
@@ -1886,30 +1181,20 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -1917,12 +1202,7 @@
             "description": "Bonus rules returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BonusRuleDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/BonusRuleDTO" } }
               }
             }
           },
@@ -1930,18 +1210,12 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "post": {
         "tags": ["Bonus Rules"],
@@ -1954,41 +1228,39 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BonusRuleCreateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateBonusRuleRequest" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "Invalid rule parameters or date range",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the resource",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"]
           },
           "404": {
             "description": "Group not found",
             "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -1996,38 +1268,23 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
+          },
+          "429": {
+            "description": "The user has sent too many requests in a given amount of time",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/RateLimitedProblemDetail" } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.RateLimitedException"]
           },
           "201": {
             "description": "Bonus rule created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BonusRuleDTO"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BonusRuleDTO" } } }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/invitations/{token}/accept": {
@@ -2041,9 +1298,7 @@
             "in": "path",
             "description": "Invitation token",
             "required": true,
-            "schema": {
-              "type": "string"
-            },
+            "schema": { "type": "string" },
             "example": "f4f6f7e8d9c0b1a2"
           }
         ],
@@ -2051,58 +1306,36 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Invitation not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
-          "204": {
-            "description": "Invitation accepted"
-          },
+          "204": { "description": "Invitation accepted" },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
-          "409": {
-            "description": "User already belongs to the group"
-          },
-          "410": {
-            "description": "Invitation expired or already accepted"
-          },
+          "409": { "description": "User already belongs to the group" },
+          "410": { "description": "Invitation expired or already accepted" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/user": {
@@ -2114,41 +1347,25 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "The requested entity was not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
           },
           "200": {
             "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -2156,18 +1373,12 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "delete": {
         "tags": ["Users"],
@@ -2177,33 +1388,21 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "User no longer exists",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
-          "204": {
-            "description": "User deleted"
-          },
+          "204": { "description": "User deleted" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -2211,74 +1410,46 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "patch": {
         "tags": ["Users"],
         "summary": "Update the authenticated user",
         "operationId": "updateUser",
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UserUpdateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserUpdateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "Email already exists",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "User no longer exists",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
-          "204": {
-            "description": "User updated"
-          },
+          "204": { "description": "User updated" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -2286,18 +1457,12 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/tasks/{taskId}": {
@@ -2305,148 +1470,86 @@
         "tags": ["Tasks"],
         "operationId": "deleteTask",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Task not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
-          "204": {
-            "description": "Task deleted"
-          },
+          "204": { "description": "Task deleted" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "patch": {
         "tags": ["Tasks"],
         "operationId": "updateTask",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ModifyTaskDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModifyTaskDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Task not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Task updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/members/{username}": {
@@ -2460,10 +1563,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           },
           {
@@ -2471,89 +1571,55 @@
             "in": "path",
             "description": "Username of the member whose role will be updated",
             "required": true,
-            "schema": {
-              "type": "string"
-            },
+            "schema": { "type": "string" },
             "example": "johndoe123"
           }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateMemberRoleDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateMemberRoleDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request body is invalid",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
             "description": "The requested role conflicts with the group administrator role",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             }
           },
           "404": {
             "description": "Group or member not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Member role updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupMemberDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupMemberDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/debt-limit": {
@@ -2567,73 +1633,46 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DebtLimitUpdateDTO"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DebtLimitUpdateDTO" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request body is invalid",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
-          "204": {
-            "description": "Debt limit updated"
-          },
+          "204": { "description": "Debt limit updated" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/categories/{categoryName}": {
@@ -2641,182 +1680,98 @@
         "tags": ["Group Categories"],
         "operationId": "getCategory",
         "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "categoryName",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "categoryName", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group or category not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Category found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupCategoryDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupCategoryDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       },
       "patch": {
         "tags": ["Group Categories"],
         "operationId": "updateCategory",
         "parameters": [
-          {
-            "name": "groupId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "categoryName",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "categoryName", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ModifyGroupCategory"
-              }
-            }
-          },
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModifyGroupCategory" } } },
           "required": true
         },
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "409": {
-            "description": "Entity already exists",
+            "description": "The request conflicts with the current state of the resource",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
             },
-            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"]
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"]
           },
           "404": {
             "description": "Group or category not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Category updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupCategoryDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupCategoryDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/users/{username}": {
@@ -2825,35 +1780,18 @@
         "summary": "Get a user by username",
         "description": "Returns the full profile when the requested user is the authenticated user; otherwise returns only the username and display name.",
         "operationId": "getUserByUsername",
-        "parameters": [
-          {
-            "name": "username",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [{ "name": "username", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "User not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "200": {
@@ -2863,12 +1801,8 @@
                 "schema": {
                   "type": "object",
                   "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/UserDTO"
-                    },
-                    {
-                      "$ref": "#/components/schemas/PublicUserDTO"
-                    }
+                    { "$ref": "#/components/schemas/UserDTO" },
+                    { "$ref": "#/components/schemas/PublicUserDTO" }
                   ]
                 }
               }
@@ -2878,9 +1812,7 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           },
@@ -2888,18 +1820,12 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/tasks/{taskId}/valuations": {
@@ -2907,35 +1833,19 @@
         "tags": ["Tasks"],
         "operationId": "getHistoricalTaskValuations",
         "parameters": [
-          {
-            "name": "taskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
+          { "name": "taskId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "The requested entity was not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             },
             "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
           },
@@ -2943,9 +1853,7 @@
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -2953,12 +1861,7 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/HistoricalTaskValuationDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/HistoricalTaskValuationDTO" } }
               }
             }
           },
@@ -2966,18 +1869,12 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/submissions/{submissionId}/evidence/{fileName}": {
@@ -2989,78 +1886,45 @@
             "name": "submissionId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
+            "schema": { "type": "integer", "format": "int64" }
           },
-          {
-            "name": "fileName",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+          { "name": "fileName", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "responses": {
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Evidence file not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Evidence file returned",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{id}": {
@@ -3074,10 +1938,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
@@ -3085,59 +1946,37 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
           "200": {
             "description": "Group returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GroupDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{id}/members": {
@@ -3151,10 +1990,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
@@ -3162,30 +1998,20 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -3193,12 +2019,7 @@
             "description": "Group members returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GroupMemberDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/GroupMemberDTO" } }
               }
             }
           },
@@ -3206,18 +2027,61 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/groups/{groupId}/movements": {
+      "get": {
+        "tags": ["Movements"],
+        "operationId": "getMovements",
+        "parameters": [
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "400": {
+            "description": "The request is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "404": {
+            "description": "The requested entity was not found",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "403": {
+            "description": "The authenticated user does not have permission",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PointMovementDTO" } }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
+              }
+            }
           }
-        ]
+        },
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/{groupId}/leaderboard": {
@@ -3231,10 +2095,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           }
         ],
@@ -3242,30 +2103,20 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
@@ -3273,12 +2124,7 @@
             "description": "Group leaderboard returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/LeaderboardEntryDTO"
-                  }
-                }
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/LeaderboardEntryDTO" } }
               }
             }
           },
@@ -3286,18 +2132,12 @@
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     },
     "/groups/invitations/{token}": {
@@ -3311,9 +2151,7 @@
             "in": "path",
             "description": "Invitation token",
             "required": true,
-            "schema": {
-              "type": "string"
-            },
+            "schema": { "type": "string" },
             "example": "f4f6f7e8d9c0b1a2"
           }
         ],
@@ -3321,42 +2159,22 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Invitation not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "200": {
             "description": "Invitation details returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationDetailsDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationDetailsDTO" } } }
           },
           "410": {
             "description": "Invitation expired or already accepted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvitationDetailsDTO"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationDetailsDTO" } } }
           }
         }
       }
@@ -3372,10 +2190,7 @@
             "in": "path",
             "description": "Unique identifier of the group",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 1
           },
           {
@@ -3383,10 +2198,7 @@
             "in": "path",
             "description": "Unique identifier of the bonus rule",
             "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            },
+            "schema": { "type": "integer", "format": "int64" },
             "example": 10
           }
         ],
@@ -3394,52 +2206,34 @@
           "400": {
             "description": "The request is invalid or malformed",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestResponse"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
             }
           },
           "404": {
             "description": "Group or rule not found",
             "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
-                }
-              }
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
             }
           },
           "403": {
             "description": "The authenticated user does not have permission",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
               }
             }
           },
-          "204": {
-            "description": "Bonus rule deleted or deactivated"
-          },
+          "204": { "description": "Bonus rule deleted or deactivated" },
           "401": {
             "description": "Authentication is required",
             "content": {
               "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
-                }
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
               }
             }
           }
         },
-        "security": [
-          {
-            "BearerAuthentication": []
-          }
-        ]
+        "security": [{ "BearerAuthentication": [] }]
       }
     }
   },
@@ -3456,12 +2250,8 @@
           }
         },
         "oneOf": [
-          {
-            "$ref": "#/components/schemas/ValidationProblemDetail"
-          },
-          {
-            "$ref": "#/components/schemas/MalformedRequestProblemDetail"
-          }
+          { "$ref": "#/components/schemas/ValidationProblemDetail" },
+          { "$ref": "#/components/schemas/MalformedRequestProblemDetail" }
         ]
       },
       "MalformedRequestProblemDetail": {
@@ -3473,39 +2263,18 @@
             "enum": ["urn:product-example:problem:malformed-request"],
             "example": "urn:product-example:problem:malformed-request"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          }
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
         }
       },
       "ValidationError": {
         "type": "object",
         "properties": {
-          "field": {
-            "type": "string",
-            "description": "Name of the invalid request field"
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason why the field is invalid"
-          }
+          "field": { "type": "string", "description": "Name of the invalid request field" },
+          "reason": { "type": "string", "description": "Reason why the field is invalid" }
         }
       },
       "ValidationProblemDetail": {
@@ -3530,63 +2299,15 @@
             "enum": ["urn:product-example:problem:validation-error"],
             "example": "urn:product-example:problem:validation-error"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } },
           "errors": {
             "type": "array",
             "description": "Validation errors grouped by request field",
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            }
-          }
-        }
-      },
-      "DuplicateEntityProblemDetail": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "format": "uri",
-            "enum": ["urn:product-example:problem:duplicate-entity"],
-            "example": "urn:product-example:problem:duplicate-entity"
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
+            "items": { "$ref": "#/components/schemas/ValidationError" }
           }
         }
       },
@@ -3599,26 +2320,11 @@
             "enum": ["urn:product-example:problem:conflict"],
             "example": "urn:product-example:problem:conflict"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          }
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
         }
       },
       "EntityNotFoundProblemDetail": {
@@ -3636,26 +2342,11 @@
             "enum": ["urn:product-example:problem:entity-not-found"],
             "example": "urn:product-example:problem:entity-not-found"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          }
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
         }
       },
       "InvalidCredentialsProblemDetail": {
@@ -3667,26 +2358,11 @@
             "enum": ["urn:product-example:problem:invalid-credentials"],
             "example": "urn:product-example:problem:invalid-credentials"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          }
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
         }
       },
       "MissingPermissionsProblemDetail": {
@@ -3698,26 +2374,11 @@
             "enum": ["urn:product-example:problem:missing-permissions"],
             "example": "urn:product-example:problem:missing-permissions"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          }
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
         }
       },
       "RateLimitedProblemDetail": {
@@ -3729,26 +2390,11 @@
             "enum": ["urn:product-example:problem:submission-cooldown"],
             "example": "urn:product-example:problem:submission-cooldown"
           },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          }
+          "title": { "type": "string" },
+          "status": { "type": "integer", "format": "int32" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string", "format": "uri" },
+          "properties": { "type": "object", "additionalProperties": { "type": "object" } }
         }
       },
       "TaskValuationDTO": {
@@ -3765,23 +2411,12 @@
       },
       "RefreshDTO": {
         "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string"
-          }
-        },
+        "properties": { "refreshToken": { "type": "string" } },
         "required": ["refreshToken"]
       },
       "TokenDTO": {
         "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string"
-          },
-          "refreshToken": {
-            "type": "string"
-          }
-        },
+        "properties": { "accessToken": { "type": "string" }, "refreshToken": { "type": "string" } },
         "required": ["accessToken"]
       },
       "UserCreateDTO": {
@@ -3823,27 +2458,23 @@
       "ResetPasswordDTO": {
         "type": "object",
         "properties": {
-          "token": {
-            "type": "string"
-          },
+          "token": { "type": "string" },
           "password": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 6,
+            "pattern": "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$"
+          },
+          "repeatPassword": {
             "type": "string",
             "maxLength": 50,
             "minLength": 6,
             "pattern": "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[*$_]).+$"
           }
         },
-        "required": ["password", "token"]
+        "required": ["password", "repeatPassword", "token"]
       },
-      "ForgotPasswordDTO": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          }
-        },
-        "required": ["email"]
-      },
+      "ForgotPasswordDTO": { "type": "object", "properties": { "email": { "type": "string" } }, "required": ["email"] },
       "TaskSubmissionCreateDTO": {
         "type": "object",
         "properties": {
@@ -3854,53 +2485,22 @@
             "maxLength": 1000,
             "minLength": 0
           },
-          "file": {
-            "type": "string",
-            "format": "binary",
-            "description": "Evidence file",
-            "example": "file.jpg"
-          }
+          "file": { "type": "string", "format": "binary", "description": "Evidence file", "example": "file.jpg" }
         }
       },
       "TaskSubmissionDTO": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "taskId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "submittedByUsername": {
-            "type": "string"
-          },
-          "comment": {
-            "type": "string"
-          },
-          "evidenceUrl": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["PENDING", "APPROVED", "REJECTED"]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "appealOfId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "canBeAppealed": {
-            "type": "boolean"
-          }
+          "id": { "type": "integer", "format": "int64" },
+          "taskId": { "type": "integer", "format": "int64" },
+          "submittedByUsername": { "type": "string" },
+          "comment": { "type": "string" },
+          "evidenceUrl": { "type": "string" },
+          "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "completedAt": { "type": "string", "format": "date-time" },
+          "appealOfId": { "type": "integer", "format": "int64" },
+          "canBeAppealed": { "type": "boolean" }
         }
       },
       "AssignTaskParticipantDTO": {
@@ -3951,14 +2551,9 @@
           "participants": {
             "type": "array",
             "description": "Members assigned to the task and their awarded points",
-            "items": {
-              "$ref": "#/components/schemas/TaskParticipantDTO"
-            }
+            "items": { "$ref": "#/components/schemas/TaskParticipantDTO" }
           },
-          "creatorUsername": {
-            "type": "string",
-            "description": "Username of the activity creator"
-          },
+          "creatorUsername": { "type": "string", "description": "Username of the activity creator" },
           "dueDate": {
             "type": "string",
             "format": "date-time",
@@ -4022,10 +2617,7 @@
       "TaskParticipantDTO": {
         "type": "object",
         "properties": {
-          "username": {
-            "type": "string",
-            "description": "Username of the assigned group member"
-          },
+          "username": { "type": "string", "description": "Username of the assigned group member" },
           "pointsAwarded": {
             "type": "number",
             "format": "double",
@@ -4037,69 +2629,32 @@
       "TaskReviewCreateDTO": {
         "type": "object",
         "properties": {
-          "result": {
-            "type": "string",
-            "enum": ["APPROVED", "REJECTED"]
-          },
-          "comment": {
-            "type": "string"
-          }
+          "result": { "type": "string", "enum": ["APPROVED", "REJECTED"] },
+          "comment": { "type": "string" }
         },
         "required": ["result"]
       },
       "TaskReviewDTO": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "submissionId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "reviewerUsername": {
-            "type": "string"
-          },
-          "result": {
-            "type": "string",
-            "enum": ["APPROVED", "REJECTED"]
-          },
-          "comment": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
+          "id": { "type": "integer", "format": "int64" },
+          "submissionId": { "type": "integer", "format": "int64" },
+          "reviewerUsername": { "type": "string" },
+          "result": { "type": "string", "enum": ["APPROVED", "REJECTED"] },
+          "comment": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
         }
       },
       "TaskSubmissionAppealDTO": {
         "type": "object",
         "properties": {
-          "comment": {
-            "type": "string",
-            "maxLength": 1000,
-            "minLength": 0
-          },
-          "file": {
-            "type": "string",
-            "format": "binary",
-            "description": "Evidence file",
-            "example": "file.jpg"
-          }
+          "comment": { "type": "string", "maxLength": 1000, "minLength": 0 },
+          "file": { "type": "string", "format": "binary", "description": "Evidence file", "example": "file.jpg" }
         }
       },
       "UserLoginDTO": {
         "type": "object",
-        "properties": {
-          "username": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
-          }
-        },
+        "properties": { "username": { "type": "string" }, "password": { "type": "string" } },
         "required": ["password", "username"]
       },
       "GroupCreateDTO": {
@@ -4179,22 +2734,9 @@
             "description": "Group where the transfer happened",
             "example": 1
           },
-          "fromUsername": {
-            "type": "string",
-            "description": "Member who sent the points",
-            "example": "ana"
-          },
-          "toUsername": {
-            "type": "string",
-            "description": "Member who received the points",
-            "example": "bob"
-          },
-          "amount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Points transferred",
-            "example": 10
-          },
+          "fromUsername": { "type": "string", "description": "Member who sent the points", "example": "ana" },
+          "toUsername": { "type": "string", "description": "Member who received the points", "example": "bob" },
+          "amount": { "type": "integer", "format": "int32", "description": "Points transferred", "example": 10 },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -4276,12 +2818,7 @@
             "description": "Descriptive name of the reward",
             "example": "Go out with friends"
           },
-          "cost": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Positive cost of the reward",
-            "example": 50
-          }
+          "cost": { "type": "integer", "format": "int32", "description": "Positive cost of the reward", "example": 50 }
         },
         "required": ["cost", "name"]
       },
@@ -4301,17 +2838,8 @@
             "description": "Identifier of the group the reward belongs to",
             "example": 1
           },
-          "name": {
-            "type": "string",
-            "description": "Name of the reward",
-            "example": "Go out with friends"
-          },
-          "cost": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Cost in points of the reward",
-            "example": 50
-          }
+          "name": { "type": "string", "description": "Name of the reward", "example": "Go out with friends" },
+          "cost": { "type": "integer", "format": "int32", "description": "Cost in points of the reward", "example": 50 }
         }
       },
       "InvitationRequestDTO": {
@@ -4386,10 +2914,82 @@
         },
         "required": ["groupId", "name"]
       },
-      "BonusRuleCreateDTO": {
+      "CreateBirthdayRuleDTO": {
         "type": "object",
-        "description": "Data required to create a bonus rule for a group",
         "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of the birthday rule",
+            "enum": ["birthday"],
+            "example": "birthday"
+          },
+          "action": {
+            "type": "string",
+            "description": "Mathematical operation (SUM or PRODUCT)",
+            "enum": ["SUM", "PRODUCT"],
+            "example": "PRODUCT"
+          },
+          "name": {
+            "type": "string",
+            "description": "Descriptive name of the rule",
+            "example": "Weekend Double Points"
+          },
+          "value": { "type": "number", "format": "double" }
+        },
+        "required": ["action", "name", "type", "value"]
+      },
+      "CreateBonusRuleRequest": {
+        "type": "object",
+        "description": "Request for creating a bonus rule",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "combo": "#/components/schemas/CreateComboRuleDTO",
+            "birthday": "#/components/schemas/CreateBirthdayRuleDTO",
+            "date": "#/components/schemas/CreateDateRuleDTO",
+            "weekend": "#/components/schemas/CreateWeekendRuleDTO"
+          }
+        },
+        "oneOf": [
+          { "$ref": "#/components/schemas/CreateBirthdayRuleDTO" },
+          { "$ref": "#/components/schemas/CreateComboRuleDTO" },
+          { "$ref": "#/components/schemas/CreateDateRuleDTO" },
+          { "$ref": "#/components/schemas/CreateWeekendRuleDTO" }
+        ]
+      },
+      "CreateComboRuleDTO": {
+        "type": "object",
+        "description": "Request for creating a combo rule. Combo progress always resets weekly.",
+        "properties": {
+          "type": { "type": "string", "description": "Type of the combo rule", "enum": ["combo"], "example": "combo" },
+          "requiredTasks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tasks required in the current week; progress resets weekly",
+            "example": 3,
+            "minimum": 2
+          },
+          "taskCategory": { "type": "string" },
+          "value": { "type": "number", "format": "double" },
+          "name": {
+            "type": "string",
+            "description": "Descriptive name of the rule",
+            "example": "Weekend Double Points"
+          },
+          "action": {
+            "type": "string",
+            "description": "Mathematical operation (SUM or PRODUCT)",
+            "enum": ["SUM", "PRODUCT"],
+            "example": "PRODUCT"
+          }
+        },
+        "required": ["action", "name", "requiredTasks", "taskCategory", "type", "value"]
+      },
+      "CreateDateRuleDTO": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "description": "Type of the date rule", "enum": ["date"], "example": "date" },
+          "value": { "type": "number", "format": "double" },
           "name": {
             "type": "string",
             "description": "Descriptive name of the rule",
@@ -4401,36 +3001,48 @@
             "enum": ["SUM", "PRODUCT"],
             "example": "PRODUCT"
           },
-          "value": {
-            "type": "number",
-            "format": "double",
-            "description": "Positive value or multiplier",
-            "example": 2
-          },
-          "conditionType": {
+          "rangeStart": {
             "type": "string",
-            "description": "Trigger condition for the bonus rule",
-            "enum": ["WEEKEND", "BIRTHDAY", "DATE_RANGE"],
-            "example": "WEEKEND"
+            "description": "The (inclusive) completion window start in MM-DD format",
+            "example": "10-01",
+            "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
           },
-          "startDate": {
+          "rangeEnd": {
             "type": "string",
-            "format": "date",
-            "description": "Start date (required if conditionType is DATE_RANGE)",
-            "example": "2026-10-01"
-          },
-          "endDate": {
-            "type": "string",
-            "format": "date",
-            "description": "End date (required if conditionType is DATE_RANGE)",
-            "example": "2026-10-31"
+            "description": "The (exclusive) completion window end in MM-DD format",
+            "example": "10-31",
+            "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
           }
         },
-        "required": ["action", "conditionType", "name", "value"]
+        "required": ["action", "name", "rangeEnd", "rangeStart", "type", "value"]
       },
-      "BonusRuleDTO": {
+      "CreateWeekendRuleDTO": {
         "type": "object",
-        "description": "Details of a registered group bonus rule",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of the weekend rule",
+            "enum": ["weekend"],
+            "example": "weekend"
+          },
+          "action": {
+            "type": "string",
+            "description": "Mathematical operation (SUM or PRODUCT)",
+            "enum": ["SUM", "PRODUCT"],
+            "example": "PRODUCT"
+          },
+          "name": {
+            "type": "string",
+            "description": "Descriptive name of the rule",
+            "example": "Weekend Double Points"
+          },
+          "value": { "type": "number", "format": "double" }
+        },
+        "required": ["action", "name", "type", "value"]
+      },
+      "BirthdayRuleDTO": {
+        "type": "object",
+        "description": "Bonus rule that applies on the member's birthday",
         "properties": {
           "id": {
             "type": "integer",
@@ -4444,28 +3056,16 @@
             "description": "Identifier of the group the rule belongs to",
             "example": 1
           },
+          "type": {
+            "type": "string",
+            "description": "Concrete type of the bonus rule",
+            "enum": ["birthday"],
+            "example": "birthday"
+          },
           "name": {
             "type": "string",
             "description": "Descriptive name of the rule",
-            "example": "Weekend Double Points"
-          },
-          "conditionType": {
-            "type": "string",
-            "description": "Trigger condition configured",
-            "enum": ["WEEKEND", "BIRTHDAY", "DATE_RANGE"],
-            "example": "WEEKEND"
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date",
-            "description": "Start date for date range condition",
-            "example": "2026-10-01"
-          },
-          "endDate": {
-            "type": "string",
-            "format": "date",
-            "description": "End date for date range condition",
-            "example": "2026-10-31"
+            "example": "Birthday Double Points"
           },
           "action": {
             "type": "string",
@@ -4473,12 +3073,166 @@
             "enum": ["SUM", "PRODUCT"],
             "example": "PRODUCT"
           },
-          "value": {
-            "type": "number",
-            "format": "double",
-            "description": "Value or multiplier applied",
-            "example": 2
+          "value": { "type": "number", "format": "double", "description": "Value or multiplier applied", "example": 2 },
+          "active": {
+            "type": "boolean",
+            "description": "Indicates whether the rule is currently active for the group",
+            "example": true
+          }
+        }
+      },
+      "BonusRuleDTO": {
+        "type": "object",
+        "description": "Details of a registered group bonus rule",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "birthday": "#/components/schemas/BirthdayRuleDTO",
+            "combo": "#/components/schemas/ComboRuleDTO",
+            "date": "#/components/schemas/DateRuleDTO",
+            "weekend": "#/components/schemas/WeekendRuleDTO"
+          }
+        },
+        "oneOf": [
+          { "$ref": "#/components/schemas/BirthdayRuleDTO" },
+          { "$ref": "#/components/schemas/ComboRuleDTO" },
+          { "$ref": "#/components/schemas/DateRuleDTO" },
+          { "$ref": "#/components/schemas/WeekendRuleDTO" }
+        ]
+      },
+      "ComboRuleDTO": {
+        "type": "object",
+        "description": "Bonus rule that rewards completing a combination of tasks. Progress resets weekly.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique identifier of the bonus rule",
+            "example": 10
           },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identifier of the group the rule belongs to",
+            "example": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "Concrete type of the bonus rule",
+            "enum": ["combo"],
+            "example": "combo"
+          },
+          "taskCategory": {
+            "type": "string",
+            "description": "The category to which the combo applies",
+            "example": "Chores"
+          },
+          "requiredTasks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tasks required in the current week; progress resets weekly",
+            "example": 3,
+            "minimum": 2
+          },
+          "name": { "type": "string", "description": "Descriptive name of the rule", "example": "Weekly Combo" },
+          "action": {
+            "type": "string",
+            "description": "Mathematical operation applied",
+            "enum": ["SUM", "PRODUCT"],
+            "example": "PRODUCT"
+          },
+          "value": { "type": "number", "format": "double", "description": "Value or multiplier applied", "example": 2 },
+          "active": {
+            "type": "boolean",
+            "description": "Indicates whether the rule is currently active for the group",
+            "example": true
+          }
+        },
+        "required": ["taskCategory"]
+      },
+      "DateRuleDTO": {
+        "type": "object",
+        "description": "Bonus rule that applies within a yearly date range",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique identifier of the bonus rule",
+            "example": 10
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identifier of the group the rule belongs to",
+            "example": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "Concrete type of the bonus rule",
+            "enum": ["date"],
+            "example": "date"
+          },
+          "name": { "type": "string", "description": "Descriptive name of the rule", "example": "October bonus" },
+          "action": {
+            "type": "string",
+            "description": "Mathematical operation applied",
+            "enum": ["SUM", "PRODUCT"],
+            "example": "SUM"
+          },
+          "value": { "type": "number", "format": "double", "description": "Value or multiplier applied", "example": 5 },
+          "active": {
+            "type": "boolean",
+            "description": "Indicates whether the rule is currently active for the group",
+            "example": true
+          },
+          "rangeStart": {
+            "type": "string",
+            "description": "The (inclusive) completion window start in MM-DD format",
+            "example": "10-01",
+            "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+          },
+          "rangeEnd": {
+            "type": "string",
+            "description": "The (exclusive) completion window end in MM-DD format",
+            "example": "10-31",
+            "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+          }
+        }
+      },
+      "WeekendRuleDTO": {
+        "type": "object",
+        "description": "Bonus rule that applies on weekends (Saturday or Sunday)",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique identifier of the bonus rule",
+            "example": 10
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identifier of the group the rule belongs to",
+            "example": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "Concrete type of the bonus rule",
+            "enum": ["weekend"],
+            "example": "weekend"
+          },
+          "name": {
+            "type": "string",
+            "description": "Descriptive name of the rule",
+            "example": "Weekend Double Points"
+          },
+          "action": {
+            "type": "string",
+            "description": "Mathematical operation applied",
+            "enum": ["SUM", "PRODUCT"],
+            "example": "PRODUCT"
+          },
+          "value": { "type": "number", "format": "double", "description": "Value or multiplier applied", "example": 2 },
           "active": {
             "type": "boolean",
             "description": "Indicates whether the rule is currently active for the group",
@@ -4545,11 +3299,7 @@
             "enum": ["IMAGE", "VIDEO", "DOCUMENT"],
             "example": "IMAGE"
           },
-          "categoryName": {
-            "type": "string",
-            "description": "Category of the task",
-            "example": "MyCategory"
-          }
+          "categoryName": { "type": "string", "description": "Category of the task", "example": "MyCategory" }
         }
       },
       "UpdateMemberRoleDTO": {
@@ -4569,11 +3319,7 @@
         "type": "object",
         "description": "A user's membership and role in a group",
         "properties": {
-          "username": {
-            "type": "string",
-            "description": "Username of the group member",
-            "example": "johndoe123"
-          },
+          "username": { "type": "string", "description": "Username of the group member", "example": "johndoe123" },
           "role": {
             "type": "string",
             "description": "Role assigned to the member in this group",
@@ -4625,40 +3371,20 @@
       "UserDTO": {
         "type": "object",
         "properties": {
-          "username": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "balance": {
-            "type": "number",
-            "format": "double"
-          }
+          "username": { "type": "string" },
+          "displayName": { "type": "string" },
+          "email": { "type": "string" },
+          "balance": { "type": "number", "format": "double" }
         }
       },
       "PublicUserDTO": {
         "type": "object",
-        "properties": {
-          "username": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          }
-        }
+        "properties": { "username": { "type": "string" }, "displayName": { "type": "string" } }
       },
       "HistoricalTaskValuationDTO": {
         "type": "object",
         "properties": {
-          "timestamp": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The time when the task was valued"
-          },
+          "timestamp": { "type": "string", "format": "date-time", "description": "The time when the task was valued" },
           "value": {
             "type": "number",
             "format": "double",
@@ -4668,6 +3394,17 @@
           }
         },
         "required": ["timestamp", "value"]
+      },
+      "PointMovementDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "type": { "type": "string", "enum": ["TRANSFER", "TASK", "BONUS"] },
+          "reason": { "type": "string" },
+          "description": { "type": "string" },
+          "amount": { "type": "number", "format": "double" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
       },
       "LeaderboardEntryDTO": {
         "type": "object",
@@ -4680,23 +3417,16 @@
             "example": 1,
             "minimum": 1
           },
-          "username": {
-            "type": "string",
-            "description": "Username of the group member",
-            "example": "ezequiel"
-          },
-          "displayName": {
-            "type": "string",
-            "description": "Display name of the group member",
-            "example": "Ezequiel"
-          },
+          "username": { "type": "string", "description": "Username of the group member", "example": "ezequiel" },
+          "displayName": { "type": "string", "description": "Display name of the group member", "example": "Ezequiel" },
           "points": {
             "type": "number",
             "format": "double",
             "description": "Total points awarded to the member in this group",
             "example": 120.5
           }
-        }
+        },
+        "required": ["displayName", "points", "position", "username"]
       },
       "InvitationDetailsDTO": {
         "type": "object",
@@ -4715,12 +3445,6 @@
         }
       }
     },
-    "securitySchemes": {
-      "BearerAuthentication": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
-      }
-    }
+    "securitySchemes": { "BearerAuthentication": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } }
   }
 }

@@ -1,5 +1,6 @@
-package ar.uba.fi.ingsoft1.product_example.model.bonusrule;
+package ar.uba.fi.ingsoft1.product_example.services.repositories;
 
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
