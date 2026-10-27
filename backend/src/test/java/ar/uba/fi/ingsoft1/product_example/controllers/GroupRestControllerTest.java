@@ -17,9 +17,11 @@ import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupLeavePreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardEntryDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupLeaveService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
@@ -74,6 +76,9 @@ class GroupRestControllerTest {
 
     @MockitoBean
     private GroupService groupService;
+
+    @MockitoBean
+    private GroupLeaveService groupLeaveService;
 
     @MockitoBean
     private GroupInvitationService groupInvitationService;
@@ -559,5 +564,67 @@ class GroupRestControllerTest {
         doThrow(new GroupNotFoundException(GROUP_ID)).when(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
 
         mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNotFound());
+    }
+
+    /* ====== LEAVE GROUP TESTS - SCRUM-137 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void leaveGroupReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/groups/1/members/me")).andExpect(status().isNoContent());
+
+        verify(groupLeaveService).leaveGroup(GROUP_ID, GROUP_MEMBER, null);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void leaveGroupPassesSelectedNewOwner() throws Exception {
+        mockMvc.perform(delete("/groups/1/members/me").queryParam("newOwnerUsername", GROUP_MEMBER_USERNAME))
+                .andExpect(status().isNoContent());
+
+        verify(groupLeaveService).leaveGroup(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER_USERNAME);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void leaveGroupWithConflictReturnsConflict() throws Exception {
+        String message = "You are the only member of this group and cannot leave it";
+        doThrow(new CannotLeaveGroupException(message)).when(groupLeaveService).leaveGroup(GROUP_ID, GROUP_ADMIN, null);
+
+        mockMvc.perform(delete("/groups/1/members/me"))
+                .andExpectAll(status().isConflict(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void leaveGroupForNonMemberReturnsForbidden() throws Exception {
+        String message = "The user doesn't belong to the group";
+        doThrow(new InsufficientGroupPermissionsException(message))
+                .when(groupLeaveService)
+                .leaveGroup(GROUP_ID, OUTSIDER, null);
+
+        mockMvc.perform(delete("/groups/1/members/me"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getLeavePreviewReturnsGroupBalance() throws Exception {
+        when(groupLeaveService.getLeavePreview(GROUP_ID, GROUP_MEMBER)).thenReturn(new GroupLeavePreviewDTO(30.0));
+
+        mockMvc.perform(get("/groups/1/leave-preview"))
+                .andExpectAll(status().isOk(), jsonPath("$.groupBalance").value(30.0));
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void getLeavePreviewForNonMemberReturnsForbidden() throws Exception {
+        String message = "The user doesn't belong to the group";
+        doThrow(new InsufficientGroupPermissionsException(message))
+                .when(groupLeaveService)
+                .getLeavePreview(GROUP_ID, OUTSIDER);
+
+        mockMvc.perform(get("/groups/1/leave-preview"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
     }
 }

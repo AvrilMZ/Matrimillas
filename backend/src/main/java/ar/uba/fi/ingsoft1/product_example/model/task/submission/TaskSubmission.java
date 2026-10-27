@@ -98,6 +98,7 @@ public class TaskSubmission {
 
     public List<GroupMember> getEligibleReviewers() {
         List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
+                .filter(GroupMember::isActive)
                 .filter(member -> member.getRole().canReview())
                 .filter(member -> !member.getUser()
                         .getUsername()

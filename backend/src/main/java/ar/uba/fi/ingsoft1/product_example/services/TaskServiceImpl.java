@@ -93,7 +93,7 @@ public class TaskServiceImpl implements TaskService {
             throws NoSuchEntityException, MissingPermissionsException {
         groupService.requireMember(groupId, userId);
         Optional<GroupMember> creator = filter.creatorUsername()
-                .flatMap(username -> groupMemberRepository.findByGroupIdAndUsername(groupId, username));
+                .flatMap(username -> groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(groupId, username));
         return getTasksForGroup(groupId).stream()
                 .filter(task -> filter.title()
                         .map(title -> task.getTitle().toLowerCase().contains(title.toLowerCase()))
@@ -187,7 +187,7 @@ public class TaskServiceImpl implements TaskService {
                 throw new MissingPermissionsException("Only the activity creator can assign another participant.");
             }
             target = groupMemberRepository
-                    .findByGroupIdAndUsername(groupId, username)
+                    .findByGroupIdAndUsernameAndActiveTrue(groupId, username)
                     .orElseThrow(() -> new NoSuchEntityException(username));
         }
 

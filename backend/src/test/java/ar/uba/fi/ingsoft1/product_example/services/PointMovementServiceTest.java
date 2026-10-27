@@ -94,7 +94,8 @@ class PointMovementServiceTest {
 
     @Test
     void recordMovementSavesMovementWithMember() {
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, USERNAME)).thenReturn(Optional.of(member));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, USERNAME))
+                .thenReturn(Optional.of(member));
 
         pointMovementService.recordMovement(
                 GROUP_ID, USERNAME, PointMovementType.BONUS, "Bono", "Bono de cumpleaños", 10.0);
@@ -112,7 +113,8 @@ class PointMovementServiceTest {
 
     @Test
     void recordMovementFailsWhenMemberMissing() {
-        when(groupMemberRepository.findByGroupIdAndUsername(GROUP_ID, USERNAME)).thenReturn(Optional.empty());
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, USERNAME))
+                .thenReturn(Optional.empty());
 
         assertThrows(
                 NoSuchElementException.class,

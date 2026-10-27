@@ -18,4 +18,13 @@ public interface PointMovementRepository extends JpaRepository<PointMovement, Lo
             """)
     List<PointMovement> findByMember_Group_IdAndMember_User_UsernameOrderByCreatedAtDesc(
             @Param("groupId") Long groupId, @Param("username") String username);
+
+    @Query(
+            """
+            SELECT coalesce(sum(m.amount), 0)
+            FROM PointMovement m
+            WHERE m.member.group.id = :groupId
+              AND m.member.user.id = :userId
+            """)
+    double sumAmountByGroupIdAndMemberUserId(@Param("groupId") Long groupId, @Param("userId") Long userId);
 }

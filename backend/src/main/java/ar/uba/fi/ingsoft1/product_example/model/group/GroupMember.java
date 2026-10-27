@@ -40,6 +40,9 @@ public class GroupMember {
     @Column(nullable = false)
     private GroupRole role;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<Task> tasks = new ArrayList<>();
 
@@ -74,6 +77,15 @@ public class GroupMember {
 
     public void changeRole(GroupRole newRole) {
         this.role = newRole;
+    }
+
+    public void leave() {
+        this.active = false;
+    }
+
+    public void reactivate(GroupRole role) {
+        this.active = true;
+        this.role = role;
     }
 
     public PointMovement addPointMovement(PointMovementType type, String reason, String description, double amount) {

@@ -48,7 +48,7 @@ public class TransferServiceImpl implements TransferService {
         }
 
         User receiver = userService.findByUsername(toUsername).orElseThrow(() -> new UserNotFoundException(toUsername));
-        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, receiver.getId())) {
+        if (!groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(groupId, receiver.getId())) {
             throw new MemberNotFoundException(groupId, toUsername);
         }
 

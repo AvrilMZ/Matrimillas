@@ -270,7 +270,7 @@ class TaskServiceTest {
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(groupMemberRepository.findByGroupIdAndUsername(
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
                         GROUP_ID, reviewer.getUser().getUsername()))
                 .thenReturn(Optional.of(reviewer));
         when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
@@ -325,7 +325,7 @@ class TaskServiceTest {
                 previousAssignment, "assignedAt", Instant.now().minus(Duration.ofHours(23)));
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(groupMemberRepository.findByGroupIdAndUsername(
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
                         GROUP_ID, reviewer.getUser().getUsername()))
                 .thenReturn(Optional.of(reviewer));
         when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
@@ -604,7 +604,8 @@ class TaskServiceTest {
         when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))
                 .thenReturn(false);
         when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(groupMemberRepository.findByGroupIdAndRoleIn(eq(GROUP_ID), any())).thenReturn(List.of(reviewer));
+        when(groupMemberRepository.findByGroupIdAndRoleInAndActiveTrue(eq(GROUP_ID), any()))
+                .thenReturn(List.of(reviewer));
         when(submissionRepository.save(submission)).thenReturn(submission);
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);

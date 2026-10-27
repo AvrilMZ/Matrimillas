@@ -20,9 +20,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
             """)
     Optional<GroupMember> findByIdForUpdate(@Param("id") Long id);
 
-    List<GroupMember> findByGroupId(Long groupId);
+    List<GroupMember> findByGroupIdAndActiveTrue(Long groupId);
 
-    List<GroupMember> findByUserId(Long userId);
+    List<GroupMember> findByUserIdAndActiveTrue(Long userId);
 
     @Query(
             """
@@ -31,16 +31,22 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     JOIN gm.user u
     WHERE gm.group.id = :groupId
       AND u.username = :username
+      AND gm.active = true
     """)
-    Optional<GroupMember> findByGroupIdAndUsername(@Param("groupId") Long groupId, @Param("username") String username);
+    Optional<GroupMember> findByGroupIdAndUsernameAndActiveTrue(
+            @Param("groupId") Long groupId, @Param("username") String username);
 
-    List<GroupMember> findByUserIdAndGroup_NameContainingIgnoreCase(Long userId, String namePart);
+    List<GroupMember> findByUserIdAndGroup_NameContainingIgnoreCaseAndActiveTrue(Long userId, String namePart);
 
-    List<GroupMember> findByGroupIdAndRoleIn(Long groupId, Collection<GroupRole> roles);
+    List<GroupMember> findByGroupIdAndRoleInAndActiveTrue(Long groupId, Collection<GroupRole> roles);
+
+    Optional<GroupMember> findByGroupIdAndUserIdAndActiveTrue(Long groupId, Long userId);
 
     Optional<GroupMember> findByGroupIdAndUserId(Long groupId, Long userId);
 
-    boolean existsByGroupIdAndUserId(Long groupId, Long userId);
+    boolean existsByGroupIdAndUserIdAndActiveTrue(Long groupId, Long userId);
+
+    long countByGroupIdAndActiveTrue(Long groupId);
 
     @Query(
             """
@@ -55,6 +61,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
         on participant.participant = member
         and participant.task.group.id = :groupId
     where member.group.id = :groupId
+      and member.active = true
     group by member.user.id, member.user.username, member.user.displayName
     order by coalesce(sum(participant.pointsAwarded), 0) desc, member.user.displayName asc
     """)
