@@ -44,7 +44,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
         return groupMemberRepository
-                .findByGroupIdAndUserId(groupId, userId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
                 .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
     }
 
