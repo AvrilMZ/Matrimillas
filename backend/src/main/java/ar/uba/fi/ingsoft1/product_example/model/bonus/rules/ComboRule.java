@@ -4,7 +4,10 @@ import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -72,7 +75,18 @@ public non-sealed class ComboRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return false;
+        var submissionDate = submission.getCreatedAt().atZone(ZoneOffset.UTC).toLocalDate();
+        var currentWeekStart = submissionDate.with(java.time.DayOfWeek.MONDAY).atStartOfDay(ZoneOffset.UTC);
+        var currentWeekEnd = currentWeekStart.plusWeeks(1);
+
+        var completedTasksCount = submission.getSubmitter().getSubmissions().stream()
+                .filter(s -> s.getTask().getGroupCategory().equals(this.groupCategory))
+                .filter(s -> s.getCreatedAt().isAfter(Instant.from(currentWeekStart))
+                        && s.getCreatedAt().isBefore(Instant.from(currentWeekEnd)))
+                .filter(s -> s.getStatus() == TaskSubmissionStatus.APPROVED)
+                .count();
+
+        return completedTasksCount == requiredTasks;
     }
 
     public void setCategory(GroupCategory groupCategory) {

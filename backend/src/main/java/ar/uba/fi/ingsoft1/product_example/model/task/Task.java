@@ -207,16 +207,8 @@ public class Task {
                 .toList();
     }
 
-    public boolean distributePoints() {
-        if (pointsDistributed) return false;
-        double totalPoints = getAverageValuation();
-        double pointsPerParticipant = totalPoints / participantAssignments.size();
-        for (TaskParticipant participant : participantAssignments) {
-            participant.setPointsAwarded(pointsPerParticipant);
-            participant.getParticipant().getUser().credit(pointsPerParticipant);
-        }
+    public void markPointsDistributed() {
         pointsDistributed = true;
-        return true;
     }
 
     public double getAverageValuation() {

@@ -5,10 +5,20 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Mathematical operation type to apply on base points")
 public enum BonusAction {
     @Schema(description = "Adds a fixed amount of points")
-    SUM,
+    SUM {
+        @Override
+        public double apply(double basePoints, double value) {
+            return basePoints + value;
+        }
+    },
 
     @Schema(description = "Multiplies base points by a factor")
-    PRODUCT;
+    PRODUCT {
+        @Override
+        public double apply(double basePoints, double value) {
+            return basePoints * value;
+        }
+    };
 
     /**
      * Validates that the value is coherent with the operation:
@@ -21,4 +31,6 @@ public enum BonusAction {
         }
         return this == SUM || value > 0;
     }
+
+    public abstract double apply(double basePoints, double value);
 }
