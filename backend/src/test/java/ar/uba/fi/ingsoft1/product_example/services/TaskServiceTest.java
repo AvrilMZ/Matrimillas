@@ -62,7 +62,7 @@ class TaskServiceTest {
 
     private TaskRepository taskRepository;
     private GroupRepository groupRepository;
-    private GroupServiceImpl groupService;
+    private GroupService groupService;
     private TaskSubmissionRepository submissionRepository;
     private TaskReviewRepository reviewRepository;
     private GroupMemberRepository groupMemberRepository;

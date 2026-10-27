@@ -31,7 +31,7 @@ public class RewardServiceTest {
 
     private RewardRepository rewardRepository;
     private GroupRepository groupRepository;
-    private GroupServiceImpl groupService;
+    private GroupService groupService;
 
     private RewardService rewardService;
 

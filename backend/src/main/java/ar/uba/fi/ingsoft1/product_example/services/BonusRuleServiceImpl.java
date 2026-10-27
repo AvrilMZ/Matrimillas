@@ -38,7 +38,7 @@ public class BonusRuleServiceImpl implements BonusRuleService {
 
     private final BonusRuleRepository bonusRuleRepository;
     private final GroupRepository groupRepository;
-    private final GroupServiceImpl groupService;
+    private final GroupService groupService;
     private final BonusRuleMapper bonusRuleMapper;
 
     @Transactional(readOnly = true)

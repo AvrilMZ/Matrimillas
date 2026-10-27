@@ -23,7 +23,7 @@ public class RewardServiceImpl implements RewardService {
 
     private final RewardRepository rewardRepository;
     private final GroupRepository groupRepository;
-    private final GroupServiceImpl groupService;
+    private final GroupService groupService;
 
     @Override
     public RewardDTO createReward(Long groupId, RewardCreateDTO dto, Long userId)

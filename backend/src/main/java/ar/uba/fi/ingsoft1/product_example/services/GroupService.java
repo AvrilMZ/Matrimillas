@@ -14,6 +14,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface GroupService {
+    GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException;
+
+    GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException;
+
+    GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException;
 
     List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, Long userId);
 

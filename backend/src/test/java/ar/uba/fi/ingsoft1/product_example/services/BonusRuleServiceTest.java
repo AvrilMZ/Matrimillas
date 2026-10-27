@@ -64,7 +64,7 @@ class BonusRuleServiceTest {
 
     private BonusRuleRepository bonusRuleRepository;
     private GroupRepository groupRepository;
-    private GroupServiceImpl groupService;
+    private GroupService groupService;
     private BonusRuleMapper bonusRuleMapper;
 
     private BonusRuleServiceImpl bonusRuleService;
