@@ -49,7 +49,7 @@ public class RewardServiceImpl implements RewardService {
         }
         groupService.requireMember(groupId, userId);
 
-        return rewardRepository.findAllByGroupId(groupId).stream()
+        return rewardRepository.findAllByGroupIdOrderByCostAscNameAsc(groupId).stream()
                 .map(RewardMapper::toRewardDTO)
                 .toList();
     }

@@ -129,7 +129,7 @@ public class RewardServiceTest {
     @Test
     void getRewardsReturnsGroupAvailableRewardsForMember() throws Exception {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(rewardRepository.findAllByGroupId(GROUP_ID))
+        when(rewardRepository.findAllByGroupIdOrderByCostAscNameAsc(GROUP_ID))
                 .thenReturn(List.of(reward(10L, "Cinema", 50), reward(11L, "Go out with friends", 30)));
 
         List<RewardDTO> result = rewardService.getRewards(GROUP_ID, MEMBER_ID);
@@ -145,7 +145,7 @@ public class RewardServiceTest {
     @Test
     void getRewardsWithoutRewardsReturnsEmptyList() throws Exception {
         when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
-        when(rewardRepository.findAllByGroupId(GROUP_ID)).thenReturn(List.of());
+        when(rewardRepository.findAllByGroupIdOrderByCostAscNameAsc(GROUP_ID)).thenReturn(List.of());
 
         List<RewardDTO> result = rewardService.getRewards(GROUP_ID, MEMBER_ID);
 
@@ -162,7 +162,7 @@ public class RewardServiceTest {
 
         assertThrows(MissingPermissionsException.class, () -> rewardService.getRewards(GROUP_ID, OUTSIDER_ID));
 
-        verify(rewardRepository, never()).findAllByGroupId(any(Long.class));
+        verify(rewardRepository, never()).findAllByGroupIdOrderByCostAscNameAsc(any(Long.class));
     }
 
     @Test
@@ -172,6 +172,6 @@ public class RewardServiceTest {
         assertThrows(NoSuchEntityException.class, () -> rewardService.getRewards(MISSING_GROUP_ID, MEMBER_ID));
 
         verify(groupService, never()).requireMember(any(Long.class), any());
-        verify(rewardRepository, never()).findAllByGroupId(any(Long.class));
+        verify(rewardRepository, never()).findAllByGroupIdOrderByCostAscNameAsc(any(Long.class));
     }
 }
