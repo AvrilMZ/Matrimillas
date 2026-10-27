@@ -1,6 +1,8 @@
 import { UseQueryResult } from "@tanstack/react-query";
 import { ReactNode } from "react";
 
+import { getApiErrorMessage } from "@/config/api-error";
+
 type Props<T> = {
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
@@ -12,7 +14,7 @@ export function QueryBoundary<T>({ query, children }: Props<T>) {
     return <p>Loading...</p>;
   }
   if (query.isError) {
-    return <p>Something went wrong: {query.error.message}</p>;
+    return <p>Something went wrong: {getApiErrorMessage(query.error)}</p>;
   }
   return <>{children(query.data)}</>;
 }
