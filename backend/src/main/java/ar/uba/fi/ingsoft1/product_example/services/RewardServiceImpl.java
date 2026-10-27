@@ -30,13 +30,13 @@ public class RewardServiceImpl implements RewardService {
             throws NoSuchEntityException, MissingPermissionsException, DuplicateEntityException {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         groupService.requireAdmin(groupId, userId);
+        String name = dto.name().trim();
 
-        if (rewardRepository.existsByGroupIdAndNameIgnoringCase(groupId, dto.name())) {
-            throw new DuplicateEntityException(
-                    dto.name(), "A reward with the name '%s' already exists".formatted(dto.name()));
+        if (rewardRepository.existsByGroupIdAndNameIgnoringCase(groupId, name)) {
+            throw new DuplicateEntityException(name, "A reward with the name '%s' already exists".formatted(name));
         }
 
-        Reward newReward = rewardRepository.save(new Reward(group, dto.name(), dto.cost()));
+        Reward newReward = rewardRepository.save(new Reward(group, name, dto.cost()));
         return RewardMapper.toRewardDTO(newReward);
     }
 
