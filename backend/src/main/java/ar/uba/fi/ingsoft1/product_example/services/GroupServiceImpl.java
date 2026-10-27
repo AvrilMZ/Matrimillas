@@ -84,7 +84,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, Long userId) {
         return groupMemberRepository
-                .findByUserIdAndGroup_NameContainingIgnoreCase(
+                .findByUserIdAndGroup_NameContainingIgnoreCaseAndActiveTrue(
                         userId, filter.name().orElse(""))
                 .stream()
                 .map(GroupMember::getGroup)
@@ -115,7 +115,8 @@ public class GroupServiceImpl implements GroupService {
 
     List<GroupMember> getMembers(long groupId) throws GroupNotFoundException {
         if (!groupRepository.existsById(groupId)) throw new GroupNotFoundException(groupId);
-        return groupMemberRepository.findByGroupId(groupId).stream().toList();
+        return groupMemberRepository.findByGroupIdAndActiveTrue(groupId).stream()
+                .toList();
     }
 
     @Override
@@ -149,7 +150,7 @@ public class GroupServiceImpl implements GroupService {
         requireAdmin(groupId, requesterId);
 
         GroupMember target = groupMemberRepository
-                .findByGroupIdAndUserId(groupId, targetId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, targetId)
                 .orElseThrow(() -> new MemberNotFoundException(groupId, String.valueOf(targetId)));
 
         if (target.isAdmin()) {
@@ -221,7 +222,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public boolean groupMemberHasRole(long groupId, Long userId, GroupRole role) {
         return groupMemberRepository
-                .findByGroupIdAndUserId(groupId, userId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
                 .map(member -> member.getRole().compareTo(role) <= 0)
                 .orElse(false);
     }
@@ -278,7 +279,7 @@ public class GroupServiceImpl implements GroupService {
             throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException {
         groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         GroupMember inviter = groupMemberRepository
-                .findByGroupIdAndUserId(groupId, inviterId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, inviterId)
                 .orElseThrow(() ->
                         new InsufficientGroupPermissionsException("Only a group administrator can invite members"));
 
@@ -287,7 +288,7 @@ public class GroupServiceImpl implements GroupService {
         }
 
         User invitedUser = userService.findById(invitedId);
-        if (groupMemberRepository.existsByGroupIdAndUserId(groupId, invitedId)) {
+        if (groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(groupId, invitedId)) {
             // FIXME use a domain exception
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
         }
