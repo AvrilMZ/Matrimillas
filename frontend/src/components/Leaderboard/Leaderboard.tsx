@@ -59,7 +59,7 @@ export const Leaderboard = ({ groupId }: LeaderboardProps) => {
                 </span>
                 <span className={styles.name}>{entry.displayName}</span>
                 {isCurrentUser && <span className={styles.currentBadge}>You</span>}
-                <span className={styles.points}>{numberFormatter.format(entry.points ?? 0)} pts</span>
+                <span className={styles.points}>{numberFormatter.format(entry.points)} pts</span>
               </li>
             );
           })}
