@@ -25,7 +25,7 @@ public class PointMovementServiceImpl implements PointMovementService {
     public void recordMovement(
             Long groupId, String username, PointMovementType type, String reason, String description, double amount) {
         GroupMember member = groupMemberRepository
-                .findByGroupIdAndUsername(groupId, username)
+                .findByGroupIdAndUsernameAndActiveTrue(groupId, username)
                 .orElseThrow(
                         () -> new NoSuchElementException("Member not found: " + username + " in group " + groupId));
         PointMovement movement = new PointMovement(member, type, reason, description, amount);

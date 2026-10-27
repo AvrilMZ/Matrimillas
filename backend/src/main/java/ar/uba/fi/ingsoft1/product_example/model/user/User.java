@@ -74,6 +74,10 @@ public class User implements UserDetails, UserCredentials {
         this.balance += amount;
     }
 
+    public void losePoints(double amount) {
+        this.balance -= amount;
+    }
+
     public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
         double result = this.balance - amount;
         if (result < -debtLimit) {

@@ -148,13 +148,28 @@ class GroupInvitationServiceTest {
      */
     @Test
     void acceptInvitationWhenAlreadyAMemberIsRejected() {
+        GroupMember alreadyMember = group.addMember(invitedUser, GroupRole.ADMIN);
         when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(aPendingInvitation()));
-        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, INVITED)).thenReturn(true);
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, INVITED)).thenReturn(Optional.of(alreadyMember));
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
         verify(groupMemberRepository, never()).save(any(GroupMember.class));
+    }
+
+    @Test
+    void acceptInvitationReactivatesAnInactiveMember() throws Exception {
+        GroupMember formerMember = group.addMember(invitedUser, GroupRole.ADMIN);
+        formerMember.leave();
+        when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(aPendingInvitation()));
+        when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, INVITED)).thenReturn(Optional.of(formerMember));
+
+        invitationService.acceptInvitation(RAW_TOKEN, INVITED);
+
+        assertTrue(formerMember.isActive());
+        assertEquals(GroupRole.MEMBER, formerMember.getRole());
+        verify(groupMemberRepository).save(formerMember);
     }
 }
