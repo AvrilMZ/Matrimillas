@@ -384,7 +384,7 @@ public class TaskServiceImpl implements TaskService {
             return;
         }
 
-        double totalPoints = task.getAverageValuation();
+        double totalPoints = task.getValuation();
         double pointsPerParticipant =
                 totalPoints / task.getParticipantAssignments().size();
         for (TaskParticipant participant : task.getParticipantAssignments()) {
