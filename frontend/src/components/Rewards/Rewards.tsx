@@ -1,7 +1,11 @@
-import { useGetRewards } from "@/api/model";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { getGetRewardsQueryKey, useGetMembers, useGetRewards, useGetUser } from "@/api/model";
+import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
 
-import { QueryBoundary } from "../QueryBoundary/QueryBoundary";
+import { RewardForm } from "./RewardForm";
 import styles from "./Rewards.module.css";
 
 type RewardsProps = {
@@ -10,9 +14,37 @@ type RewardsProps = {
 
 export const Rewards = ({ groupId }: RewardsProps) => {
   const rewardQuery = useGetRewards(groupId, { fetcher: orvalFetcher });
+  const userQuery = useGetUser({ fetcher: orvalFetcher });
+  const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
+  const queryClient = useQueryClient();
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+
+  const currentUsername = userQuery.data?.data.username;
+  const isAdmin =
+    membersQuery.data?.data.some((member) => member.username === currentUsername && member.role === "ADMIN") ?? false;
+
+  const invalidateRewards = () => queryClient.invalidateQueries({ queryKey: getGetRewardsQueryKey(groupId) });
 
   return (
     <section className={styles.container} aria-label="Rewards">
+      {isAdmin && !isFormOpen && (
+        <button className={styles.primaryButton} type="button" onClick={() => setIsFormOpen(true)}>
+          New reward
+        </button>
+      )}
+
+      {isFormOpen && (
+        <RewardForm
+          groupId={groupId}
+          onCancel={() => setIsFormOpen(false)}
+          onCreated={() => {
+            setIsFormOpen(false);
+            invalidateRewards();
+          }}
+        />
+      )}
+
       <QueryBoundary query={rewardQuery}>
         {(response) => {
           const rewards = response.data;
