@@ -42,6 +42,33 @@ public class GroupServiceImpl implements GroupService {
     }
 
     @Override
+    public GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
+        return groupMemberRepository
+                .findByGroupIdAndUserId(groupId, userId)
+                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+    }
+
+    @Override
+    public GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, userId);
+        if (!member.canManageGroup()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Insufficient Permissions: Only the admin of the group can do this action");
+        }
+        return member;
+    }
+
+    @Override
+    public GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, userId);
+        if (!member.canReview()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Insufficient Permissions: Admin or Reviewer role is required.");
+        }
+        return member;
+    }
+
+    @Override
     public List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException {
         requireMember(groupId, requesterId);
@@ -109,30 +136,6 @@ public class GroupServiceImpl implements GroupService {
                         rows.get(i).displayName(),
                         rows.get(i).points()))
                 .toList();
-    }
-
-    GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
-        return groupMemberRepository
-                .findByGroupIdAndUserId(groupId, userId)
-                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
-    }
-
-    GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, userId);
-        if (!member.canManageGroup()) {
-            throw new InsufficientGroupPermissionsException(
-                    "Insufficient Permissions: Only the admin of the group can do this action");
-        }
-        return member;
-    }
-
-    GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, userId);
-        if (!member.canReview()) {
-            throw new InsufficientGroupPermissionsException(
-                    "Insufficient Permissions: Admin or Reviewer role is required.");
-        }
-        return member;
     }
 
     @Override

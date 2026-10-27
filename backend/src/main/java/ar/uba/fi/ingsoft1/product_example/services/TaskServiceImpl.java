@@ -40,7 +40,7 @@ public class TaskServiceImpl implements TaskService {
 
     private final TaskRepository taskRepository;
     private final GroupRepository groupRepository;
-    private final GroupServiceImpl groupService;
+    private final GroupService groupService;
     private final TaskSubmissionRepository submissionRepository;
     private final TaskReviewRepository reviewRepository;
     private final GroupMemberRepository groupMemberRepository;

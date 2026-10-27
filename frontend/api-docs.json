@@ -7,6 +7,8 @@
     { "name": "Evidence" },
     { "name": "Group Categories" },
     { "name": "Groups" },
+    { "name": "Movements" },
+    { "name": "Rewards" },
     { "name": "Sessions" },
     { "name": "Tasks" },
     { "name": "Transfers" },
@@ -873,6 +875,124 @@
           "201": {
             "description": "Task created",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaskDTO" } } }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
+    "/groups/{groupId}/rewards": {
+      "get": {
+        "tags": ["Rewards"],
+        "summary": "List group rewards",
+        "description": "Returns all available rewards of the group.",
+        "operationId": "getRewards",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "Unique identifier of the group",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "The request is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "404": {
+            "description": "Group not found",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have permission",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
+              }
+            }
+          },
+          "200": {
+            "description": "Rewards returned",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RewardDTO" } }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      },
+      "post": {
+        "tags": ["Rewards"],
+        "summary": "Create a reward",
+        "description": "Allows the group administrator to create a reward.",
+        "operationId": "createReward",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "Unique identifier of the group",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RewardCreateDTO" } } },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Missing name or cost, or cost is not positive",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "409": {
+            "description": "A reward with that name already exists",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/ConflictProblemDetail" } }
+            }
+          },
+          "404": {
+            "description": "Group not found",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have permission",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
+              }
+            }
+          },
+          "201": {
+            "description": "Reward created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RewardDTO" } } }
           },
           "401": {
             "description": "Authentication is required",
@@ -1915,6 +2035,55 @@
         "security": [{ "BearerAuthentication": [] }]
       }
     },
+    "/groups/{groupId}/movements": {
+      "get": {
+        "tags": ["Movements"],
+        "operationId": "getMovements",
+        "parameters": [
+          { "name": "groupId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "400": {
+            "description": "The request is invalid or malformed",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/InvalidRequestResponse" } }
+            }
+          },
+          "404": {
+            "description": "The requested entity was not found",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/EntityNotFoundProblemDetail" } }
+            },
+            "x-exception-class": ["ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException"]
+          },
+          "403": {
+            "description": "The authenticated user does not have permission",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/MissingPermissionsProblemDetail" }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PointMovementDTO" } }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/InvalidCredentialsProblemDetail" }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuthentication": [] }]
+      }
+    },
     "/groups/{groupId}/leaderboard": {
       "get": {
         "tags": ["Groups"],
@@ -2640,6 +2809,39 @@
         },
         "required": ["approvalMethod", "categoryName", "dueDate", "priority", "title"]
       },
+      "RewardCreateDTO": {
+        "type": "object",
+        "description": "Data required to create a reward for a group",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Descriptive name of the reward",
+            "example": "Go out with friends"
+          },
+          "cost": { "type": "integer", "format": "int32", "description": "Positive cost of the reward", "example": 50 }
+        },
+        "required": ["cost", "name"]
+      },
+      "RewardDTO": {
+        "type": "object",
+        "description": "Available reward of a group that a member can get by spending points",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique identifier of the reward",
+            "example": 1
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identifier of the group the reward belongs to",
+            "example": 1
+          },
+          "name": { "type": "string", "description": "Name of the reward", "example": "Go out with friends" },
+          "cost": { "type": "integer", "format": "int32", "description": "Cost in points of the reward", "example": 50 }
+        }
+      },
       "InvitationRequestDTO": {
         "type": "object",
         "description": "User to invite to a group",
@@ -3192,6 +3394,17 @@
           }
         },
         "required": ["timestamp", "value"]
+      },
+      "PointMovementDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "type": { "type": "string", "enum": ["TRANSFER", "TASK", "BONUS"] },
+          "reason": { "type": "string" },
+          "description": { "type": "string" },
+          "amount": { "type": "number", "format": "double" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
       },
       "LeaderboardEntryDTO": {
         "type": "object",

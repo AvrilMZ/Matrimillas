@@ -7,13 +7,13 @@
 import * as zod from 'zod';
 
 export const PointMovementDTO = zod.object({
-  "id": zod.int().optional().describe('Unique identifier of the movement'),
-  "type": zod.enum(['TRANSFER', 'TASK', 'BONUS']).optional().describe('Type of movement'),
-  "reason": zod.string().optional().describe('Short reason for the movement'),
-  "description": zod.string().optional().describe('Human-readable description of the movement'),
-  "amount": zod.number().optional().describe('Amount of points (positive or negative)'),
-  "createdAt": zod.iso.datetime({"offset":true}).optional().describe('When the movement happened')
-}).describe('A point movement record for a group member');
+  "id": zod.int().optional(),
+  "type": zod.enum(['TRANSFER', 'TASK', 'BONUS']).optional(),
+  "reason": zod.string().optional(),
+  "description": zod.string().optional(),
+  "amount": zod.number().optional(),
+  "createdAt": zod.iso.datetime({"offset":true}).optional()
+});
 
 export type PointMovementDTO = zod.input<typeof PointMovementDTO>;
 export type PointMovementDTOOutput = zod.output<typeof PointMovementDTO>;

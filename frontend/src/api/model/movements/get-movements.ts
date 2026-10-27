@@ -23,14 +23,21 @@ import type {
 import type {
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
   MissingPermissionsProblemDetail,
   PointMovementDTO
 } from '../../schemas';
 
 
+
 export type getMovementsResponse200 = {
   data: PointMovementDTO[]
   status: 200
+}
+
+export type getMovementsResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
 }
 
 export type getMovementsResponse401 = {
@@ -51,20 +58,18 @@ export type getMovementsResponse404 = {
 export type getMovementsResponseSuccess = (getMovementsResponse200) & {
   headers: Headers;
 };
-export type getMovementsResponseError = (getMovementsResponse401 | getMovementsResponse403 | getMovementsResponse404) & {
+export type getMovementsResponseError = (getMovementsResponse400 | getMovementsResponse401 | getMovementsResponse403 | getMovementsResponse404) & {
   headers: Headers;
 };
 
 export const getGetMovementsUrl = (groupId: number,) => {
 
 
+
+
   return `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/movements`
 }
 
-/**
- * Most recent movements first.
- * @summary List the current user's point movements in a group
- */
 export const getMovements = async (groupId: number, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getMovementsResponseSuccess> => {
 
   const res = await (fetchFn ?? fetch)(getGetMovementsUrl(groupId),
@@ -92,13 +97,16 @@ export const getMovements = async (groupId: number, options?: RequestInit, fetch
 
 
 
+
+
 export const getGetMovementsQueryKey = (groupId: number,) => {
     return [
     `${window._env_.baseApiUrl || import.meta.env.VITE_BASE_API_URL}/groups/${groupId}/movements`
     ] as const;
     }
 
-export const getGetMovementsQueryOptions = <TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+
+export const getGetMovementsQueryOptions = <TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -113,39 +121,39 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 
 
 
-
    return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetMovementsQueryResult = NonNullable<Awaited<ReturnType<typeof getMovements>>>
-export type GetMovementsQueryError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+export type GetMovementsQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
 
 
-export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData>> & Pick<
-       DefinedInitialDataOptions<
-         Awaited<ReturnType<typeof getMovements>>,
-         TError,
-         Awaited<ReturnType<typeof getMovements>>
-       > , 'initialData'
-     >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMovements>>,
+          TError,
+          Awaited<ReturnType<typeof getMovements>>
+        > , 'initialData'
+      >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData>> & Pick<
-       UndefinedInitialDataOptions<
-         Awaited<ReturnType<typeof getMovements>>,
-         TError,
-         Awaited<ReturnType<typeof getMovements>>
-       > , 'initialData'
-     >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMovements>>,
+          TError,
+          Awaited<ReturnType<typeof getMovements>>
+        > , 'initialData'
+      >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+
+export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMovements>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -156,6 +164,9 @@ export function useGetMovements<TData = Awaited<ReturnType<typeof getMovements>>
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
 
 
 
