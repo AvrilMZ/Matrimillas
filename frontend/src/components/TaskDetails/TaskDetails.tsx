@@ -81,6 +81,9 @@ export const TaskDetails = ({
   onViewSubmissions,
 }: TaskDetailsProps) => {
   const due = getDueInfo(task.dueDate);
+  const isActive = task.status === "ACTIVE";
+  const hasParticipants = task.participants.length > 0;
+  const isFull = task.participants.length >= task.maxParticipants;
   const isParticipant = task.participants.some((participant) => participant.username === currentUsername);
   const assignableMembers = members.filter(
     (member) => member.username && !task.participants.some((participant) => participant.username === member.username),
@@ -139,21 +142,31 @@ export const TaskDetails = ({
             {task.participants.length} / {task.maxParticipants}
           </dd>
           <span>
-            {task.participants
-              .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
-              .join(", ")}
+            {hasParticipants
+              ? task.participants
+                  .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
+                  .join(", ")
+              : "No participants yet. Group members can join."}
           </span>
         </div>
       </dl>
 
       <div className={styles.actions}>
-        {!isParticipant && (
+        {!isParticipant && isActive && !isFull && (
           <button className={styles.primaryButton} type="button" onClick={onJoin} disabled={assignmentPending}>
             Join activity
           </button>
         )}
+        {!isParticipant && isActive && isFull && <p>This activity is full.</p>}
         {isParticipant && <p>You are assigned to this activity.</p>}
-        {canAssignOthers && assignableMembers.length > 0 && (
+        {!hasParticipants && isActive && (
+          <p>
+            {canAssignOthers
+              ? "No one has joined yet. Join or assign a participant to enable submissions."
+              : "No one has joined yet. Join this activity to enable submissions."}
+          </p>
+        )}
+        {canAssignOthers && isActive && !isFull && assignableMembers.length > 0 && (
           <>
             <label>
               Assign a group member
@@ -176,7 +189,12 @@ export const TaskDetails = ({
             </button>
           </>
         )}
-        <button className={styles.primaryButton} type="button" onClick={onSubmit}>
+        <button
+          className={styles.primaryButton}
+          type="button"
+          onClick={onSubmit}
+          disabled={!isParticipant || !hasParticipants || !isActive}
+        >
           Submit task
         </button>
         <button className={styles.secondaryButton} type="button" onClick={onViewSubmissions}>

@@ -9,3 +9,30 @@
   display: flex;
   flex-direction: column;
 }
+
+.description {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.checkboxOptions {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.checkboxOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.checkboxOption input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+}
