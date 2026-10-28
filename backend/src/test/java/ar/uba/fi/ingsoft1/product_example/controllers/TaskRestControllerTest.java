@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -25,6 +26,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.HistoricalTaskValuationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
@@ -39,6 +41,7 @@ import java.util.Date;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -387,5 +390,24 @@ class TaskRestControllerTest {
                                 {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household"}
                                 """))
                 .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void createTaskAcceptsSelectedParticipants() throws Exception {
+        when(taskService.createTaskWithUser(eq(GROUP_ID), eq(1L), any())).thenReturn(taskDTO());
+
+        mockMvc.perform(
+                        post("/groups/1/tasks")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":2,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household","initialValue":5,"participantUsernames":["user_1","user_3"]}
+                                """))
+                .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
+
+        var captor = ArgumentCaptor.forClass(CreateTaskDTO.class);
+        verify(taskService).createTaskWithUser(eq(GROUP_ID), eq(1L), captor.capture());
+        assertEquals(List.of(CREATOR, REVIEWER), captor.getValue().participantUsernames());
     }
 }

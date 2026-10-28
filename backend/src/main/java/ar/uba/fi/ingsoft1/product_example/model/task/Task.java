@@ -178,7 +178,6 @@ public class Task {
             throw new IllegalArgumentException("maxParticipants must be at least 1");
         }
         this.maxParticipants = maxParticipants;
-        this.participantAssignments.add(new TaskParticipant(this, creator));
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
