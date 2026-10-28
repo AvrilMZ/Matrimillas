@@ -102,8 +102,19 @@
   background: var(--color-danger-soft);
 }
 
-.leaveGroupButton {
+.groupActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
   margin-top: 1.25rem;
+}
+
+.leaveGroupButton,
+.kickMemberButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.6rem 1rem;
   border: 1px solid var(--color-danger-border);
   border-radius: 0.5rem;
@@ -112,15 +123,25 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .leaveGroupButton:hover,
-.leaveGroupButton:focus-visible {
+.leaveGroupButton:focus-visible,
+.kickMemberButton:hover,
+.kickMemberButton:focus-visible {
   border-color: var(--color-danger);
   background: var(--color-danger-alpha-10);
 }
 
-.leaveDialog {
+.leaveGroupButton:disabled,
+.kickMemberButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.leaveDialog,
+.kickDialog {
   width: min(100% - 2rem, 26rem);
   margin: auto;
   padding: 1.25rem;
@@ -132,34 +153,42 @@
   box-shadow: var(--shadow-dialog);
 }
 
-.leaveDialog::backdrop {
+.leaveDialog::backdrop,
+.kickDialog::backdrop {
   background: var(--overlay-backdrop-strong);
   backdrop-filter: blur(3px);
 }
 
-.leaveForm {
+.leaveForm,
+.kickForm {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
 }
 
-.leaveTitle {
+.leaveTitle,
+.kickTitle {
   margin: 0;
   font-size: 1.2rem;
 }
 
 .leaveMessage,
+.kickMessage,
 .leaveWarning,
-.leaveError {
+.kickWarning,
+.leaveError,
+.kickError {
   margin: 0;
   line-height: 1.5;
 }
 
-.leaveWarning {
+.leaveWarning,
+.kickWarning {
   color: var(--color-danger);
 }
 
-.leaveLabel {
+.leaveLabel,
+.kickLabel {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -168,7 +197,8 @@
   font-weight: 700;
 }
 
-.leaveSelect {
+.leaveSelect,
+.kickSelect {
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--color-border-strong);
   border-radius: 0.5rem;
@@ -177,16 +207,19 @@
   font: inherit;
 }
 
-.leaveSelect:focus-visible {
+.leaveSelect:focus-visible,
+.kickSelect:focus-visible {
   outline: 2px solid var(--color-accent-border);
   outline-offset: 2px;
 }
 
-.leaveError {
+.leaveError,
+.kickError {
   color: var(--color-danger);
 }
 
-.leaveActions {
+.leaveActions,
+.kickActions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
@@ -194,7 +227,9 @@
 }
 
 .leaveCancel,
-.leaveConfirm {
+.kickCancel,
+.leaveConfirm,
+.kickConfirm {
   padding: 0.55rem 0.9rem;
   border-radius: 0.5rem;
   font: inherit;
@@ -202,29 +237,36 @@
   cursor: pointer;
 }
 
-.leaveCancel {
+.leaveCancel,
+.kickCancel {
   border: 1px solid var(--color-border-strong);
   color: var(--color-text-primary);
   background: transparent;
 }
 
-.leaveConfirm {
+.leaveConfirm,
+.kickConfirm {
   border: 1px solid var(--color-danger);
   color: var(--color-danger-on-soft);
   background: var(--color-danger);
 }
 
 .leaveCancel:hover,
-.leaveCancel:focus-visible {
+.leaveCancel:focus-visible,
+.kickCancel:hover,
+.kickCancel:focus-visible {
   background: var(--color-bg-tag);
 }
 
 .leaveConfirm:hover,
-.leaveConfirm:focus-visible {
+.leaveConfirm:focus-visible,
+.kickConfirm:hover,
+.kickConfirm:focus-visible {
   background: var(--color-danger-deep);
 }
 
-.leaveConfirm:disabled {
+.leaveConfirm:disabled,
+.kickConfirm:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -235,6 +277,17 @@
   }
 
   .roleSelect {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .groupActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .leaveGroupButton,
+  .kickMemberButton {
     grid-column: 1 / -1;
     width: 100%;
   }

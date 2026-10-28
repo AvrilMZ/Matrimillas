@@ -21,6 +21,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupLeavePreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardEntryDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupKickService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupLeaveService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -79,6 +80,9 @@ class GroupRestControllerTest {
 
     @MockitoBean
     private GroupLeaveService groupLeaveService;
+
+    @MockitoBean
+    private GroupKickService groupKickService;
 
     @MockitoBean
     private GroupInvitationService groupInvitationService;
@@ -626,5 +630,50 @@ class GroupRestControllerTest {
 
         mockMvc.perform(get("/groups/1/leave-preview"))
                 .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    /* ====== KICK MEMBER TESTS - SCRUM-137 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void kickMemberReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/groups/1/members/{username}", GROUP_MEMBER_USERNAME))
+                .andExpect(status().isNoContent());
+
+        verify(groupKickService).kickMember(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER_USERNAME);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void kickMemberSelfReturnsConflict() throws Exception {
+        String message = "You cannot kick yourself from the group. Use leave instead if you want to exit.";
+        doThrow(new CannotKickSelfException())
+                .when(groupKickService)
+                .kickMember(GROUP_ID, GROUP_ADMIN, GROUP_ADMIN_USERNAME);
+
+        mockMvc.perform(delete("/groups/1/members/{username}", GROUP_ADMIN_USERNAME))
+                .andExpectAll(status().isConflict(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void kickMemberByNonAdminReturnsForbidden() throws Exception {
+        String message = "Insufficient Permissions: Only the admin of the group can do this action";
+        doThrow(new InsufficientGroupPermissionsException(message))
+                .when(groupKickService)
+                .kickMember(GROUP_ID, GROUP_MEMBER, GROUP_MEMBER_USERNAME);
+
+        mockMvc.perform(delete("/groups/1/members/{username}", GROUP_MEMBER_USERNAME))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void kickMemberUnknownTargetReturnsNotFound() throws Exception {
+        doThrow(new MemberNotFoundException(GROUP_ID, "nonexistent"))
+                .when(groupKickService)
+                .kickMember(GROUP_ID, GROUP_ADMIN, "nonexistent");
+
+        mockMvc.perform(delete("/groups/1/members/{username}", "nonexistent")).andExpectAll(status().isNotFound());
     }
 }

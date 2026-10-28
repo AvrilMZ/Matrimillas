@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { getGetMembersQueryKey, useChangeMemberRole, useGetMembers, useGetUser } from "@/api/model";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./GroupMembers.module.css";
+import { KickMemberDialog } from "./KickMemberDialog";
 import { LeaveGroupDialog } from "./LeaveGroupDialog";
 
 type GroupMembersProps = {
@@ -24,6 +26,7 @@ export const GroupMembers = ({ groupId }: GroupMembersProps) => {
     },
   });
   const currentUsername = userQuery.data?.data.username;
+  const [kickDialogOpen, setKickDialogOpen] = useState(false);
 
   return (
     <section className={styles.container} aria-label="Group members">
@@ -36,6 +39,10 @@ export const GroupMembers = ({ groupId }: GroupMembersProps) => {
           if (members.length === 0) {
             return <p className={styles.emptyState}>This group has no members.</p>;
           }
+
+          const kickableMembers = members.filter(
+            (member) => member.role !== "ADMIN" && member.username !== currentUsername,
+          );
 
           return (
             <>
@@ -71,15 +78,37 @@ export const GroupMembers = ({ groupId }: GroupMembersProps) => {
                   </li>
                 ))}
               </ul>
-              {currentMember && currentMember.username && (
-                <LeaveGroupDialog
-                  groupId={groupId}
-                  currentUsername={currentMember.username}
-                  currentUserBalance={userQuery.data?.data.balance ?? 0}
-                  isAdmin={currentMember.role === "ADMIN"}
-                  members={members}
-                />
-              )}
+              <div className={styles.groupActions}>
+                {currentMember && currentMember.username && (
+                  <LeaveGroupDialog
+                    groupId={groupId}
+                    currentUsername={currentMember.username}
+                    currentUserBalance={userQuery.data?.data.balance ?? 0}
+                    isAdmin={currentMember.role === "ADMIN"}
+                    members={members}
+                  />
+                )}
+                {canChangeRoles && kickableMembers.length > 0 && (
+                  <>
+                    <button
+                      className={styles.kickMemberButton}
+                      type="button"
+                      onClick={() => setKickDialogOpen(true)}
+                      disabled={roleMutation.isPending}
+                      aria-label="Kick a member"
+                    >
+                      Kick member
+                    </button>
+                    <KickMemberDialog
+                      groupId={groupId}
+                      members={kickableMembers}
+                      open={kickDialogOpen}
+                      onClose={() => setKickDialogOpen(false)}
+                      onKicked={() => setKickDialogOpen(false)}
+                    />
+                  </>
+                )}
+              </div>
             </>
           );
         }}

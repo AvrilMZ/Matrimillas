@@ -4,12 +4,14 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException;
+import ar.uba.fi.ingsoft1.product_example.model.group.CannotKickSelfException;
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotLeaveGroupException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupKickService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupLeaveService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
@@ -39,6 +41,7 @@ class GroupRestController {
 
     private final GroupService groupService;
     private final GroupLeaveService groupLeaveService;
+    private final GroupKickService groupKickService;
     private final GroupInvitationService groupInvitationService;
     private final TaskService taskService;
     private final UserService userService;
@@ -232,6 +235,25 @@ class GroupRestController {
             throws GroupNotFoundException, MissingPermissionsException, CannotLeaveGroupException,
                     MemberNotFoundException {
         groupLeaveService.leaveGroup(groupId, user.userId(), newOwnerUsername);
+    }
+
+    @DeleteMapping("/{groupId}/members/{username}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Kick a member from the group")
+    @ApiResponse(responseCode = "204", description = "Member kicked successfully")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not the group administrator")
+    @ApiResponse(responseCode = "404", description = "Group or member not found")
+    @ApiResponse(responseCode = "409", description = "The authenticated user tries to kick themselves")
+    public void kickMember(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    long groupId,
+            @Parameter(description = "Username of the member to kick", example = "johndoe123", required = true)
+                    @PathVariable
+                    String username,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException, CannotKickSelfException,
+                    MemberNotFoundException {
+        groupKickService.kickMember(groupId, user.userId(), username);
     }
 
     @GetMapping("/{groupId}/leave-preview")
