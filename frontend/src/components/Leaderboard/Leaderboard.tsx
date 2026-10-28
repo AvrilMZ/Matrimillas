@@ -1,4 +1,5 @@
-import {LeaderboardEntryDTO, useGetLeaderboard, useGetUser} from "@/api/model";
+import { useGetLeaderboard, useGetUser } from "@/api/model";
+import { LeaderboardEntryDTO } from "@/api/schemas";
 import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -50,7 +51,7 @@ export const Leaderboard = ({ groupId }: LeaderboardProps) => {
         <p className={styles.empty}>No members to rank yet.</p>
       ) : (
         <ol className={styles.list}>
-          {leaderboard.map((entry : LeaderboardEntryDTO) => {
+          {leaderboard.map((entry: LeaderboardEntryDTO) => {
             const isCurrentUser = Boolean(currentUsername && entry.username === currentUsername);
             return (
               <li className={styles.row} data-current={isCurrentUser} key={entry.username}>
