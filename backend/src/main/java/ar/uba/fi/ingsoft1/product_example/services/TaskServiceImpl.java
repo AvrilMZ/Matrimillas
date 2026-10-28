@@ -11,7 +11,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.*;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
-import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.TaskValuation;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import java.nio.file.Path;
@@ -384,7 +384,7 @@ public class TaskServiceImpl implements TaskService {
             return;
         }
 
-        double totalPoints = task.getAverageValuation();
+        double totalPoints = task.getValuation();
         double pointsPerParticipant =
                 totalPoints / task.getParticipantAssignments().size();
         for (TaskParticipant participant : task.getParticipantAssignments()) {
@@ -473,8 +473,12 @@ public class TaskServiceImpl implements TaskService {
                 .toList();
 
         for (var task : activeTasks) {
-            var historicalValuation = new HistoricalTaskValuation(task, Instant.now(), task.getAverageValuation());
-            historicalTaskValuationRepository.save(historicalValuation);
+            var currentValuation = task.getValuations().stream()
+                    .mapToLong(TaskValuation::getScore)
+                    .average()
+                    .orElse(task.getValuation());
+
+            historicalTaskValuationRepository.save(task.addHistoricalValuation(Instant.now(), currentValuation));
         }
     }
 

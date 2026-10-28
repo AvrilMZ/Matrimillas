@@ -21,6 +21,6 @@ public class TaskMapper {
                 task.getEvidenceType().orElse(null),
                 task.getGroupCategory().getName(),
                 task.getCreator().getUser().getUsername(),
-                task.getAverageValuation());
+                task.getValuation());
     }
 }

@@ -47,7 +47,7 @@ class TaskValuationTest {
     @Test
     void taskIsValuedByItsCreatorWhenCreated() {
         assertEquals(1, task.getValuations().size());
-        assertEquals((double) INITIAL_VALUATION, task.getAverageValuation());
+        assertEquals((double) INITIAL_VALUATION, task.getValuation());
     }
 
     @Test
@@ -55,7 +55,8 @@ class TaskValuationTest {
         task.setValuation(member, 20L);
 
         assertEquals(2, task.getValuations().size());
-        assertEquals(15.0, task.getAverageValuation());
+        // The valuation doesnt update until the next close
+        assertEquals(INITIAL_VALUATION, task.getValuation());
     }
 
     @Test
@@ -63,7 +64,7 @@ class TaskValuationTest {
         task.setValuation(creator, 42L);
 
         assertEquals(1, task.getValuations().size());
-        assertEquals(42L, task.getAverageValuation());
+        assertEquals(INITIAL_VALUATION, task.getValuation());
     }
 
     @Test

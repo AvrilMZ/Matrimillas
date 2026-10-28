@@ -5,16 +5,13 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
 import ar.uba.fi.ingsoft1.product_example.model.task.valuation.TaskValuation;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -93,6 +90,14 @@ public class Task {
 
     public List<TaskValuation> getValuations() {
         return Collections.unmodifiableList(valuations);
+    }
+
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<HistoricalTaskValuation> historicalValuations = new ArrayList<>();
+
+    public List<HistoricalTaskValuation> getHistoricalValuations() {
+        return Collections.unmodifiableList(historicalValuations);
     }
 
     @Column(nullable = false)
@@ -179,6 +184,7 @@ public class Task {
         this.priority = priority;
         this.evidenceType = evidenceType;
 
+        addHistoricalValuation(Instant.now(), initialValuation);
         setValuation(creator, initialValuation);
     }
 
@@ -208,12 +214,14 @@ public class Task {
     }
 
     public void markPointsDistributed() {
-        pointsDistributed = true;
+        this.pointsDistributed = true;
     }
 
-    public double getAverageValuation() {
-        long sum = valuations.stream().mapToLong(TaskValuation::getScore).sum();
-        return (double) sum / valuations.size();
+    public double getValuation() {
+        return historicalValuations.stream()
+                .max(Comparator.comparing(HistoricalTaskValuation::getClosingTime))
+                .map(HistoricalTaskValuation::getValue)
+                .orElse(0.0);
     }
 
     public void setCategory(GroupCategory groupCategory) {
@@ -242,6 +250,12 @@ public class Task {
         }
 
         return valuation;
+    }
+
+    public HistoricalTaskValuation addHistoricalValuation(Instant closingTime, double value) {
+        HistoricalTaskValuation historicalValuation = new HistoricalTaskValuation(this, closingTime, value);
+        historicalValuations.add(historicalValuation);
+        return historicalValuation;
     }
 
     public TaskStatus getStatus() {

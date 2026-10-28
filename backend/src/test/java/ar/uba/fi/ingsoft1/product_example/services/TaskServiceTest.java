@@ -789,7 +789,7 @@ class TaskServiceTest {
         verify(taskValuationRepository).save(any());
         assertEquals(1, task.getValuations().size());
         assertEquals(25L, task.getValuations().getFirst().getScore());
-        assertEquals(25.0, task.getAverageValuation());
+        assertEquals(INITIAL_VALUATION, task.getValuation());
     }
 
     @Test
@@ -801,7 +801,7 @@ class TaskServiceTest {
         atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 30, REVIEWER));
 
         assertEquals(2, task.getValuations().size());
-        assertEquals(20.0, task.getAverageValuation());
+        assertEquals(INITIAL_VALUATION, task.getValuation());
         verify(taskValuationRepository).save(any());
     }
 
@@ -815,7 +815,7 @@ class TaskServiceTest {
         atInstant(VOTING_OPEN, () -> taskService.createOrUpdateTaskValuation(TASK_ID, 40, CREATOR));
 
         assertEquals(1, task.getValuations().size());
-        assertEquals(40.0, task.getAverageValuation());
+        assertEquals(INITIAL_VALUATION, task.getValuation());
         verify(taskValuationRepository, times(2)).save(any());
     }
 

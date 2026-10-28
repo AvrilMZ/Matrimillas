@@ -66,19 +66,14 @@ class TaskValuationIntegrationTest {
                     .andExpect(status().isOk());
         }
 
-        // the valuation of the member replaces the initial one
-        mockMvc.perform(get("/groups/{groupId}/tasks", groupId).header("Authorization", bearer(accessToken)))
-                .andExpectAll(
-                        status().isOk(), jsonPath("$[?(@.taskId == " + taskId + ")].averageValuation", hasItem(9.0)));
-
         // when the voting period closes the average valuation of the task becomes part of its history
         ReflectionTestUtils.invokeMethod(taskService, "saveTaskValuationsAtClose");
 
         mockMvc.perform(get("/tasks/{taskId}/valuations", taskId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.length()").value(1),
-                        jsonPath("$[0].value").value(9));
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[1].value").value(9));
     }
 
     @Test
