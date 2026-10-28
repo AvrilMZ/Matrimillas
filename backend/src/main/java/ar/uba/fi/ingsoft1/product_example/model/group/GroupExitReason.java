@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.group;
 
 public enum GroupExitReason {
-    VOLUNTARY_LEAVE
+    VOLUNTARY_LEAVE,
+    EXPULSION
 }

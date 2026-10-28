@@ -3,6 +3,7 @@ export * from './create-group';
 export * from './invite';
 export * from './accept-invitation';
 export * from './change-member-role';
+export * from './kick-member';
 export * from './leave-group';
 export * from './change-debt-limit';
 export * from './get-group-by-id';
