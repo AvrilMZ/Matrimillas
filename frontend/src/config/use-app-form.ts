@@ -2,6 +2,7 @@ import { createFormHook } from "@tanstack/react-form";
 
 import { FormContainer } from "@/components/form-components/FormContainer/FormContainer";
 import {
+  CheckboxGroupField,
   DateField,
   FileField,
   MonthDayField,
@@ -24,6 +25,7 @@ export const { useAppForm } = createFormHook({
     NumberField,
     FileField,
     SelectField,
+    CheckboxGroupField,
   },
   formComponents: {
     FormContainer,

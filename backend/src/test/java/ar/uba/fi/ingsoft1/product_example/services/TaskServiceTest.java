@@ -145,6 +145,7 @@ class TaskServiceTest {
                 EvidenceType.IMAGE,
                 initialValue);
         ReflectionTestUtils.setField(task, "id", TASK_ID);
+        assertTrue(task.addParticipant(creator));
     }
 
     @Test
@@ -170,7 +171,8 @@ class TaskServiceTest {
                         TaskPriority.LOW,
                         Optional.empty(),
                         "Household",
-                        10L));
+                        10L,
+                        List.of()));
 
         assertEquals("Clean kitchen", result.title());
         assertEquals(1, result.maxParticipants());
@@ -201,7 +203,8 @@ class TaskServiceTest {
                         TaskPriority.LOW,
                         Optional.empty(),
                         "Household",
-                        null));
+                        null,
+                        List.of()));
 
         assertEquals(5, result.averageValuation());
         verify(taskRepository).save(any(Task.class));
@@ -226,8 +229,272 @@ class TaskServiceTest {
                                 TaskPriority.LOW,
                                 Optional.empty(),
                                 "Missing",
-                                10L)));
+                                10L,
+                                List.of())));
         verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void createsTaskWithoutParticipantsWhenNoneSelected() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                CREATOR,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        null,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.LOW,
+                        Optional.empty(),
+                        "Household",
+                        10L,
+                        null));
+
+        assertEquals(List.of(), result.participants());
+        assertEquals(1, result.maxParticipants());
+        verify(taskParticipantRepository, never())
+                .findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(any(), any());
+    }
+
+    @Test
+    void createsTaskWithSelectedParticipants() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
+                        GROUP_ID, creator.getUser().getUsername()))
+                .thenReturn(Optional.of(creator));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
+                        GROUP_ID, reviewer.getUser().getUsername()))
+                .thenReturn(Optional.of(reviewer));
+        when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                CREATOR,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        2,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.LOW,
+                        Optional.empty(),
+                        "Household",
+                        10L,
+                        List.of(
+                                creator.getUser().getUsername(),
+                                reviewer.getUser().getUsername())));
+
+        assertEquals(
+                List.of(creator.getUser().getUsername(), reviewer.getUser().getUsername()),
+                result.participants().stream().map(TaskParticipantDTO::username).toList());
+        assertEquals(2, result.maxParticipants());
+    }
+
+    @Test
+    void defaultsMaxParticipantsToSelectedParticipantsWhenOmitted() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
+                        GROUP_ID, creator.getUser().getUsername()))
+                .thenReturn(Optional.of(creator));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
+                        GROUP_ID, reviewer.getUser().getUsername()))
+                .thenReturn(Optional.of(reviewer));
+        when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                CREATOR,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        null,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.LOW,
+                        Optional.empty(),
+                        "Household",
+                        10L,
+                        List.of(
+                                creator.getUser().getUsername(),
+                                reviewer.getUser().getUsername())));
+
+        assertEquals(2, result.maxParticipants());
+    }
+
+    @Test
+    void rejectsTaskCreationWhenSelectedParticipantsExceedCapacity() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.createTaskWithUser(
+                        GROUP_ID,
+                        CREATOR,
+                        new CreateTaskDTO(
+                                "Clean kitchen",
+                                1,
+                                1,
+                                new Date(System.currentTimeMillis() + 86_400_000),
+                                ApprovalMethod.NO_APPROVAL_NEEDED,
+                                TaskPriority.LOW,
+                                Optional.empty(),
+                                "Household",
+                                10L,
+                                List.of(
+                                        creator.getUser().getUsername(),
+                                        reviewer.getUser().getUsername()))));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void rejectsTaskCreationWhenSelectedParticipantDoesNotBelongToGroup() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, "outsider"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                NoSuchEntityException.class,
+                () -> taskService.createTaskWithUser(
+                        GROUP_ID,
+                        CREATOR,
+                        new CreateTaskDTO(
+                                "Clean kitchen",
+                                1,
+                                1,
+                                new Date(System.currentTimeMillis() + 86_400_000),
+                                ApprovalMethod.NO_APPROVAL_NEEDED,
+                                TaskPriority.LOW,
+                                Optional.empty(),
+                                "Household",
+                                10L,
+                                List.of("outsider"))));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void rejectsTaskCreationWhenSelectedParticipantIsInCategoryCooldown() throws Exception {
+        var previousAssignment = new TaskParticipant(task, reviewer);
+        ReflectionTestUtils.setField(
+                previousAssignment, "assignedAt", Instant.now().minus(Duration.ofHours(23)));
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(
+                        GROUP_ID, reviewer.getUser().getUsername()))
+                .thenReturn(Optional.of(reviewer));
+        when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
+        when(taskParticipantRepository.findFirstByParticipantAndTask_GroupCategoryOrderByAssignedAtDesc(
+                        reviewer, category))
+                .thenReturn(Optional.of(previousAssignment));
+
+        assertThrows(
+                ConflictException.class,
+                () -> taskService.createTaskWithUser(
+                        GROUP_ID,
+                        CREATOR,
+                        new CreateTaskDTO(
+                                "Clean kitchen",
+                                1,
+                                1,
+                                new Date(System.currentTimeMillis() + 86_400_000),
+                                ApprovalMethod.NO_APPROVAL_NEEDED,
+                                TaskPriority.LOW,
+                                Optional.empty(),
+                                "Household",
+                                10L,
+                                List.of(reviewer.getUser().getUsername()))));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void memberCanJoinTaskCreatedWithoutParticipants() throws Exception {
+        var openTask = createTask("Open task", new Date(System.currentTimeMillis() + 86_400_000));
+        ReflectionTestUtils.setField(openTask, "id", TASK_ID);
+        when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(openTask));
+        when(taskRepository.save(openTask)).thenReturn(openTask);
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
+
+        var assigned = taskService.assignParticipantWithUser(TASK_ID, null, REVIEWER);
+
+        assertEquals(
+                List.of(reviewer.getUser().getUsername()),
+                assigned.participants().stream()
+                        .map(TaskParticipantDTO::username)
+                        .toList());
+        verify(taskRepository).save(openTask);
+    }
+
+    @Test
+    void rejectsSubmissionWhenTaskHasNoParticipants() throws Exception {
+        var openTask = createTask("Open task", new Date(System.currentTimeMillis() + 86_400_000));
+        ReflectionTestUtils.setField(openTask, "id", TASK_ID);
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(openTask));
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
+
+        var error = assertThrows(
+                ConflictException.class,
+                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
+
+        assertTrue(error.getMessage().contains("no participants"));
+        verify(submissionRepository, never()).save(any(TaskSubmission.class));
+        verify(fileService, never()).storeFile(any(), any(), any());
+    }
+
+    @Test
+    void rejectsSubmissionWhenSubmitterIsNotAParticipant() throws Exception {
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), REVIEWER));
+
+        verify(submissionRepository, never()).save(any(TaskSubmission.class));
+        verify(fileService, never()).storeFile(any(), any(), any());
+    }
+
+    @Test
+    void distributingPointsWithoutParticipantsThrowsConflict() throws Exception {
+        var openTask = createTask("Open task", new Date(System.currentTimeMillis() + 86_400_000));
+        openTask.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission submission = new TaskSubmission(openTask, creator, null, "Done");
+
+        assertThrows(ConflictException.class, () -> taskService.distributePointsIfApproved(submission));
+        verify(taskRepository, never()).save(openTask);
     }
 
     @Test
@@ -450,6 +717,8 @@ class TaskServiceTest {
 
     @Test
     void adminOnlyReviewerCannotSubmitTaskWithApprovalNeeded() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        assertTrue(task.addParticipant(reviewer));
         when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
@@ -485,7 +754,7 @@ class TaskServiceTest {
     }
 
     @Test
-    void distributesRemainderInAssignmentOrder() {
+    void distributesRemainderInAssignmentOrder() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 3);
         var anotherUser =
                 new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER);

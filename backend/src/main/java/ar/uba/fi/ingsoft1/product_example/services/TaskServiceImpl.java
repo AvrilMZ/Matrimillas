@@ -150,8 +150,16 @@ public class TaskServiceImpl implements TaskService {
         taskCreator = groupMemberRepository
                 .findByIdForUpdate(taskCreator.getId())
                 .orElseThrow(() -> new NoSuchEntityException(creatorId));
-        ensureCategoryCooldownElapsed(category, taskCreator);
-        int maxParticipants = dto.maxParticipants() == null ? 1 : dto.maxParticipants();
+
+        var participantUsernames = dto.participantUsernames() == null
+                ? List.<String>of()
+                : dto.participantUsernames().stream().distinct().toList();
+        int maxParticipants =
+                dto.maxParticipants() == null ? Math.max(1, participantUsernames.size()) : dto.maxParticipants();
+        if (participantUsernames.size() > maxParticipants) {
+            throw new ConflictException("Maximum participants must be at least the number of selected participants.");
+        }
+
         long initialValue = dto.initialValue() == null ? 5L : dto.initialValue();
         var task = new Task(
                 group,
@@ -166,7 +174,19 @@ public class TaskServiceImpl implements TaskService {
                 dto.evidenceType().orElse(null),
                 initialValue);
 
-        task.setValuation(taskCreator, initialValue);
+        for (String username : participantUsernames) {
+            var participant = groupMemberRepository
+                    .findByGroupIdAndUsernameAndActiveTrue(groupId, username)
+                    .orElseThrow(() -> new NoSuchEntityException(username));
+            participant = groupMemberRepository
+                    .findByIdForUpdate(participant.getId())
+                    .orElseThrow(() -> new NoSuchEntityException(username));
+            ensureCategoryCooldownElapsed(category, participant);
+            if (!task.addParticipant(participant)) {
+                throw new ConflictException("This activity has reached its maximum participant capacity.");
+            }
+        }
+
         return taskRepository.save(task);
     }
 
@@ -318,6 +338,16 @@ public class TaskServiceImpl implements TaskService {
             throw new ConflictException("Cannot submit to a non-active task");
         }
 
+        if (task.getParticipants().isEmpty()) {
+            throw new ConflictException("This activity has no participants yet.");
+        }
+
+        boolean isParticipant = task.getParticipants().stream()
+                .anyMatch(participant -> participant.getId().equals(submitter.getId()));
+        if (!isParticipant) {
+            throw new MissingPermissionsException("Only participants can submit this activity.");
+        }
+
         if (task.getParticipants().size() > task.getMaxParticipants()) {
             throw new ConflictException("The activity participant limit has been exceeded. Evidence was not saved.");
         }
@@ -378,10 +408,14 @@ public class TaskServiceImpl implements TaskService {
         return TaskSubmissionDTO.fromEntity(submission);
     }
 
-    void distributePointsIfApproved(TaskSubmission submission) {
+    void distributePointsIfApproved(TaskSubmission submission) throws ConflictException {
         Task task = submission.getTask();
         if (submission.getStatus() != TaskSubmissionStatus.APPROVED || task.isPointsDistributed()) {
             return;
+        }
+
+        if (task.getParticipantAssignments().isEmpty()) {
+            throw new ConflictException("Cannot distribute points because the activity has no participants.");
         }
 
         double totalPoints = task.getValuation();

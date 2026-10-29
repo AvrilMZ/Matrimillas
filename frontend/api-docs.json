@@ -4652,7 +4652,7 @@
           "maxParticipants": {
             "type": "integer",
             "format": "int32",
-            "description": "Maximum number of participants, including the creator. Defaults to 1.",
+            "description": "Maximum number of participants. Defaults to 1, or to the number of selected participants if that is greater.",
             "example": 1,
             "minimum": 1
           },
@@ -4704,6 +4704,14 @@
             "description": "Value of the task. Defaults to 5.",
             "example": 2,
             "minimum": 1
+          },
+          "participantUsernames": {
+            "type": "array",
+            "description": "Usernames of group members to add as participants. Empty or omitted means the task starts with no participants.",
+            "example": ["johndoe123"],
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

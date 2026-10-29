@@ -69,6 +69,60 @@ export const FileField = ({ label, accept }: { label: string; accept?: string })
   );
 };
 
+export const CheckboxGroupField = ({
+  label,
+  options,
+  description,
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  options: Array<{ value: string; label: string }>;
+  description?: string;
+  disabled?: boolean;
+  onChange?: (values: string[]) => void;
+}) => {
+  const id = useId();
+  const field = useFieldContext<string[]>();
+  const { isTouched, errors } = field.state.meta;
+  const showErrors = isTouched || field.form.state.submissionAttempts > 0;
+  const selected = field.state.value ?? [];
+
+  return (
+    <>
+      <span id={id} className={styles.label}>
+        {label}
+      </span>
+      <div className={styles.dataContainer} role="group" aria-labelledby={id}>
+        {description && <p className={styles.description}>{description}</p>}
+        <div className={styles.checkboxOptions}>
+          {options.map((option) => (
+            <label key={option.value} className={styles.checkboxOption}>
+              <input
+                type="checkbox"
+                name={field.name}
+                value={option.value}
+                checked={selected.includes(option.value)}
+                disabled={disabled}
+                onBlur={field.handleBlur}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...selected, option.value]
+                    : selected.filter((value) => value !== option.value);
+                  onChange?.(next);
+                  field.handleChange(next);
+                }}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {showErrors && <ErrorContainer errors={errors} />}
+      </div>
+    </>
+  );
+};
+
 export const SelectField = ({
   label,
   options,
