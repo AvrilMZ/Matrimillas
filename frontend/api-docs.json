@@ -4302,6 +4302,36 @@
           }
         }
       },
+      "TaskBonusPreviewDTO": {
+        "type": "object",
+        "description": "Preview of the bonus points a task would award if submitted today",
+        "properties": {
+          "baseValue": {
+            "type": "number",
+            "format": "double",
+            "description": "Value of the task before applying bonus rules",
+            "example": 5
+          },
+          "finalValue": {
+            "type": "number",
+            "format": "double",
+            "description": "Value of the task after applying the bonus rules that apply today",
+            "example": 10
+          },
+          "hasActiveBonusRules": {
+            "type": "boolean",
+            "description": "Whether the task can receive bonus points from active rules",
+            "example": true
+          },
+          "appliedRuleNames": {
+            "type": "array",
+            "description": "Names of the active bonus rules that apply to a submission made today",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "TaskDTO": {
         "type": "object",
         "properties": {
@@ -4411,11 +4441,16 @@
             "description": "Value of the task",
             "example": 5,
             "minimum": 0
+          },
+          "bonusPreview": {
+            "$ref": "#/components/schemas/TaskBonusPreviewDTO",
+            "description": "Preview of the bonus points the task would award if submitted today"
           }
         },
         "required": [
           "approvalMethod",
           "averageValuation",
+          "bonusPreview",
           "categoryName",
           "creator",
           "creatorUsername",

@@ -28,6 +28,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNo
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.HistoricalTaskValuationDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskBonusPreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
@@ -98,7 +99,8 @@ class TaskRestControllerTest {
                 EvidenceType.IMAGE,
                 "Household",
                 CREATOR,
-                10L);
+                10L,
+                new TaskBonusPreviewDTO(10L, 10L, false, List.of()));
     }
 
     private TaskSubmissionDTO submissionDTO() {
