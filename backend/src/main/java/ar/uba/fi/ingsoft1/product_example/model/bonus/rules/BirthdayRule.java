@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import jakarta.persistence.Entity;
 import jakarta.persistence.PrimaryKeyJoinColumn;
@@ -24,6 +25,12 @@ public non-sealed class BirthdayRule extends BonusRule {
     @Override
     public String getRuleName() {
         return RULE_NAME;
+    }
+
+    @Override
+    public boolean appliesToTask(Task task) {
+        // La regla todavía no puede otorgar puntos, así que no debe destacar tareas.
+        return false;
     }
 
     @Override

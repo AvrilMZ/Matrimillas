@@ -2,8 +2,11 @@ package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import jakarta.persistence.*;
+import java.time.Instant;
 import lombok.*;
 import org.hibernate.annotations.ConcreteProxy;
 
@@ -51,6 +54,14 @@ public abstract sealed class BonusRule permits BirthdayRule, ComboRule, DateRule
     public abstract String getRuleName();
 
     public abstract boolean meetsConditionForBonus(TaskSubmission submission);
+
+    public boolean appliesToTask(Task task) {
+        return true;
+    }
+
+    public boolean wouldApplyTo(GroupMember submitter, Task task, Instant moment) {
+        return false;
+    }
 
     public interface Visitor<R> {
         R visit(BirthdayRule rule);
