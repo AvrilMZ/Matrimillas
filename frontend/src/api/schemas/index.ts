@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './AdminUserDTO.zod';
 export * from './AssignTaskParticipantDTO.zod';
 export * from './BirthdayRuleDTO.zod';
 export * from './BonusRuleDTO.zod';

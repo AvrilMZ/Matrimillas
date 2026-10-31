@@ -8,9 +8,11 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseExce
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.AdminUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
@@ -28,6 +30,8 @@ public interface UserService extends UserDetailsService {
     Optional<UserDTO> findByIdAsUserDTO(Long userId);
 
     Optional<UserDTO> findByIdentifierAsUserDTO(String identifier);
+
+    List<AdminUserDTO> findAllUsersForAdmin();
 
     UserDTO createUserAsUserDTO(UserCreateDTO data) throws DuplicateEntityException;
 

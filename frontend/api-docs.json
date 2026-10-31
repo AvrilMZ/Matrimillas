@@ -2155,6 +2155,55 @@
         ]
       }
     },
+    "/admin/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "List all platform users (superadmin only)",
+        "operationId": "getAdminUsers",
+        "responses": {
+          "200": {
+            "description": "Platform users returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserDTO"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Superadmin permission required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuthentication": []
+          }
+        ]
+      }
+    },
     "/user": {
       "get": {
         "tags": [
@@ -5510,6 +5559,32 @@
           "balance": {
             "type": "number",
             "format": "double"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["SUPERADMIN", "USER"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "BANNED"]
+          }
+        }
+      },
+      "AdminUserDTO": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "BANNED"]
           }
         }
       },

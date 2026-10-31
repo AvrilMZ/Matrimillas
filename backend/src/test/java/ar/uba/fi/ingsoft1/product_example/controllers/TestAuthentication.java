@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 final class TestAuthentication {
@@ -19,7 +20,10 @@ final class TestAuthentication {
                     case "outsider", "user_4" -> 4L;
                     default -> 1L;
                 };
-        var principal = new JwtUserDetails(userId, username, UserRole.USER);
+        UserRole role = authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_SUPERADMIN"))
+                ? UserRole.SUPERADMIN
+                : UserRole.USER;
+        var principal = new JwtUserDetails(userId, username, role);
         SecurityContextHolder.getContext()
                 .setAuthentication(
                         new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));

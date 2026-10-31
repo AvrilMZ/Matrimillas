@@ -125,6 +125,17 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
             <Icon name="home" />
             <span className={styles.navText}>Home</span>
           </Link>
+          {user?.role === "SUPERADMIN" && (
+            <Link
+              href="/admin/users"
+              className={styles.navItem}
+              data-active={location.startsWith("/admin/users")}
+              aria-current={location.startsWith("/admin/users") ? "page" : undefined}
+            >
+              <Icon name="user" />
+              <span className={styles.navText}>Usuarios</span>
+            </Link>
+          )}
 
           <p className={styles.sectionLabel}>Groups</p>
           <div className={styles.groups}>
