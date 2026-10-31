@@ -1,12 +1,17 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.reward.Reward;
 import ar.uba.fi.ingsoft1.product_example.model.reward.RewardMapper;
+import ar.uba.fi.ingsoft1.product_example.model.reward.RewardNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
@@ -24,6 +29,7 @@ public class RewardServiceImpl implements RewardService {
     private final RewardRepository rewardRepository;
     private final GroupRepository groupRepository;
     private final GroupService groupService;
+    private final GroupMemberSettlementService settlementService;
 
     @Override
     public RewardDTO createReward(Long groupId, RewardCreateDTO dto, Long userId)
@@ -52,5 +58,32 @@ public class RewardServiceImpl implements RewardService {
         return rewardRepository.findAllByGroupIdOrderByCostAscNameAsc(groupId).stream()
                 .map(RewardMapper::toRewardDTO)
                 .toList();
+    }
+
+    @Override
+    public void redeemReward(Long groupId, Long userId, Long rewardId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        if (!groupRepository.existsById(groupId)) {
+            throw new GroupNotFoundException(groupId);
+        }
+        GroupMember member = groupService.requireMember(groupId, userId);
+
+        Reward reward = rewardRepository
+                .findByIdAndGroupId(rewardId, groupId)
+                .orElseThrow(() -> new RewardNotFoundException(rewardId));
+
+        double memberPoints = settlementService.calculateCurrentPoints(member);
+        double pointsAfterRedeem = memberPoints - reward.getCost();
+        int debtLimit = reward.getGroup().getDebtLimit();
+        if (pointsAfterRedeem < -debtLimit) {
+            throw new DebtLimitExceededException(-debtLimit - pointsAfterRedeem);
+        }
+
+        member.getUser().losePoints(reward.getCost());
+        member.addPointMovement(
+                PointMovementType.REWARD,
+                "Reward redeemed",
+                "Reward \"" + reward.getName() + "\" was redeemed and you spent " + reward.getCost() + " points.",
+                -reward.getCost());
     }
 }

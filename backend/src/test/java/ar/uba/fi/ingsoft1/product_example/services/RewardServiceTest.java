@@ -32,7 +32,7 @@ public class RewardServiceTest {
     private RewardRepository rewardRepository;
     private GroupRepository groupRepository;
     private GroupService groupService;
-
+    private GroupMemberSettlementService settlementService;
     private RewardService rewardService;
 
     private Group group;
@@ -42,8 +42,9 @@ public class RewardServiceTest {
         rewardRepository = mock();
         groupRepository = mock();
         groupService = mock();
+        settlementService = mock();
 
-        rewardService = new RewardServiceImpl(rewardRepository, groupRepository, groupService);
+        rewardService = new RewardServiceImpl(rewardRepository, groupRepository, groupService, settlementService);
 
         group = new Group("group_1", admin());
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
