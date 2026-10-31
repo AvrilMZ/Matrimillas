@@ -14,6 +14,8 @@ import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.model.reward.RewardNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.RewardService;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
@@ -41,6 +43,7 @@ public class RewardRestControllerTest {
     private static final String OUTSIDER_USERNAME = "user_3";
     private static final Long OUTSIDER_ID = 3L;
     private static final String REWARDS_URL = "/groups/1/rewards";
+    private static final String REDEEM_URL = "/groups/1/rewards/10/redeem";
 
     @Autowired
     private MockMvc mockMvc;
@@ -220,5 +223,51 @@ public class RewardRestControllerTest {
     void getRewardsWithoutAuthenticationReturnsUnauthorized() throws Exception {
         mockMvc.perform(get(REWARDS_URL)).andExpect(status().isUnauthorized());
         verify(rewardService, never()).getRewards(any(), any());
+    }
+
+    /* ====== REDEEM ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void redeemRewardReturnsNoContent() throws Exception {
+        mockMvc.perform(post(REDEEM_URL)).andExpect(status().isNoContent());
+
+        verify(rewardService).redeemReward(GROUP_ID, GROUP_MEMBER_ID, REWARD_ID);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void redeemRewardExceedingDebtLimitReturnsConflict() throws Exception {
+        doThrow(new DebtLimitExceededException(10))
+                .when(rewardService)
+                .redeemReward(GROUP_ID, GROUP_MEMBER_ID, REWARD_ID);
+
+        mockMvc.perform(post(REDEEM_URL)).andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void redeemRewardAsOutsiderReturnsForbidden() throws Exception {
+        doThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"))
+                .when(rewardService)
+                .redeemReward(GROUP_ID, OUTSIDER_ID, REWARD_ID);
+
+        mockMvc.perform(post(REDEEM_URL)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void redeemMissingRewardReturnsNotFound() throws Exception {
+        doThrow(new RewardNotFoundException(REWARD_ID))
+                .when(rewardService)
+                .redeemReward(GROUP_ID, GROUP_MEMBER_ID, REWARD_ID);
+
+        mockMvc.perform(post(REDEEM_URL)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void redeemRewardWithoutAuthenticationReturnsUnauthorized() throws Exception {
+        mockMvc.perform(post(REDEEM_URL)).andExpect(status().isUnauthorized());
+        verify(rewardService, never()).redeemReward(any(), any(), any());
     }
 }

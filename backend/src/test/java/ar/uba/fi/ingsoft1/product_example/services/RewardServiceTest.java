@@ -7,10 +7,16 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.reward.Reward;
+import ar.uba.fi.ingsoft1.product_example.model.reward.RewardNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.reward.RewardDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
@@ -50,12 +56,6 @@ public class RewardServiceTest {
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
     }
 
-    private User admin() {
-        User user = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER);
-        ReflectionTestUtils.setField(user, "id", ADMIN_ID);
-        return user;
-    }
-
     private RewardCreateDTO createDTO() {
         return new RewardCreateDTO("Cinema", 50);
     }
@@ -64,6 +64,28 @@ public class RewardServiceTest {
         Reward reward = new Reward(group, name, cost);
         ReflectionTestUtils.setField(reward, "id", rewardId);
         return reward;
+    }
+
+    private User admin() {
+        User user = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(user, "id", ADMIN_ID);
+        return user;
+    }
+
+    private GroupMember member() {
+        User user = new User("user_2", "user_2", "member@test.com", "password", UserRole.USER);
+        ReflectionTestUtils.setField(user, "id", MEMBER_ID);
+        return new GroupMember(group, user, GroupRole.MEMBER);
+    }
+
+    private GroupMember givenMemberCanRedeem(double currentPoints, int cost) throws Exception {
+        GroupMember member = member();
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupService.requireMember(GROUP_ID, MEMBER_ID)).thenReturn(member);
+        when(rewardRepository.findByIdAndGroupId(REWARD_ID, GROUP_ID))
+                .thenReturn(Optional.of(reward(REWARD_ID, "Cinema", cost)));
+        when(settlementService.calculateCurrentPoints(member)).thenReturn(currentPoints);
+        return member;
     }
 
     /* ====== CREATE REWARDS ====== */
@@ -114,7 +136,7 @@ public class RewardServiceTest {
     }
 
     @Test
-    void createRewardWithDuplicatedNameThrowsDuplicateEntityException() throws Exception {
+    void createRewardWithDuplicatedNameThrowsDuplicateEntityException() {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(rewardRepository.existsByGroupIdAndNameIgnoringCase(GROUP_ID, "Cinema"))
                 .thenReturn(true);
@@ -174,5 +196,111 @@ public class RewardServiceTest {
 
         verify(groupService, never()).requireMember(any(Long.class), any());
         verify(rewardRepository, never()).findAllByGroupIdOrderByCostAscNameAsc(any(Long.class));
+    }
+
+    /* ====== REDEEM REWARDS ====== */
+
+    @Test
+    void redeemRewardWithEnoughPointsRecordsRewardMovement() throws Exception {
+        GroupMember member = givenMemberCanRedeem(100, 30);
+
+        rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
+
+        assertEquals(1, member.getPointMovements().size());
+        PointMovement movement = member.getPointMovements().getFirst();
+        assertEquals(PointMovementType.REWARD, movement.getType());
+        assertEquals(-30, movement.getAmount());
+        assertTrue(movement.getDescription().contains("Cinema"));
+    }
+
+    @Test
+    void redeemRewardExceedingDebtLimitThrowsConflict() throws Exception {
+        GroupMember member = givenMemberCanRedeem(10, 30);
+
+        assertThrows(
+                DebtLimitExceededException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
+
+        assertTrue(member.getPointMovements().isEmpty());
+    }
+
+    @Test
+    void redeemRewardDeductsUserBalance() throws Exception {
+        GroupMember member = givenMemberCanRedeem(100, 30);
+        member.getUser().credit(100);
+
+        rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
+
+        assertEquals(70, member.getUser().getBalance());
+    }
+
+    @Test
+    void redeemRewardWhenAlreadyAtDebtLimitThrowsConflict() throws Exception {
+        group.changeDebtLimit(50);
+        GroupMember member = givenMemberCanRedeem(-50, 30);
+
+        assertThrows(
+                DebtLimitExceededException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
+
+        assertTrue(member.getPointMovements().isEmpty());
+    }
+
+    @Test
+    void redeemRewardReachingExactlyDebtLimitSucceeds() throws Exception {
+        group.changeDebtLimit(50);
+        GroupMember member = givenMemberCanRedeem(0, 50);
+
+        rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
+
+        assertEquals(1, member.getPointMovements().size());
+        PointMovement movement = member.getPointMovements().getFirst();
+        assertEquals(PointMovementType.REWARD, movement.getType());
+        assertEquals(-50, movement.getAmount());
+        assertTrue(movement.getDescription().contains("Cinema"));
+    }
+
+    @Test
+    void redeemSameRewardTwiceRecordsTwoMovements() throws Exception {
+        GroupMember member = givenMemberCanRedeem(100, 50);
+
+        rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
+        rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
+
+        assertEquals(2, member.getPointMovements().size());
+        assertEquals(-50, member.getPointMovements().getFirst().getAmount());
+        assertEquals(-50, member.getPointMovements().getLast().getAmount());
+    }
+
+    @Test
+    void redeemRewardAsOutsiderThrowsMissingPermissions() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        doThrow(new InsufficientGroupPermissionsException("The user doesn't belong to the group"))
+                .when(groupService)
+                .requireMember(GROUP_ID, OUTSIDER_ID);
+
+        assertThrows(
+                MissingPermissionsException.class, () -> rewardService.redeemReward(GROUP_ID, OUTSIDER_ID, REWARD_ID));
+
+        verify(settlementService, never()).calculateCurrentPoints(any());
+    }
+
+    @Test
+    void redeemMissingRewardThrowsNotFound() throws Exception {
+        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupService.requireMember(GROUP_ID, MEMBER_ID)).thenReturn(member());
+        when(rewardRepository.findByIdAndGroupId(REWARD_ID, GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(RewardNotFoundException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
+
+        verify(settlementService, never()).calculateCurrentPoints(any());
+    }
+
+    @Test
+    void redeemRewardFromMissingGroupThrowsNotFound() throws Exception {
+        when(groupRepository.existsById(MISSING_GROUP_ID)).thenReturn(false);
+
+        assertThrows(
+                NoSuchEntityException.class, () -> rewardService.redeemReward(MISSING_GROUP_ID, MEMBER_ID, REWARD_ID));
+
+        verify(groupService, never()).requireMember(any(Long.class), any());
     }
 }
