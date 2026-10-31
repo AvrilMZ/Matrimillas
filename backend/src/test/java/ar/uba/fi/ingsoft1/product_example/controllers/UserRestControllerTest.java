@@ -330,7 +330,7 @@ class UserRestControllerTest {
     /**
      * S-125 | "Dado que soy administrador de la plataforma, cuando accedo al listado
      * de usuarios, veo a todos los usuarios registrados con su username, nombre,
-     * mail y estado (Activo / Baneado)."
+     * mail y estado (Activo / Suspendido)."
      *
      * Test: A superadmin receives 200 and the response exposes each user's username,
      * display name, email and status, including active and banned accounts.
@@ -343,7 +343,7 @@ class UserRestControllerTest {
         when(userService.findAllUsersForAdmin())
                 .thenReturn(List.of(
                         new AdminUserDTO("ana", "Ana", "ana@example.com", UserStatus.ACTIVE),
-                        new AdminUserDTO("beto", "Beto", "beto@example.com", UserStatus.BANNED)));
+                        new AdminUserDTO("beto", "Beto", "beto@example.com", UserStatus.SUSPENDED)));
 
         mockMvc.perform(get("/admin/users"))
                 .andExpectAll(
@@ -352,7 +352,7 @@ class UserRestControllerTest {
                         jsonPath("$[0].displayName").value("Ana"),
                         jsonPath("$[0].email").value("ana@example.com"),
                         jsonPath("$[0].status").value("ACTIVE"),
-                        jsonPath("$[1].status").value("BANNED"));
+                        jsonPath("$[1].status").value("SUSPENDED"));
     }
 
     /**

@@ -5702,7 +5702,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "SUSPENDED", "BANNED"]
+            "enum": ["ACTIVE", "SUSPENDED"]
           }
         }
       },
@@ -5741,7 +5741,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "SUSPENDED", "BANNED"]
+            "enum": ["ACTIVE", "SUSPENDED"]
           }
         }
       },

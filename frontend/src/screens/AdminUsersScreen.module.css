@@ -67,7 +67,6 @@
   white-space: nowrap;
 }
 
-.status[data-status="BANNED"],
 .status[data-status="SUSPENDED"] {
   color: var(--color-rose);
   background: var(--color-rose-soft);
