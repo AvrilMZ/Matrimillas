@@ -20,9 +20,9 @@ class SuperAdminBootstrap implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
 
     SuperAdminBootstrap(
-            @Value("${app.superadmin.username}") String username,
-            @Value("${app.superadmin.email}") String email,
-            @Value("${app.superadmin.password}") String password,
+            @Value("${app.superadmin.username:}") String username,
+            @Value("${app.superadmin.email:}") String email,
+            @Value("${app.superadmin.password:}") String password,
             UserRepository userRepository,
             PasswordEncoder passwordEncoder) {
         this.username = username;
