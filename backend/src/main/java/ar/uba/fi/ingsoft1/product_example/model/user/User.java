@@ -87,6 +87,14 @@ public class User implements UserDetails, UserCredentials {
         this.role = UserRole.SUPERADMIN;
     }
 
+    public void suspend() {
+        this.status = UserStatus.SUSPENDED;
+    }
+
+    public void reactivate() {
+        this.status = UserStatus.ACTIVE;
+    }
+
     public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
         double result = this.balance - amount;
         if (result < -debtLimit) {

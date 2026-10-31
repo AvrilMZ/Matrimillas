@@ -2204,6 +2204,95 @@
         ]
       }
     },
+    "/admin/users/{username}/status": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Suspend or reactivate a platform user (superadmin only)",
+        "operationId": "updateUserStatus",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserStatusUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "User status updated"
+          },
+          "400": {
+            "description": "The request is invalid or malformed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Superadmin permission required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A superadmin cannot suspend their own account",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuthentication": []
+          }
+        ]
+      }
+    },
     "/user": {
       "get": {
         "tags": [
@@ -5566,7 +5655,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "BANNED"]
+            "enum": ["ACTIVE", "SUSPENDED", "BANNED"]
           }
         }
       },
@@ -5584,9 +5673,19 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "BANNED"]
+            "enum": ["ACTIVE", "SUSPENDED", "BANNED"]
           }
         }
+      },
+      "UserStatusUpdateDTO": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "SUSPENDED"]
+          }
+        },
+        "required": ["status"]
       },
       "PublicUserDTO": {
         "type": "object",

@@ -9,12 +9,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
@@ -38,6 +40,7 @@ class UserServiceTest {
     private PasswordResetMailService passwordResetMailService;
     private JwtService jwtService;
     private RefreshTokenService refreshTokenService;
+    private User defaultUser;
 
     private static final String USERNAME = "user";
     private static final String PASSWORD = "password";
@@ -49,7 +52,7 @@ class UserServiceTest {
     void setup() {
         var passwordEncoder = new BCryptPasswordEncoder();
         var passwordHash = passwordEncoder.encode(PASSWORD);
-        User defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER);
+        defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER);
 
         userRepository = mock(UserRepository.class);
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
@@ -93,6 +96,34 @@ class UserServiceTest {
         assertThrows(
                 UserNotFoundException.class,
                 () -> userService.loginUser(new UserLoginDTO(USERNAME + "_wrong", PASSWORD)));
+    }
+
+    @Test
+    void loginWithSuspendedAccountReturnsReason() {
+        defaultUser.suspend();
+
+        var exception = assertThrows(
+                InvalidPasswordException.class, () -> userService.loginUser(new UserLoginDTO(USERNAME, PASSWORD)));
+
+        assertEquals("Tu cuenta está suspendida. Contactá al administrador de la plataforma.", exception.getMessage());
+    }
+
+    @Test
+    void updateUserStatusSuspendsAndReactivatesAccount() throws Exception {
+        userService.updateUserStatus(USERNAME, UserStatus.SUSPENDED, "superadmin");
+        assertEquals(UserStatus.SUSPENDED, defaultUser.getStatus());
+
+        userService.updateUserStatus(USERNAME, UserStatus.ACTIVE, "superadmin");
+        assertEquals(UserStatus.ACTIVE, defaultUser.getStatus());
+    }
+
+    @Test
+    void updateUserStatusRejectsSuspendingActingUser() {
+        var exception = assertThrows(
+                ConflictException.class, () -> userService.updateUserStatus(USERNAME, UserStatus.SUSPENDED, USERNAME));
+
+        assertEquals("No podés suspender tu propia cuenta.", exception.getMessage());
+        assertEquals(UserStatus.ACTIVE, defaultUser.getStatus());
     }
 
     @Test

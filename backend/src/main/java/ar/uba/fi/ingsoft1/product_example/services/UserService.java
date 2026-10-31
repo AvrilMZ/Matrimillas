@@ -1,7 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
@@ -32,6 +34,9 @@ public interface UserService extends UserDetailsService {
     Optional<UserDTO> findByIdentifierAsUserDTO(String identifier);
 
     List<AdminUserDTO> findAllUsersForAdmin();
+
+    void updateUserStatus(String username, UserStatus status, String actingUsername)
+            throws UserNotFoundException, ConflictException;
 
     UserDTO createUserAsUserDTO(UserCreateDTO data) throws DuplicateEntityException;
 

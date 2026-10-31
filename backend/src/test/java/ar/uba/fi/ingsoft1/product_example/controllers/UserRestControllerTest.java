@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
@@ -352,6 +353,92 @@ class UserRestControllerTest {
                         jsonPath("$[0].email").value("ana@example.com"),
                         jsonPath("$[0].status").value("ACTIVE"),
                         jsonPath("$[1].status").value("BANNED"));
+    }
+
+    /**
+     * S-134 | "Dado que soy administrador de la plataforma, cuando suspendo la
+     * cuenta de un usuario ACTIVO, entonces su estado pasa a SUSPENDIDO."
+     *
+     * Test: The endpoint accepts the SUSPENDED status, returns 204 No Content and
+     * delegates the update with the authenticated administrator's username.
+     *
+     * @throws Exception if the HTTP request fails
+     */
+    @Test
+    @WithMockUser(username = "superadmin", roles = "SUPERADMIN")
+    void superadminCanSuspendPlatformUser() throws Exception {
+        mockMvc.perform(patch("/admin/users/ana/status")
+                        .content("{\"status\":\"SUSPENDED\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+
+        verify(userService).updateUserStatus("ana", UserStatus.SUSPENDED, "superadmin");
+    }
+
+    /**
+     * S-134 | "Dado que soy administrador de la plataforma, cuando reactivo la
+     * cuenta de un usuario SUSPENDIDO, entonces su estado pasa a ACTIVO."
+     *
+     * Test: The endpoint accepts the ACTIVE status, returns 204 No Content and
+     * delegates the update with the authenticated administrator's username.
+     *
+     * @throws Exception if the HTTP request fails
+     */
+    @Test
+    @WithMockUser(username = "superadmin", roles = "SUPERADMIN")
+    void superadminCanReactivatePlatformUser() throws Exception {
+        mockMvc.perform(patch("/admin/users/beto/status")
+                        .content("{\"status\":\"ACTIVE\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+
+        verify(userService).updateUserStatus("beto", UserStatus.ACTIVE, "superadmin");
+    }
+
+    /**
+     * S-134 | "Dado que soy administrador de la plataforma, cuando intento
+     * suspender mi cuenta, entonces el sistema no me lo permite y muestra un
+     * mensaje de error adecuado."
+     *
+     * Test: Suspending the authenticated superadmin's own account returns 409
+     * Conflict with the conflict problem type.
+     *
+     * @throws Exception if the HTTP request fails
+     */
+    @Test
+    @WithMockUser(username = "superadmin", roles = "SUPERADMIN")
+    void superadminCannotSuspendOwnAccount() throws Exception {
+        doThrow(new ConflictException("No podés suspender tu propia cuenta."))
+                .when(userService)
+                .updateUserStatus("superadmin", UserStatus.SUSPENDED, "superadmin");
+
+        mockMvc.perform(patch("/admin/users/superadmin/status")
+                        .content("{\"status\":\"SUSPENDED\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(status().isConflict(), jsonPath("$.type").value("urn:product-example:problem:conflict"));
+    }
+
+    /**
+     * S-134 | "Dado que soy un usuario de la plataforma, cuando intento suspender
+     * o reactivar una cuenta, entonces el sistema lo impide mostrando un mensaje
+     * de error adecuado."
+     *
+     * Test: A regular authenticated user receives 403 Forbidden, and the status
+     * update is never delegated to the service.
+     *
+     * @throws Exception if the HTTP request fails
+     */
+    @Test
+    @WithMockUser(username = "regular_user")
+    void regularUserCannotChangePlatformUserStatus() throws Exception {
+        mockMvc.perform(patch("/admin/users/ana/status")
+                        .content("{\"status\":\"SUSPENDED\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.type").value("urn:product-example:problem:missing-permissions"));
+
+        verify(userService, never()).updateUserStatus(any(), any(), any());
     }
 
     /* ====== PROFILE UPDATE TESTS - SCRUM-55 ====== */

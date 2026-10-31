@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
@@ -13,6 +14,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.PublicUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.UserStatusUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -70,6 +72,22 @@ public class UserRestController {
     @PreAuthorize("hasRole('SUPERADMIN')")
     ResponseEntity<List<AdminUserDTO>> getAllUsers() {
         return ResponseEntity.ok(userService.findAllUsersForAdmin());
+    }
+
+    @PatchMapping(path = "/admin/users/{username}/status")
+    @Operation(summary = "Suspend or reactivate a platform user (superadmin only)")
+    @ApiResponse(responseCode = "204", description = "User status updated")
+    @ApiResponse(responseCode = "403", description = "Superadmin permission required", content = @Content)
+    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(responseCode = "409", description = "A superadmin cannot suspend their own account")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    ResponseEntity<Void> updateUserStatus(
+            @PathVariable String username,
+            @Valid @NonNull @RequestBody UserStatusUpdateDTO data,
+            @AuthenticationPrincipal JwtUserDetails actingUser)
+            throws UserNotFoundException, ConflictException {
+        userService.updateUserStatus(username, data.userStatus(), actingUser.username());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping(path = "/users/{username}", produces = "application/json")
