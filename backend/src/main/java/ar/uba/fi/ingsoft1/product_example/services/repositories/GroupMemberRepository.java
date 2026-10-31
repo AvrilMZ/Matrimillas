@@ -48,6 +48,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     long countByGroupIdAndActiveTrue(Long groupId);
 
+    @Query("select count(distinct member.group.id) from GroupMember member where member.active = true")
+    long countDistinctGroupsWithActiveMembers();
+
     @Query(
             """
     select new ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardRowDTO(

@@ -7,6 +7,7 @@ import { BonusRulesScreen } from "@/screens/BonusRulesScreen";
 import { AdminUsersScreen } from "@/screens/AdminUsersScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
+import { GlobalStatisticsScreen } from "@/screens/GlobalStatisticsScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
 import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
 import { GroupInvitationScreen } from "@/screens/GroupInvitationScreen.tsx";
@@ -41,6 +42,9 @@ export const Navigation = () => {
           <Switch>
             <Route path="/admin/users">
               <AdminUsersScreen />
+            </Route>
+            <Route path="/admin/statistics">
+              <GlobalStatisticsScreen />
             </Route>
             <Route path="/profile">
               <ProfileScreen />
