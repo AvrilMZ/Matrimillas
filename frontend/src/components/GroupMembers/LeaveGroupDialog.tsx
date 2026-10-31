@@ -4,8 +4,8 @@ import { useLocation } from "wouter";
 
 import {
   getGetGroupsQueryKey,
-  getGetLeavePreviewQueryKey,
   getGetLeaderboardQueryKey,
+  getGetLeavePreviewQueryKey,
   getGetMembersQueryKey,
   getGetUserQueryKey,
   useGetGroupById,
@@ -107,7 +107,9 @@ export const LeaveGroupDialog = ({
             </p>
           ) : (
             <p className={styles.leaveMessage}>
-              {groupBalance > 0 ? `You will lose ${groupBalance} points from this group.` : "You won't lose any points from this group."}
+              {groupBalance > 0
+                ? `You will lose ${groupBalance} points from this group.`
+                : "You won't lose any points from this group."}
             </p>
           )}
 

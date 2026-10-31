@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 export const PointMovementDTO = zod.object({
   "id": zod.int().optional(),
-  "type": zod.enum(['TRANSFER', 'TASK', 'BONUS']).optional(),
+  "type": zod.enum(['TRANSFER', 'TASK', 'BONUS', 'REWARD']).optional(),
   "reason": zod.string().optional(),
   "description": zod.string().optional(),
   "amount": zod.number().optional(),

@@ -1,11 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import {
-  getGetLeaderboardQueryKey,
-  getGetMembersQueryKey,
-  useKickMember,
-} from "@/api/model";
+import { getGetLeaderboardQueryKey, getGetMembersQueryKey, useKickMember } from "@/api/model";
 import { GroupMemberDTO } from "@/api/schemas";
 import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -20,13 +16,7 @@ type KickMemberDialogProps = {
   onClose: () => void;
 };
 
-export const KickMemberDialog = ({
-  groupId,
-  members,
-  onKicked,
-  open,
-  onClose,
-}: KickMemberDialogProps) => {
+export const KickMemberDialog = ({ groupId, members, onKicked, open, onClose }: KickMemberDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [selectedUsername, setSelectedUsername] = useState("");
   const queryClient = useQueryClient();
@@ -124,8 +114,8 @@ export const KickMemberDialog = ({
         </label>
 
         <p className={styles.leaveMessage}>
-          The selected member will lose access to the group and their points in it. You can invite them again,
-          but they won't get those points back.
+          The selected member will lose access to the group and their points in it. You can invite them again, but they
+          won't get those points back.
         </p>
 
         {kickMutation.isError && (
