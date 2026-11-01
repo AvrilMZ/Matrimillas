@@ -68,7 +68,7 @@ public class SecurityConfig {
                         .authenticated()
                         .requestMatchers("/submissions/**")
                         .authenticated()
-                        .requestMatchers(HttpMethod.GET, "/admin/users")
+                        .requestMatchers("/admin/**")
                         .hasRole(UserRole.SUPERADMIN.toString())
                         .requestMatchers("/users/**")
                         .authenticated()

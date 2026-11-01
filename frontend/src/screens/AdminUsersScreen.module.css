@@ -67,9 +67,27 @@
   white-space: nowrap;
 }
 
-.status[data-status="BANNED"] {
+.status[data-status="BANNED"],
+.status[data-status="SUSPENDED"] {
   color: var(--color-rose);
   background: var(--color-rose-soft);
+}
+
+.action {
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .empty,

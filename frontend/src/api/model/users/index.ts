@@ -6,3 +6,4 @@ export * from './get-user';
 export * from './delete-user';
 export * from './update-user';
 export * from './get-user-by-username';
+export * from './update-user-status';

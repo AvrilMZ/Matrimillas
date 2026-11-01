@@ -65,6 +65,7 @@ export * from './UserCreateDTO.zod';
 export * from './UserDTO.zod';
 export * from './UserLoginDTO.zod';
 export * from './UserUpdateDTO.zod';
+export * from './UserStatusUpdateDTO.zod';
 export * from './ValidationError.zod';
 export * from './ValidationProblemDetail.zod';
 export * from './WeekendRuleDTO.zod';

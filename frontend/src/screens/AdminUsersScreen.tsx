@@ -1,14 +1,23 @@
-import { useGetAdminUsers, useGetUser } from "@/api/model";
+import { useGetAdminUsers, useGetUser, useUpdateUserStatus } from "@/api/model";
+import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./AdminUsersScreen.module.css";
 
 export const AdminUsersScreen = () => {
+  const queryClient = useQueryClient();
   const currentUserQuery = useGetUser({ fetcher: orvalFetcher });
   const isSuperAdmin = currentUserQuery.data?.data.role === "SUPERADMIN";
   const usersQuery = useGetAdminUsers({
     fetcher: orvalFetcher,
     query: { enabled: isSuperAdmin },
+  });
+  const updateStatusMutation = useUpdateUserStatus({
+    fetcher: orvalFetcher,
+    mutation: {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: usersQuery.queryKey }),
+    },
   });
 
   if (currentUserQuery.isPending) {
@@ -60,6 +69,7 @@ export const AdminUsersScreen = () => {
                 <th scope="col">Nombre</th>
                 <th scope="col">Mail</th>
                 <th scope="col">Estado</th>
+                <th scope="col">Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -70,14 +80,35 @@ export const AdminUsersScreen = () => {
                   <td data-label="Mail">{user.email ?? "—"}</td>
                   <td data-label="Estado">
                     <span className={styles.status} data-status={user.status}>
-                      {user.status === "BANNED" ? "Baneado" : "Activo"}
+                      {user.status === "ACTIVE" ? "Activo" : "Suspendido"}
                     </span>
+                  </td>
+                  <td data-label="Acción">
+                    <button
+                      className={styles.action}
+                      type="button"
+                      disabled={updateStatusMutation.isPending}
+                      onClick={() =>
+                        user.username &&
+                        updateStatusMutation.mutate({
+                          username: user.username,
+                          status: user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE",
+                        })
+                      }
+                    >
+                      {user.status === "ACTIVE" ? "Suspender" : "Reactivar"}
+                    </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+      {updateStatusMutation.isError && (
+        <p className={styles.error} role="alert">
+          {getApiErrorMessage(updateStatusMutation.error)}
+        </p>
       )}
     </main>
   );

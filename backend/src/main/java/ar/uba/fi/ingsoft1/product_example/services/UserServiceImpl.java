@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
 import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtTokenException;
@@ -9,6 +10,7 @@ import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
@@ -105,6 +107,21 @@ class UserServiceImpl implements UserService {
                 .toList();
     }
 
+    @Override
+    public void updateUserStatus(String username, UserStatus status, String actingUsername)
+            throws UserNotFoundException, ConflictException {
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
+        if (username.equals(actingUsername) && status != UserStatus.ACTIVE) {
+            throw new ConflictException("No podés suspender tu propia cuenta.");
+        }
+
+        if (status == UserStatus.ACTIVE) {
+            user.reactivate();
+        } else {
+            user.suspend();
+        }
+    }
+
     Optional<User> findByIdentifier(String identifier) {
         String normalizedIdentifier = identifier.trim();
         if (normalizedIdentifier.contains("@")) {
@@ -139,8 +156,11 @@ class UserServiceImpl implements UserService {
         User user = userRepository
                 .findByUsername(data.username())
                 .orElseThrow(() -> new UserNotFoundException(data.username()));
-        if (!user.isEnabled() || !passwordEncoder.matches(data.password(), user.getPassword()))
-            throw new InvalidPasswordException();
+        if (!user.isEnabled()) {
+            throw new InvalidPasswordException(
+                    "Tu cuenta está suspendida. Contactá al administrador de la plataforma.");
+        }
+        if (!passwordEncoder.matches(data.password(), user.getPassword())) throw new InvalidPasswordException();
         return generateTokens(user);
     }
 
