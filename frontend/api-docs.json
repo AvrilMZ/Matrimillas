@@ -10,6 +10,7 @@
     }
   ],
   "tags": [
+    { "name": "Admin Statistics" },
     { "name": "Bonus Rules" },
     { "name": "Evidence" },
     { "name": "Group Categories" },
@@ -2143,6 +2144,52 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuthentication": []
+          }
+        ]
+      }
+    },
+    "/admin/statistics": {
+      "get": {
+        "tags": [
+          "Admin Statistics"
+        ],
+        "summary": "Get aggregated platform statistics (superadmin only)",
+        "operationId": "getGlobalStatistics",
+        "responses": {
+          "200": {
+            "description": "Aggregated platform statistics returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalStatisticsDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Superadmin permission required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
                 }
               }
             }
@@ -5656,6 +5703,27 @@
           "status": {
             "type": "string",
             "enum": ["ACTIVE", "SUSPENDED", "BANNED"]
+          }
+        }
+      },
+      "GlobalStatisticsDTO": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suspendedUsers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activeGroups": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pointsInCirculation": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

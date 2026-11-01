@@ -30,6 +30,7 @@ export * from './GroupCreateDTO.zod';
 export * from './GroupDTO.zod';
 export * from './GroupLeavePreviewDTO.zod';
 export * from './GroupMemberDTO.zod';
+export * from './GlobalStatisticsDTO.zod';
 export * from './HistoricalTaskValuationDTO.zod';
 export * from './InvalidCredentialsProblemDetail.zod';
 export * from './InvalidRequestResponse.zod';
