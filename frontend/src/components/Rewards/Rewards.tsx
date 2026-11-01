@@ -2,9 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { getGetRewardsQueryKey, useGetMembers, useGetRewards, useGetUser } from "@/api/model";
+import { RewardDTO } from "@/api/schemas";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
 
+import { RedeemRewardDialog } from "./RedeemRewardDialog";
 import { RewardForm } from "./RewardForm";
 import styles from "./Rewards.module.css";
 
@@ -19,6 +21,7 @@ export const Rewards = ({ groupId }: RewardsProps) => {
   const queryClient = useQueryClient();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [selectedReward, setSelectedReward] = useState<RewardDTO | null>(null);
 
   const currentUsername = userQuery.data?.data.username;
   const isAdmin =
@@ -45,6 +48,9 @@ export const Rewards = ({ groupId }: RewardsProps) => {
         />
       )}
 
+      {selectedReward && (
+        <RedeemRewardDialog groupId={groupId} reward={selectedReward} onClose={() => setSelectedReward(null)} />
+      )}
       <QueryBoundary query={rewardQuery}>
         {(response) => {
           const rewards = response.data;
@@ -56,9 +62,16 @@ export const Rewards = ({ groupId }: RewardsProps) => {
           return (
             <ul className={styles.list}>
               {rewards.map((reward, index) => (
-                <li className={styles.card} key={reward.id ?? `${reward.name}-${index}`}>
-                  <span className={styles.name}>{reward.name}</span>
-                  <strong className={styles.cost}>{reward.cost} pts</strong>
+                <li key={reward.id ?? `${reward.name}-${index}`}>
+                  <button
+                    className={styles.card}
+                    type="button"
+                    aria-label={`Redeem ${reward.name} for ${reward.cost} points`}
+                    onClick={() => setSelectedReward(reward)}
+                  >
+                    <span className={styles.name}>{reward.name}</span>
+                    <strong className={styles.cost}>{reward.cost} pts</strong>
+                  </button>
                 </li>
               ))}
             </ul>

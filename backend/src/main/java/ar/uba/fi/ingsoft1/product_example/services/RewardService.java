@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -12,4 +13,7 @@ public interface RewardService {
             throws NoSuchEntityException, MissingPermissionsException, DuplicateEntityException;
 
     List<RewardDTO> getRewards(Long groupId, Long userId) throws NoSuchEntityException, MissingPermissionsException;
+
+    void redeemReward(Long groupId, Long userId, Long rewardId)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException;
 }

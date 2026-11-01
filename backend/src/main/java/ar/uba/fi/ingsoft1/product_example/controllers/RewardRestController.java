@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -78,5 +79,30 @@ public class RewardRestController {
             @AuthenticationPrincipal JwtUserDetails userDetails)
             throws NoSuchEntityException, MissingPermissionsException {
         return rewardService.getRewards(groupId, userDetails.userId());
+    }
+
+    @PostMapping(path = "/{rewardId}/redeem")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Redeem a reward",
+            description = "Spends the authenticated member's points in the group to redeem the given reward. "
+                    + "The same reward can be redeemed multiple times.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "204", description = "Reward redeemed"),
+                @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group"),
+                @ApiResponse(responseCode = "404", description = "Group or reward not found"),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Redeeming the reward would exceed the group's debt limit")
+            })
+    public void redeemReward(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    Long groupId,
+            @Parameter(description = "Unique identifier of the reward", example = "1", required = true) @PathVariable
+                    Long rewardId,
+            @AuthenticationPrincipal JwtUserDetails userDetails)
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
+        rewardService.redeemReward(groupId, userDetails.userId(), rewardId);
     }
 }
