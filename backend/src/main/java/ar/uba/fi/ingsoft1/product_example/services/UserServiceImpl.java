@@ -15,14 +15,17 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseExce
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.AdminUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import jakarta.validation.constraints.*;
+import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -95,6 +98,13 @@ class UserServiceImpl implements UserService {
         return findByIdentifier(identifier).map(UserDTO::new);
     }
 
+    @Override
+    public List<AdminUserDTO> findAllUsersForAdmin() {
+        return userRepository.findAll(Sort.by(Sort.Direction.ASC, "username")).stream()
+                .map(AdminUserDTO::new)
+                .toList();
+    }
+
     Optional<User> findByIdentifier(String identifier) {
         String normalizedIdentifier = identifier.trim();
         if (normalizedIdentifier.contains("@")) {
@@ -129,7 +139,8 @@ class UserServiceImpl implements UserService {
         User user = userRepository
                 .findByUsername(data.username())
                 .orElseThrow(() -> new UserNotFoundException(data.username()));
-        if (!passwordEncoder.matches(data.password(), user.getPassword())) throw new InvalidPasswordException();
+        if (!user.isEnabled() || !passwordEncoder.matches(data.password(), user.getPassword()))
+            throw new InvalidPasswordException();
         return generateTokens(user);
     }
 
@@ -151,6 +162,7 @@ class UserServiceImpl implements UserService {
         return refreshTokenService
                 .findByValue(data.refreshToken())
                 .map(RefreshToken::getUser)
+                .filter(User::isEnabled)
                 .map(this::generateTokens)
                 .orElseThrow(InvalidTokenException::new);
     }
@@ -200,7 +212,10 @@ class UserServiceImpl implements UserService {
             throw new InvalidTokenException();
         }
 
-        User user = userRepository.findByUsername(userDetails.username()).orElseThrow(InvalidTokenException::new);
+        User user = userRepository
+                .findByUsername(userDetails.username())
+                .filter(User::isEnabled)
+                .orElseThrow(InvalidTokenException::new);
 
         if (passwordEncoder.matches(password, user.getPassword())) {
             throw new PasswordReuseException();

@@ -22,10 +22,13 @@ class JwtAuthenticationProvider implements AuthenticationProvider {
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
         var bearerToken = (BearerTokenAuthenticationToken) authentication;
         try {
-            var userDetails = jwtService.extractVerifiedUserDetails(bearerToken.getToken());
-            if (!userRepository.existsById(userDetails.userId())) {
-                throw new BadCredentialsException("User no longer exists");
-            }
+            var tokenDetails = jwtService.extractVerifiedUserDetails(bearerToken.getToken());
+            var user = userRepository
+                    .findById(tokenDetails.userId())
+                    .filter(found -> found.getUsername().equals(tokenDetails.username()))
+                    .filter(found -> found.isEnabled())
+                    .orElseThrow(() -> new BadCredentialsException("User is unavailable"));
+            var userDetails = new JwtUserDetails(user.getId(), user.getUsername(), user.getRole());
             return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
         } catch (JwtTokenException exception) {
             throw new BadCredentialsException("Invalid JWT", exception);

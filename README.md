@@ -34,6 +34,8 @@ El sistema completo se levanta con Docker Compose desde la raíz del repositorio
 docker compose --profile dev up -d --build --remove-orphans
 ```
 
+Para habilitar el superadmin, configure `SUPERADMIN_USERNAME`, `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD` en el entorno antes de iniciar el backend. Las tres variables son obligatorias en conjunto; si no se define ninguna, no se crea un superadmin. Use una contraseña única de al menos 12 caracteres y no la guarde en archivos versionados. Al iniciar, la aplicación crea esa cuenta si no existe; si el nombre ya pertenece a un usuario común, solo lo eleva cuando coinciden el email y la contraseña configurados. El registro público nunca puede asignar un rol administrativo.
+
 Para ejecutar cada componente por separado (por ejemplo, el frontend en modo desarrollo), ver los README de [backend](./backend/README.md) y [frontend](./frontend/README.md).
 
 ## Tests

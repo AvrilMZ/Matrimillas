@@ -10,7 +10,9 @@ export const UserDTO = zod.object({
   "username": zod.string().optional(),
   "displayName": zod.string().optional(),
   "email": zod.string().optional(),
-  "balance": zod.number().optional()
+  "balance": zod.number().optional(),
+  "role": zod.enum(['SUPERADMIN', 'USER']).optional(),
+  "status": zod.enum(['ACTIVE', 'BANNED']).optional()
 });
 
 export type UserDTO = zod.input<typeof UserDTO>;

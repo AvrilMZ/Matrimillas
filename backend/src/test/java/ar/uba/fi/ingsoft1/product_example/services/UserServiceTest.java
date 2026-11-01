@@ -108,7 +108,9 @@ class UserServiceTest {
                 userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD));
 
         assertNotNull(response);
-        verify(userRepository).save(any(User.class));
+        ArgumentCaptor<User> createdUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(createdUser.capture());
+        assertEquals(UserRole.USER, createdUser.getValue().getRole());
     }
 
     @Test

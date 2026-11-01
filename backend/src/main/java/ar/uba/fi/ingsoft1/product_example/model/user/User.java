@@ -50,6 +50,11 @@ public class User implements UserDetails, UserCredentials {
     private UserRole role;
 
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Getter
+    private UserStatus status = UserStatus.ACTIVE;
+
+    @Column(nullable = false)
     @Getter
     private double balance = 0;
 
@@ -78,6 +83,10 @@ public class User implements UserDetails, UserCredentials {
         this.balance -= amount;
     }
 
+    public void promoteToSuperAdmin() {
+        this.role = UserRole.SUPERADMIN;
+    }
+
     public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
         double result = this.balance - amount;
         if (result < -debtLimit) {
@@ -99,5 +108,10 @@ public class User implements UserDetails, UserCredentials {
     @Override
     public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(role.toStringWithPrefix()));
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return status == UserStatus.ACTIVE;
     }
 }

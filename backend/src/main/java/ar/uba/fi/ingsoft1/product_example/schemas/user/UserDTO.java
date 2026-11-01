@@ -1,9 +1,18 @@
 package ar.uba.fi.ingsoft1.product_example.schemas.user;
 
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 
-public record UserDTO(String username, String displayName, String email, double balance) {
+public record UserDTO(
+        String username, String displayName, String email, double balance, UserRole role, UserStatus status) {
     public UserDTO(User user) {
-        this(user.getUsername(), user.getDisplayName(), user.getEmail(), user.getBalance());
+        this(
+                user.getUsername(),
+                user.getDisplayName(),
+                user.getEmail(),
+                user.getBalance(),
+                user.getRole(),
+                user.getStatus());
     }
 }

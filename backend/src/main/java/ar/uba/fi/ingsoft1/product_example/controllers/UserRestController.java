@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenExcep
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.AdminUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ForgotPasswordDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.PublicUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.ResetPasswordDTO;
@@ -20,10 +21,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,6 +61,15 @@ public class UserRestController {
                 .findByIdAsUserDTO(user.userId())
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new UserNotFoundException(user.username()));
+    }
+
+    @GetMapping(path = "/admin/users", produces = "application/json")
+    @Operation(summary = "List all platform users (superadmin only)")
+    @ApiResponse(responseCode = "200", description = "Platform users returned")
+    @ApiResponse(responseCode = "403", description = "Superadmin permission required", content = @Content)
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    ResponseEntity<List<AdminUserDTO>> getAllUsers() {
+        return ResponseEntity.ok(userService.findAllUsersForAdmin());
     }
 
     @GetMapping(path = "/users/{username}", produces = "application/json")

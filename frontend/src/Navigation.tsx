@@ -4,6 +4,7 @@ import { useToken } from "@/TokenContext";
 import { DashboardShell } from "@/components/DashboardShell/DashboardShell";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
 import { BonusRulesScreen } from "@/screens/BonusRulesScreen";
+import { AdminUsersScreen } from "@/screens/AdminUsersScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
@@ -38,6 +39,9 @@ export const Navigation = () => {
         // El shell se monta una sola vez y envuelve todas las pantallas logueadas
         <DashboardShell>
           <Switch>
+            <Route path="/admin/users">
+              <AdminUsersScreen />
+            </Route>
             <Route path="/profile">
               <ProfileScreen />
             </Route>

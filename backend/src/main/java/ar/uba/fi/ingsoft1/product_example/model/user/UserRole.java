@@ -5,7 +5,7 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants(onlyExplicitlyIncluded = true)
 public enum UserRole {
     @FieldNameConstants.Include
-    ADMIN,
+    SUPERADMIN,
     @FieldNameConstants.Include
     USER;
 
