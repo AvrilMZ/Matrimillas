@@ -2,13 +2,13 @@
 
 ## Listado de usuarios
 
-El listado se consulta en `GET /admin/users`. `UserRestController` delega la operación en `UserService.findAllUsersForAdmin`, que recupera todos los usuarios ordenados por username y los transforma a `AdminUserDTO`. La respuesta incluye únicamente username, nombre visible (`displayName`), mail (`email`) y estado (`ACTIVE` o `BANNED`); no expone credenciales.
+El listado se consulta en `GET /admin/users`. `UserRestController` delega la operación en `UserService.findAllUsersForAdmin`, que recupera todos los usuarios ordenados por username y los transforma a `AdminUserDTO`. La respuesta incluye únicamente username, nombre visible (`displayName`), mail (`email`) y estado (`ACTIVE` o `SUSPENDED`); no expone credenciales.
 
 El único rol global de administración es `SUPERADMIN`, requerido para consultar el listado de usuarios. `ADMIN` sigue existiendo como rol de membresía de un grupo, pero no es un rol global de cuenta. La autorización se aplica tanto en las reglas HTTP de `SecurityConfig` como en el método del controlador.
 
 ## Acceso desde la interfaz
 
-La ruta `/admin/users` muestra la pantalla `AdminUsersScreen`. El enlace «Usuarios» del menú lateral solo aparece para un `SUPERADMIN`. La pantalla también verifica el rol antes de consultar el endpoint: para otros usuarios muestra «Acceso denegado» y no solicita la lista. Si el servidor devuelve `403`, la interfaz presenta un mensaje de permisos; los estados `ACTIVE` y `BANNED` se muestran como «Activo» y «Baneado».
+La ruta `/admin/users` muestra la pantalla `AdminUsersScreen`. El enlace «Usuarios» del menú lateral solo aparece para un `SUPERADMIN`. La pantalla también verifica el rol antes de consultar el endpoint: para otros usuarios muestra «Acceso denegado» y no solicita la lista. Si el servidor devuelve `403`, la interfaz presenta un mensaje de permisos; los estados `ACTIVE` y `SUSPENDED` se muestran como «Activo» y «Suspendido».
 
 ## Alta del superadmin
 
@@ -33,7 +33,7 @@ La ruta `/admin/users` muestra la pantalla `AdminUsersScreen`. El enlace «Usuar
 
 | Criterio                                                                                                  | Implementación                                                                                                                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| El administrador de plataforma ve username, nombre, mail y estado de todas las cuentas                    | `GET /admin/users` devuelve un `AdminUserDTO` por usuario. El test de controlador verifica campos y los estados `ACTIVE` y `BANNED`; la interfaz traduce los estados a «Activo» y «Baneado».                                         |
+| El administrador de plataforma ve username, nombre, mail y estado de todas las cuentas                    | `GET /admin/users` devuelve un `AdminUserDTO` por usuario. El test de controlador verifica campos y los estados `ACTIVE` y `SUSPENDED`; la interfaz traduce los estados a «Activo» y «Suspendido».                                         |
 | Un usuario que no es administrador no puede ver ni consultar el listado                                   | El endpoint requiere rol `SUPERADMIN` en `SecurityConfig` y en `UserRestController`. La interfaz oculta el enlace, verifica el rol antes de consultar y muestra «Acceso denegado» al abrir la ruta directamente.                     |
 | Si un usuario sin permisos intenta consultar el listado, el sistema lo impide y muestra un error adecuado | El backend responde `403 Forbidden` con el problema `missing-permissions`; el frontend muestra un mensaje de permisos. `UserRestControllerTest` verifica el `403` y que no se invoque el servicio del listado para un usuario común. |
 
@@ -41,7 +41,7 @@ La ruta `/admin/users` muestra la pantalla `AdminUsersScreen`. El enlace «Usuar
 
 | Método y ruta      | Autenticación                    | Comportamiento                                                                                                                                                      | Errores                                                                                                                                                                                     |
 | ------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/users` | Requiere JWT y rol `SUPERADMIN`. | Devuelve todos los usuarios, ordenados por username. Cada elemento contiene `username`, `displayName`, `email` y `status` (`ACTIVE` o `BANNED`). Responde `200 OK`. | `401 Unauthorized`: falta un JWT válido. <br/>`403 Forbidden`: el usuario autenticado no tiene rol `SUPERADMIN`; se devuelve el problema `urn:product-example:problem:missing-permissions`. |
+| `GET /admin/users` | Requiere JWT y rol `SUPERADMIN`. | Devuelve todos los usuarios, ordenados por username. Cada elemento contiene `username`, `displayName`, `email` y `status` (`ACTIVE` o `SUSPENDED`). Responde `200 OK`. | `401 Unauthorized`: falta un JWT válido. <br/>`403 Forbidden`: el usuario autenticado no tiene rol `SUPERADMIN`; se devuelve el problema `urn:product-example:problem:missing-permissions`. |
 
 ## Decisiones de diseño
 
