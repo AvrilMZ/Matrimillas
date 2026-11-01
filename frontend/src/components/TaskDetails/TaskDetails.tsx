@@ -85,6 +85,12 @@ export const TaskDetails = ({
   const hasParticipants = task.participants.length > 0;
   const isFull = task.participants.length >= task.maxParticipants;
   const isParticipant = task.participants.some((participant) => participant.username === currentUsername);
+  const bonusPreview = task.bonusPreview;
+  const hasActiveBonusRules = bonusPreview?.hasActiveBonusRules ?? false;
+  const appliedRuleNames = bonusPreview?.appliedRuleNames ?? [];
+  const baseValue = bonusPreview?.baseValue ?? task.averageValuation;
+  const finalValue = bonusPreview?.finalValue ?? baseValue;
+  const hasAppliedBonus = appliedRuleNames.length > 0 && finalValue !== baseValue;
   const assignableMembers = members.filter(
     (member) => member.username && !task.participants.some((participant) => participant.username === member.username),
   );
@@ -115,6 +121,29 @@ export const TaskDetails = ({
           <dd>{due.date}</dd>
           <span className={styles.hint}>{due.hint}</span>
         </div>
+
+        <div className={styles.tile}>
+          <dt>Base value</dt>
+          <dd>{baseValue} points</dd>
+        </div>
+
+        {hasActiveBonusRules ? (
+          <div className={`${styles.tile} ${styles.bonusTile}`} data-boosted={hasAppliedBonus}>
+            <dt>Value if submitted today</dt>
+            <dd className={hasAppliedBonus ? styles.bonusValue : undefined}>{finalValue} points</dd>
+            <span className={styles.hint}>
+              {hasAppliedBonus
+                ? "Bonus rules apply today."
+                : "No bonus rules apply today. You would earn the base value."}
+            </span>
+          </div>
+        ) : (
+          <div className={styles.tile}>
+            <dt>Value if submitted today</dt>
+            <dd>{finalValue} points</dd>
+            <span className={styles.hint}>No active bonus rules for this task.</span>
+          </div>
+        )}
 
         <div className={styles.tile}>
           <dt>Category</dt>
@@ -149,6 +178,19 @@ export const TaskDetails = ({
               : "No participants yet. Group members can join."}
           </span>
         </div>
+
+        {appliedRuleNames.length > 0 && (
+          <div className={`${styles.tile} ${styles.rulesTile}`}>
+            <dt>Applied bonus rules</dt>
+            <dd>
+              <ul className={styles.ruleList}>
+                {appliedRuleNames.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
       </dl>
 
       <div className={styles.actions}>

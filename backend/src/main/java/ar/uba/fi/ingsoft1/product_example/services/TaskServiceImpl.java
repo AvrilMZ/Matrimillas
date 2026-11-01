@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BonusRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
@@ -49,6 +50,7 @@ public class TaskServiceImpl implements TaskService {
     private final FileService fileService;
     private final TaskParticipantRepository taskParticipantRepository;
     private final PointMovementService pointMovementService;
+    private final BonusRuleRepository bonusRuleRepository;
 
     @Override
     public void seedTasksForGroup(Long groupId, Long creatorId) throws NoSuchEntityException {
@@ -91,9 +93,11 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
-        groupService.requireMember(groupId, userId);
+        GroupMember requester = groupService.requireMember(groupId, userId);
         Optional<GroupMember> creator = filter.creatorUsername()
                 .flatMap(username -> groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(groupId, username));
+        List<BonusRule> activeBonusRules = bonusRuleRepository.findAllByGroupIdAndActiveTrue(groupId);
+        Instant now = Instant.now();
         return getTasksForGroup(groupId).stream()
                 .filter(task -> filter.title()
                         .map(title -> task.getTitle().toLowerCase().contains(title.toLowerCase()))
@@ -117,7 +121,7 @@ public class TaskServiceImpl implements TaskService {
                 .filter(task -> filter.dueDateTo()
                         .map(date -> !task.getDueDate().after(Date.from(date)))
                         .orElse(true))
-                .map(TaskMapper::mapToDTO)
+                .map(task -> TaskMapper.mapToDTO(task, buildBonusPreview(task, requester, activeBonusRules, now)))
                 .toList();
     }
 
@@ -129,8 +133,8 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
             throws NoSuchEntityException, MissingPermissionsException, ConflictException {
-        groupService.requireMember(groupId, creatorId);
-        return TaskMapper.mapToDTO(createTask(groupId, creatorId, createTaskDTO));
+        GroupMember creator = groupService.requireMember(groupId, creatorId);
+        return mapToDtoWithBonusPreview(createTask(groupId, creatorId, createTaskDTO), creator);
     }
 
     Task createTask(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
@@ -215,7 +219,7 @@ public class TaskServiceImpl implements TaskService {
         boolean alreadyAssigned = task.getParticipants().stream()
                 .anyMatch(member -> member.getId().equals(resolvedTarget.getId()));
         if (alreadyAssigned) {
-            return TaskMapper.mapToDTO(task);
+            return mapToDtoWithBonusPreview(task, assigner);
         }
 
         GroupMember targetParticipant = groupMemberRepository
@@ -226,7 +230,7 @@ public class TaskServiceImpl implements TaskService {
         if (!task.addParticipant(targetParticipant)) {
             throw new ConflictException("This activity has reached its maximum participant capacity.");
         }
-        return TaskMapper.mapToDTO(taskRepository.save(task));
+        return mapToDtoWithBonusPreview(taskRepository.save(task), assigner);
     }
 
     private void ensureCategoryCooldownElapsed(GroupCategory category, GroupMember participant)
@@ -280,9 +284,9 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public TaskDTO updateTaskWithUser(Long taskId, ModifyTaskDTO modifyTaskDTO, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
-        groupService.requireAdmin(getGroupIdForTask(taskId), userId);
+        GroupMember admin = groupService.requireAdmin(getGroupIdForTask(taskId), userId);
 
-        return TaskMapper.mapToDTO(updateTask(taskId, modifyTaskDTO));
+        return mapToDtoWithBonusPreview(updateTask(taskId, modifyTaskDTO), admin);
     }
 
     Task updateTask(Long taskId, ModifyTaskDTO modifyTaskDTO) throws NoSuchEntityException {
@@ -421,8 +425,10 @@ public class TaskServiceImpl implements TaskService {
         double totalPoints = task.getValuation();
         double pointsPerParticipant =
                 totalPoints / task.getParticipantAssignments().size();
+        List<BonusRule> activeBonusRules = bonusRuleRepository.findAllByGroupIdAndActiveTrue(
+                task.getGroup().getId());
         for (TaskParticipant participant : task.getParticipantAssignments()) {
-            var finalPointsAwarded = applyBonuses(submission, pointsPerParticipant);
+            var finalPointsAwarded = applyBonuses(activeBonusRules, submission, pointsPerParticipant);
             participant.setPointsAwarded(finalPointsAwarded);
             participant.getParticipant().getUser().credit(finalPointsAwarded);
             participant
@@ -439,13 +445,39 @@ public class TaskServiceImpl implements TaskService {
         taskRepository.save(task);
     }
 
-    private double applyBonuses(TaskSubmission submission, double basePoints) {
-        var bonuses = submission.getTask().getGroup().getBonusRules();
-        for (var bonusRule : bonuses) {
-            if (bonusRule.meetsConditionForBonus(submission))
+    private double applyBonuses(List<BonusRule> bonusRules, TaskSubmission submission, double basePoints) {
+        for (BonusRule bonusRule : bonusRules) {
+            if (Boolean.TRUE.equals(bonusRule.getActive()) && bonusRule.meetsConditionForBonus(submission))
                 basePoints = bonusRule.getAction().apply(basePoints, bonusRule.getValue());
         }
         return basePoints;
+    }
+
+    private TaskDTO mapToDtoWithBonusPreview(Task task, GroupMember requester) {
+        List<BonusRule> activeBonusRules = bonusRuleRepository.findAllByGroupIdAndActiveTrue(
+                task.getGroup().getId());
+        return TaskMapper.mapToDTO(task, buildBonusPreview(task, requester, activeBonusRules, Instant.now()));
+    }
+
+    private TaskBonusPreviewDTO buildBonusPreview(
+            Task task, GroupMember requester, List<BonusRule> activeBonusRules, Instant now) {
+        List<BonusRule> taskBonusRules = activeBonusRules.stream()
+                .filter(rule -> rule.appliesToTask(task))
+                .toList();
+        List<BonusRule> appliedRules = taskBonusRules.stream()
+                .filter(rule -> rule.wouldApplyTo(requester, task, now))
+                .toList();
+
+        double finalValue = task.getValuation();
+        for (BonusRule rule : appliedRules) {
+            finalValue = rule.getAction().apply(finalValue, rule.getValue());
+        }
+
+        return new TaskBonusPreviewDTO(
+                task.getValuation(),
+                finalValue,
+                !taskBonusRules.isEmpty(),
+                appliedRules.stream().map(BonusRule::getName).toList());
     }
 
     private String createEvidenceFilename(MultipartFile file, EvidenceType evidenceType)

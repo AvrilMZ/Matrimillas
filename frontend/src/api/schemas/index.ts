@@ -47,6 +47,7 @@ export * from './RefreshDTO.zod';
 export * from './ResetPasswordDTO.zod';
 export * from './RewardCreateDTO.zod';
 export * from './RewardDTO.zod';
+export * from './TaskBonusPreviewDTO.zod';
 export * from './TaskDTO.zod';
 export * from './TaskParticipantDTO.zod';
 export * from './TaskReviewCreateDTO.zod';

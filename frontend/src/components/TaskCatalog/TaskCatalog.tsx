@@ -52,5 +52,11 @@ function createTemplate(taskId: number, title: string): TaskDTO {
     evidenceType: null,
     averageValuation: 1,
     categoryName: "Tareas del hogar",
+    bonusPreview: {
+      baseValue: 1,
+      finalValue: 1,
+      hasActiveBonusRules: false,
+      appliedRuleNames: [],
+    },
   };
 }

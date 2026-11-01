@@ -2,10 +2,15 @@ package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import jakarta.persistence.Entity;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -28,7 +33,17 @@ public non-sealed class WeekendRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return false;
+        return isWeekend(submission.getCreatedAt());
+    }
+
+    @Override
+    public boolean wouldApplyTo(GroupMember submitter, Task task, Instant moment) {
+        return isWeekend(moment);
+    }
+
+    private boolean isWeekend(Instant moment) {
+        DayOfWeek day = moment.atZone(ZoneOffset.UTC).getDayOfWeek();
+        return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
     }
 
     @Override

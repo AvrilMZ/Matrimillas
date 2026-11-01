@@ -13,6 +13,8 @@ import static org.mockito.Mockito.when;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
@@ -35,6 +37,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.MonthDay;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
@@ -70,14 +73,13 @@ class TaskServiceTest {
     private HistoricalTaskValuationRepository historicalTaskValuationRepository;
     private FileService fileService;
     private TaskParticipantRepository taskParticipantRepository;
-    private PointMovementService pointMovementService;
+    private BonusRuleRepository bonusRuleRepository;
     private Group group;
     private GroupMember creator;
     private GroupMember reviewer;
     private GroupCategory category;
     private Task task;
     private TaskServiceImpl taskService;
-    private UserServiceImpl userService;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -88,11 +90,13 @@ class TaskServiceTest {
         reviewRepository = mock();
         groupMemberRepository = mock();
         fileService = mock();
-        userService = mock();
-        pointMovementService = mock();
+        UserServiceImpl userService = mock();
+        PointMovementService pointMovementService = mock();
         taskValuationRepository = mock();
         historicalTaskValuationRepository = mock();
         taskParticipantRepository = mock();
+        bonusRuleRepository = mock();
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(anyLong())).thenReturn(List.of());
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
                 "Creator",
@@ -120,7 +124,8 @@ class TaskServiceTest {
                 historicalTaskValuationRepository,
                 fileService,
                 taskParticipantRepository,
-                pointMovementService);
+                pointMovementService,
+                bonusRuleRepository);
 
         group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -131,7 +136,6 @@ class TaskServiceTest {
         category = group.addCategory("Household");
         category.setCooldown(Duration.ofDays(1));
         category.setMaxSubmissions(1);
-        final var initialValue = INITIAL_VALUATION;
         task = new Task(
                 group,
                 category,
@@ -143,7 +147,7 @@ class TaskServiceTest {
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
-                initialValue);
+                INITIAL_VALUATION);
         ReflectionTestUtils.setField(task, "id", TASK_ID);
         assertTrue(task.addParticipant(creator));
     }
@@ -671,6 +675,35 @@ class TaskServiceTest {
     }
 
     @Test
+    void previewsOnlyActiveBonusRulesApplicableToTheTask() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        var activeRule = new DateRule(group, "Full year", BonusAction.SUM, 2.0, MonthDay.of(1, 1), MonthDay.of(12, 31));
+        var inactiveRule =
+                new DateRule(group, "Inactive", BonusAction.SUM, 100.0, MonthDay.of(1, 1), MonthDay.of(12, 31));
+        inactiveRule.setActive(false);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(activeRule));
+        TaskFilterDTO filter = new TaskFilterDTO(
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+
+        var result =
+                taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR).getFirst();
+
+        assertEquals(INITIAL_VALUATION, result.bonusPreview().baseValue());
+        assertEquals(INITIAL_VALUATION + 2.0, result.bonusPreview().finalValue());
+        assertTrue(result.bonusPreview().hasActiveBonusRules());
+        assertEquals(List.of("Full year"), result.bonusPreview().appliedRuleNames());
+    }
+
+    @Test
     void deletesTaskUsingSoftDelete() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
@@ -751,6 +784,42 @@ class TaskServiceTest {
                         .toList());
         assertTrue(task.isPointsDistributed());
         verify(taskRepository).save(task);
+    }
+
+    @Test
+    void appliesActiveBonusRulesWhenDistributingPoints() throws Exception {
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        var rule = new DateRule(group, "Full year", BonusAction.SUM, 2.0, MonthDay.of(1, 1), MonthDay.of(12, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        var submission = new TaskSubmission(task, creator, null, "Done");
+        ReflectionTestUtils.setField(submission, "createdAt", VOTING_OPEN);
+
+        taskService.distributePointsIfApproved(submission);
+
+        assertEquals(
+                List.of(12.0),
+                task.getParticipantAssignments().stream()
+                        .map(TaskParticipant::getPointsAwarded)
+                        .toList());
+    }
+
+    @Test
+    void ignoresInactiveBonusRulesWhenDistributingPoints() throws Exception {
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        var rule = new DateRule(group, "Inactive", BonusAction.SUM, 100.0, MonthDay.of(1, 1), MonthDay.of(12, 31));
+        rule.setActive(false);
+        // El repositorio ya filtra por active, pero el servicio también ignora reglas inactivas.
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        var submission = new TaskSubmission(task, creator, null, "Done");
+        ReflectionTestUtils.setField(submission, "createdAt", VOTING_OPEN);
+
+        taskService.distributePointsIfApproved(submission);
+
+        assertEquals(
+                List.of((double) INITIAL_VALUATION),
+                task.getParticipantAssignments().stream()
+                        .map(TaskParticipant::getPointsAwarded)
+                        .toList());
     }
 
     @Test

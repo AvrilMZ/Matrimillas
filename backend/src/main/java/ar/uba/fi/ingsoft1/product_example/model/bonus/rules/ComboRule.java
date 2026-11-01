@@ -2,12 +2,16 @@ package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import jakarta.persistence.*;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -74,19 +78,46 @@ public non-sealed class ComboRule extends BonusRule {
     }
 
     @Override
-    public boolean meetsConditionForBonus(TaskSubmission submission) {
-        var submissionDate = submission.getCreatedAt().atZone(ZoneOffset.UTC).toLocalDate();
-        var currentWeekStart = submissionDate.with(java.time.DayOfWeek.MONDAY).atStartOfDay(ZoneOffset.UTC);
-        var currentWeekEnd = currentWeekStart.plusWeeks(1);
+    public boolean appliesToTask(Task task) {
+        return task.getGroupCategory().equals(this.groupCategory);
+    }
 
-        var completedTasksCount = submission.getSubmitter().getSubmissions().stream()
+    @Override
+    public boolean meetsConditionForBonus(TaskSubmission submission) {
+        if (!appliesToTask(submission.getTask())) {
+            return false;
+        }
+
+        var completedTasksCount = countApprovedSubmissionsInWeek(submission.getSubmitter(), submission.getCreatedAt());
+        return completedTasksCount == requiredTasks;
+    }
+
+    @Override
+    public boolean wouldApplyTo(GroupMember submitter, Task task, Instant moment) {
+        if (!appliesToTask(task)) {
+            return false;
+        }
+
+        // The preview simulates the submission that would be created today, so it counts as
+        // one more approved activity once the approval flow finishes.
+        var completedTasksCount = countApprovedSubmissionsInWeek(submitter, moment);
+        return completedTasksCount + 1 == requiredTasks;
+    }
+
+    private long countApprovedSubmissionsInWeek(GroupMember submitter, Instant moment) {
+        var currentWeekStart = moment.atZone(ZoneOffset.UTC)
+                .toLocalDate()
+                .with(DayOfWeek.MONDAY)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant();
+        var currentWeekEnd = currentWeekStart.plus(7, ChronoUnit.DAYS);
+
+        return submitter.getSubmissions().stream()
                 .filter(s -> s.getTask().getGroupCategory().equals(this.groupCategory))
-                .filter(s -> s.getCreatedAt().isAfter(Instant.from(currentWeekStart))
-                        && s.getCreatedAt().isBefore(Instant.from(currentWeekEnd)))
+                .filter(s -> !s.getCreatedAt().isBefore(currentWeekStart)
+                        && s.getCreatedAt().isBefore(currentWeekEnd))
                 .filter(s -> s.getStatus() == TaskSubmissionStatus.APPROVED)
                 .count();
-
-        return completedTasksCount == requiredTasks;
     }
 
     public void setCategory(GroupCategory groupCategory) {

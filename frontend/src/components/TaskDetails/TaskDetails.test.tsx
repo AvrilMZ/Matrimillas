@@ -20,6 +20,12 @@ const createTask = (overrides: Partial<TaskDTO> = {}): TaskDTO => ({
   categoryName: "Household",
   creator: "alice",
   averageValuation: 5,
+  bonusPreview: {
+    baseValue: 5,
+    finalValue: 5,
+    hasActiveBonusRules: false,
+    appliedRuleNames: [],
+  },
   ...overrides,
 });
 
@@ -92,5 +98,48 @@ describe("TaskDetails participants", () => {
 
     expect(screen.getByRole("combobox", { name: "Assign a group member" })).toBeVisible();
     expect(screen.getByRole("option", { name: "bob" })).toBeVisible();
+  });
+});
+
+describe("TaskDetails bonus rules", () => {
+  test("shows the value if submitted today even without active bonus rules", () => {
+    renderDetails({ task: createTask() });
+
+    expect(screen.getByText("Value if submitted today")).toBeVisible();
+    expect(screen.getByText("No active bonus rules for this task.")).toBeVisible();
+  });
+
+  test("shows the base value and the boosted value that applies today", () => {
+    renderDetails({
+      task: createTask({
+        bonusPreview: {
+          baseValue: 5,
+          finalValue: 10,
+          hasActiveBonusRules: true,
+          appliedRuleNames: ["Weekend Double Points"],
+        },
+      }),
+    });
+
+    expect(screen.getByText("Base value")).toBeVisible();
+    expect(screen.getByText("5 points")).toBeVisible();
+    expect(screen.getByText("Value if submitted today")).toBeVisible();
+    expect(screen.getByText("10 points")).toBeVisible();
+    expect(screen.getByText("Weekend Double Points")).toBeVisible();
+  });
+
+  test("explains when active rules do not apply today", () => {
+    renderDetails({
+      task: createTask({
+        bonusPreview: {
+          baseValue: 5,
+          finalValue: 5,
+          hasActiveBonusRules: true,
+          appliedRuleNames: [],
+        },
+      }),
+    });
+
+    expect(screen.getByText("No bonus rules apply today. You would earn the base value.")).toBeVisible();
   });
 });

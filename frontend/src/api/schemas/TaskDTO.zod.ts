@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import * as zod from 'zod';
+import { TaskBonusPreviewDTO } from './TaskBonusPreviewDTO.zod';
 import { TaskParticipantDTO } from './TaskParticipantDTO.zod';
 
 export const taskDTOTitleMin = 3;
@@ -32,7 +33,8 @@ export const TaskDTO = zod.object({
   "evidenceType": zod.union([zod.literal('IMAGE'),zod.literal('VIDEO'),zod.literal('DOCUMENT'),zod.literal(null)]).nullable().describe('Type of evidence required for a submission. null means the task requires no evidence.'),
   "categoryName": zod.string().regex(taskDTOCategoryNameRegExp).describe('Category of the task'),
   "creator": zod.string().regex(taskDTOCreatorRegExp).describe('The name of the user who created the task'),
-  "averageValuation": zod.number().min(taskDTOAverageValuationMin).describe('Value of the task')
+  "averageValuation": zod.number().min(taskDTOAverageValuationMin).describe('Value of the task'),
+  "bonusPreview": TaskBonusPreviewDTO.describe('Preview of the bonus points the task would award if submitted today')
 });
 
 export type TaskDTO = zod.input<typeof TaskDTO>;
