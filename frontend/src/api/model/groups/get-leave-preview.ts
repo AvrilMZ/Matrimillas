@@ -24,6 +24,7 @@ import type {
   EntityNotFoundProblemDetail,
   GroupLeavePreviewDTO,
   InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
   MissingPermissionsProblemDetail
 } from '../../schemas';
 
@@ -32,6 +33,11 @@ import type {
 export type getLeavePreviewResponse200 = {
   data: GroupLeavePreviewDTO
   status: 200
+}
+
+export type getLeavePreviewResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
 }
 
 export type getLeavePreviewResponse401 = {
@@ -52,7 +58,7 @@ export type getLeavePreviewResponse404 = {
 export type getLeavePreviewResponseSuccess = (getLeavePreviewResponse200) & {
   headers: Headers;
 };
-export type getLeavePreviewResponseError = (getLeavePreviewResponse401 | getLeavePreviewResponse403 | getLeavePreviewResponse404) & {
+export type getLeavePreviewResponseError = (getLeavePreviewResponse400 | getLeavePreviewResponse401 | getLeavePreviewResponse403 | getLeavePreviewResponse404) & {
   headers: Headers;
 };
 
@@ -103,7 +109,7 @@ export const getGetLeavePreviewQueryKey = (groupId: number,) => {
     }
 
 
-export const getGetLeavePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetLeavePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -122,10 +128,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetLeavePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getLeavePreview>>>
-export type GetLeavePreviewQueryError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+export type GetLeavePreviewQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
 
 
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getLeavePreview>>,
@@ -135,7 +141,7 @@ export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePre
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getLeavePreview>>,
@@ -145,7 +151,7 @@ export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePre
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -153,7 +159,7 @@ export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePre
  * @summary Get the points the current user would lose when leaving
  */
 
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

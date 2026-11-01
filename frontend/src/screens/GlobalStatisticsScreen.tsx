@@ -1,5 +1,4 @@
 import { useGetGlobalStatistics, useGetUser } from "@/api/model";
-import { GlobalStatisticsApiError } from "@/api/model/statistics";
 import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -54,7 +53,7 @@ export const GlobalStatisticsScreen = () => {
         <p className={styles.message}>Cargando estadísticas…</p>
       ) : statisticsQuery.isError ? (
         <p className={styles.error} role="alert">
-          {statisticsQuery.error instanceof GlobalStatisticsApiError && statisticsQuery.error.status === 403
+          {statisticsQuery.error.status === 403
             ? "No tenés permisos para consultar las estadísticas globales de la plataforma."
             : getApiErrorMessage(statisticsQuery.error)}
         </p>
@@ -62,19 +61,19 @@ export const GlobalStatisticsScreen = () => {
         <section className={styles.statistics} aria-label="Estadísticas agregadas">
           <article className={`${styles.card} ${styles.users}`}>
             <h2 className={styles.label}>Usuarios registrados</h2>
-            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.totalUsers)}</p>
+            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.totalUsers ?? 0)}</p>
           </article>
           <article className={`${styles.card} ${styles.suspended}`}>
             <h2 className={styles.label}>Cuentas suspendidas</h2>
-            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.suspendedUsers)}</p>
+            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.suspendedUsers ?? 0)}</p>
           </article>
           <article className={`${styles.card} ${styles.groups}`}>
             <h2 className={styles.label}>Grupos activos</h2>
-            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.activeGroups)}</p>
+            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.activeGroups ?? 0)}</p>
           </article>
           <article className={`${styles.card} ${styles.points}`}>
             <h2 className={styles.label}>Puntos en circulación</h2>
-            <p className={styles.value}>{pointsFormatter.format(statisticsQuery.data.pointsInCirculation)}</p>
+            <p className={styles.value}>{pointsFormatter.format(statisticsQuery.data.data.pointsInCirculation ?? 0)}</p>
           </article>
         </section>
       )}

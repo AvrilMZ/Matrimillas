@@ -1,4 +1,4 @@
-import { useGetAdminUsers, useGetUser, useUpdateUserStatus } from "@/api/model";
+import { useGetAllUsers, useGetUser, useUpdateUserStatus } from "@/api/model";
 import { useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -9,7 +9,7 @@ export const AdminUsersScreen = () => {
   const queryClient = useQueryClient();
   const currentUserQuery = useGetUser({ fetcher: orvalFetcher });
   const isSuperAdmin = currentUserQuery.data?.data.role === "SUPERADMIN";
-  const usersQuery = useGetAdminUsers({
+  const usersQuery = useGetAllUsers({
     fetcher: orvalFetcher,
     query: { enabled: isSuperAdmin },
   });
@@ -92,7 +92,7 @@ export const AdminUsersScreen = () => {
                         user.username &&
                         updateStatusMutation.mutate({
                           username: user.username,
-                          status: user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE",
+                          data: { status: user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" },
                         })
                       }
                     >

@@ -4,13 +4,14 @@
  * Matrimillas Backend
  * OpenAPI spec version: 0.1.0
  */
-import * as zod from "zod";
+import * as zod from 'zod';
 
 export const GlobalStatisticsDTO = zod.object({
-  totalUsers: zod.number().int().nonnegative(),
-  suspendedUsers: zod.number().int().nonnegative(),
-  activeGroups: zod.number().int().nonnegative(),
-  pointsInCirculation: zod.number(),
+  "totalUsers": zod.int().optional(),
+  "suspendedUsers": zod.int().optional(),
+  "activeGroups": zod.int().optional(),
+  "pointsInCirculation": zod.number().optional()
 });
 
-export type GlobalStatisticsDTO = zod.output<typeof GlobalStatisticsDTO>;
+export type GlobalStatisticsDTO = zod.input<typeof GlobalStatisticsDTO>;
+export type GlobalStatisticsDTOOutput = zod.output<typeof GlobalStatisticsDTO>;
