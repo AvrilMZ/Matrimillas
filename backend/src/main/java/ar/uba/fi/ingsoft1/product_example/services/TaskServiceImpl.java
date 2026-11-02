@@ -138,7 +138,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     Task createTask(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)
-            throws NoSuchEntityException, ConflictException {
+            throws NoSuchEntityException, MissingPermissionsException, ConflictException {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
         var dto = createTaskDTO;
         var category = group.getCategories().stream()
@@ -154,6 +154,11 @@ public class TaskServiceImpl implements TaskService {
         taskCreator = groupMemberRepository
                 .findByIdForUpdate(taskCreator.getId())
                 .orElseThrow(() -> new NoSuchEntityException(creatorId));
+
+        if (dto.approvalMethod() == ApprovalMethod.NO_APPROVAL_NEEDED && !taskCreator.canManageGroup()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Only group admins can create tasks that do not require approval.");
+        }
 
         var participantUsernames = dto.participantUsernames() == null
                 ? List.<String>of()

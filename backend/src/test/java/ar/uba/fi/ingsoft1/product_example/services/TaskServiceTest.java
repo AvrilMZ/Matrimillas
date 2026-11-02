@@ -129,7 +129,7 @@ class TaskServiceTest {
 
         group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
-        creator = group.addMember(creatorUser, GroupRole.MEMBER);
+        creator = group.addMember(creatorUser, GroupRole.ADMIN);
         reviewer = group.addMember(reviewerUser, GroupRole.REVIEWER);
         ReflectionTestUtils.setField(creator, "id", 11L);
         ReflectionTestUtils.setField(reviewer, "id", 13L);
@@ -153,7 +153,7 @@ class TaskServiceTest {
     }
 
     @Test
-    void createsTaskForGroupMember() throws Exception {
+    void createsTaskForGroupAdmin() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
             Task savedTask = invocation.getArgument(0);
@@ -181,6 +181,92 @@ class TaskServiceTest {
         assertEquals("Clean kitchen", result.title());
         assertEquals(1, result.maxParticipants());
         assertEquals(10, result.averageValuation());
+        verify(taskRepository).save(any(Task.class));
+    }
+
+    @Test
+    void rejectsNoApprovalTaskCreationByNonAdmin() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
+
+        assertThrows(
+                MissingPermissionsException.class,
+                () -> taskService.createTaskWithUser(
+                        GROUP_ID,
+                        REVIEWER,
+                        new CreateTaskDTO(
+                                "Clean kitchen",
+                                1,
+                                null,
+                                new Date(System.currentTimeMillis() + 86_400_000),
+                                ApprovalMethod.NO_APPROVAL_NEEDED,
+                                TaskPriority.LOW,
+                                Optional.empty(),
+                                "Household",
+                                10L,
+                                List.of())));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void allowsNoApprovalTaskCreationByAdmin() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(groupMemberRepository.findByIdForUpdate(creator.getId())).thenReturn(Optional.of(creator));
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                CREATOR,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        null,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.NO_APPROVAL_NEEDED,
+                        TaskPriority.LOW,
+                        Optional.empty(),
+                        "Household",
+                        10L,
+                        List.of()));
+
+        assertEquals(ApprovalMethod.NO_APPROVAL_NEEDED, result.approvalMethod());
+        verify(taskRepository).save(any(Task.class));
+    }
+
+    @Test
+    void memberCanCreateTaskWhenApprovalIsRequired() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task savedTask = invocation.getArgument(0);
+            ReflectionTestUtils.setField(savedTask, "id", TASK_ID);
+            return savedTask;
+        });
+        when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(groupMemberRepository.findByIdForUpdate(reviewer.getId())).thenReturn(Optional.of(reviewer));
+
+        var result = taskService.createTaskWithUser(
+                GROUP_ID,
+                REVIEWER,
+                new CreateTaskDTO(
+                        "Clean kitchen",
+                        1,
+                        null,
+                        new Date(System.currentTimeMillis() + 86_400_000),
+                        ApprovalMethod.ONE_REVIEWER_APPROVED,
+                        TaskPriority.LOW,
+                        Optional.empty(),
+                        "Household",
+                        10L,
+                        List.of()));
+
+        assertEquals(ApprovalMethod.ONE_REVIEWER_APPROVED, result.approvalMethod());
         verify(taskRepository).save(any(Task.class));
     }
 
@@ -750,6 +836,7 @@ class TaskServiceTest {
 
     @Test
     void adminOnlyReviewerCannotSubmitTaskWithApprovalNeeded() throws Exception {
+        creator.changeRole(GroupRole.MEMBER);
         ReflectionTestUtils.setField(task, "maxParticipants", 2);
         assertTrue(task.addParticipant(reviewer));
         when(groupService.requireMember(GROUP_ID, REVIEWER)).thenReturn(reviewer);
