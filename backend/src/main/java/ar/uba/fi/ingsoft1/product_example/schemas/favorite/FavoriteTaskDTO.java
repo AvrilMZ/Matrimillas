@@ -18,9 +18,9 @@ public record FavoriteTaskDTO(
         @Schema(example = "ONE_REVIEWER_APPROVED", description = "Approval method") ApprovalMethod approvalMethod,
         @Schema(example = "MEDIUM", description = "Task priority") TaskPriority priority,
         @Schema(
-                example = "IMAGE",
-                description = "Type of evidence required. null means no evidence is required.",
-                types = {"string", "null"})
-        @Nullable
-        EvidenceType evidenceType,
+                        example = "IMAGE",
+                        description = "Type of evidence required. null means no evidence is required.",
+                        types = {"string", "null"})
+                @Nullable
+                EvidenceType evidenceType,
         @Schema(example = "5", description = "Current value of the task") double averageValuation) {}

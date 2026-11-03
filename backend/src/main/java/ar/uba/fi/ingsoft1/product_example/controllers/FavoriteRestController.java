@@ -32,14 +32,14 @@ class FavoriteRestController {
             responseCode = "200",
             description = "Favorite tasks returned",
             content =
-            @Content(
-                    mediaType = "application/json",
-                    array = @ArraySchema(schema = @Schema(implementation = FavoriteTaskDTO.class))))
+                    @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = FavoriteTaskDTO.class))))
     @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
     @ApiResponse(responseCode = "404", description = "Group not found")
     public List<FavoriteTaskDTO> getFavorites(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
-            long groupId,
+                    long groupId,
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
         return favoriteService.getFavorites(groupId, user.userId());
@@ -53,9 +53,9 @@ class FavoriteRestController {
     @ApiResponse(responseCode = "404", description = "Group or task not found in the group")
     public void addFavorite(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
-            long groupId,
+                    long groupId,
             @Parameter(description = "Unique identifier of the task", example = "1", required = true) @PathVariable
-            long taskId,
+                    long taskId,
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
         favoriteService.addFavorite(groupId, taskId, user.userId());
@@ -63,15 +63,17 @@ class FavoriteRestController {
 
     @DeleteMapping("/{taskId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Remove a task from favorites", description = "Idempotent: removing a non-favorite has no effect.")
+    @Operation(
+            summary = "Remove a task from favorites",
+            description = "Idempotent: removing a non-favorite has no effect.")
     @ApiResponse(responseCode = "204", description = "Task removed from favorites")
     @ApiResponse(responseCode = "403", description = "The authenticated user is not a member of the group")
     @ApiResponse(responseCode = "404", description = "Group not found")
     public void removeFavorite(
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
-            long groupId,
+                    long groupId,
             @Parameter(description = "Unique identifier of the task", example = "1", required = true) @PathVariable
-            long taskId,
+                    long taskId,
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
         favoriteService.removeFavorite(groupId, taskId, user.userId());

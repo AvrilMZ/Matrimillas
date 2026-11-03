@@ -14,9 +14,9 @@ import org.hibernate.annotations.OnDeleteAction;
 @Table(
         name = "favorite_tasks",
         uniqueConstraints =
-        @UniqueConstraint(
-                name = "uk_favorite_member_task",
-                columnNames = {"member_id", "task_id"}))
+                @UniqueConstraint(
+                        name = "uk_favorite_member_task",
+                        columnNames = {"member_id", "task_id"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class FavoriteTask {
 

@@ -156,8 +156,7 @@ class FavoriteServiceTest {
     void addDeletedTaskFailsWithNotFound() {
         task.setDeletedAt(new Date());
 
-        assertThrows(
-                TaskNotFoundException.class, () -> favoriteService.addFavorite(GROUP_ID, TASK_ID, MEMBER_USER_ID));
+        assertThrows(TaskNotFoundException.class, () -> favoriteService.addFavorite(GROUP_ID, TASK_ID, MEMBER_USER_ID));
     }
 
     @Test
@@ -205,8 +204,7 @@ class FavoriteServiceTest {
 
     @Test
     void getFavoritesReturnsTaskData() throws Exception {
-        when(favoriteRepository.findByMemberId(MEMBER_ID))
-                .thenReturn(List.of(new FavoriteTask(member, task)));
+        when(favoriteRepository.findByMemberId(MEMBER_ID)).thenReturn(List.of(new FavoriteTask(member, task)));
 
         List<FavoriteTaskDTO> favorites = favoriteService.getFavorites(GROUP_ID, MEMBER_USER_ID);
 
@@ -229,8 +227,7 @@ class FavoriteServiceTest {
     @Test
     void getFavoritesSkipsDeletedTasks() throws Exception {
         task.setDeletedAt(new Date());
-        when(favoriteRepository.findByMemberId(MEMBER_ID))
-                .thenReturn(List.of(new FavoriteTask(member, task)));
+        when(favoriteRepository.findByMemberId(MEMBER_ID)).thenReturn(List.of(new FavoriteTask(member, task)));
 
         assertTrue(favoriteService.getFavorites(GROUP_ID, MEMBER_USER_ID).isEmpty());
     }
