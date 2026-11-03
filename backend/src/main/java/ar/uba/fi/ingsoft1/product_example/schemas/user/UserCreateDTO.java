@@ -50,7 +50,7 @@ public record UserCreateDTO(
                         message = "Password must contain an uppercase letter, lowercase letter, number, "
                                 + "and one of: *, $, _")
                 String password,
-                @Schema(example = "2000-05-17", description = "Birth date (YYYY-MM-DD)", format = "date")
+        @Schema(example = "2000-05-17", description = "Birth date (YYYY-MM-DD)", format = "date")
                 @NotNull(message = "Birth date is required")
                 @Past(message = "Birth date must be in the past")
                 LocalDate birthDate)

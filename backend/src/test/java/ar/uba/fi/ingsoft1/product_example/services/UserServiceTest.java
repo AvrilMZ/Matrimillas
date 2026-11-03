@@ -26,8 +26,8 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserLoginDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
-import java.util.Optional;
 import java.time.LocalDate;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -137,8 +137,8 @@ class UserServiceTest {
 
     @Test
     void createUserSavesNewUser() throws Exception {
-        var response =
-                userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD, BIRTH_DATE));
+        var response = userService.createUser(
+                new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD, BIRTH_DATE));
 
         assertNotNull(response);
         ArgumentCaptor<User> createdUser = ArgumentCaptor.forClass(User.class);
@@ -160,7 +160,8 @@ class UserServiceTest {
     void createUserWithExistingEmail() {
         assertThrows(
                 DuplicateEntityException.class,
-                () -> userService.createUser(new UserCreateDTO("brand_new_user", DISPLAY_NAME, EMAIL, PASSWORD, BIRTH_DATE)));
+                () -> userService.createUser(
+                        new UserCreateDTO("brand_new_user", DISPLAY_NAME, EMAIL, PASSWORD, BIRTH_DATE)));
         verify(userRepository, never()).save(any(User.class));
     }
 

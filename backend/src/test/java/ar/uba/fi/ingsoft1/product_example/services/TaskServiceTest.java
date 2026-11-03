@@ -102,13 +102,15 @@ class TaskServiceTest {
                 "Creator",
                 "creator@example.com",
                 "password",
-                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER, null);
+                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER,
+                null);
         var reviewerUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_3",
                 "Reviewer",
                 "reviewer@example.com",
                 "password",
-                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER, null);
+                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER,
+                null);
         ReflectionTestUtils.setField(creatorUser, "id", CREATOR);
         ReflectionTestUtils.setField(reviewerUser, "id", REVIEWER);
         when(userService.findById(CREATOR)).thenReturn(creatorUser);
@@ -717,7 +719,8 @@ class TaskServiceTest {
     @Test
     void nonAdminCannotDeleteTask() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        var notCreator = new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER, null);
+        var notCreator =
+                new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(notCreator, "id", 2L);
         var notCreatorNorAdmin = new GroupMember(group, notCreator, GroupRole.MEMBER);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
@@ -901,7 +904,8 @@ class TaskServiceTest {
 
     @Test
     void listsSubmissionsUsingTaskGroupForAuthorization() throws Exception {
-        var notCreator = new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER, null);
+        var notCreator =
+                new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(notCreator, "id", 2L);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(groupService.requireMember(GROUP_ID, CREATOR))

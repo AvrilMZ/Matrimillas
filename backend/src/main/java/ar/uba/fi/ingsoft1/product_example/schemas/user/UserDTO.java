@@ -6,7 +6,13 @@ import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import java.time.LocalDate;
 
 public record UserDTO(
-        String username, String displayName, String email, double balance, UserRole role, UserStatus status, LocalDate birthDate) {
+        String username,
+        String displayName,
+        String email,
+        double balance,
+        UserRole role,
+        UserStatus status,
+        LocalDate birthDate) {
     public UserDTO(User user) {
         this(
                 user.getUsername(),

@@ -79,7 +79,8 @@ public class User implements UserDetails, UserCredentials {
     }
 
     public boolean isBirthdayOn(LocalDate date) {
-        return birthDate != null && MonthDay.from(birthDate).atYear(date.getYear()).equals(date);
+        return birthDate != null
+                && MonthDay.from(birthDate).atYear(date.getYear()).equals(date);
     }
 
     void updateProfile(String displayName, String email) {
