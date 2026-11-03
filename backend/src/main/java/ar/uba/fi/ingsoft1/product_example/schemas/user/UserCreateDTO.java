@@ -5,8 +5,11 @@ import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 
 public record UserCreateDTO(
         @Schema(
@@ -46,5 +49,9 @@ public record UserCreateDTO(
                         regexp = ValidationPatterns.PASSWORD,
                         message = "Password must contain an uppercase letter, lowercase letter, number, "
                                 + "and one of: *, $, _")
-                String password)
+                String password,
+                @Schema(example = "2000-05-17", description = "Birth date (YYYY-MM-DD)", format = "date")
+                @NotNull(message = "Birth date is required")
+                @Past(message = "Birth date must be in the past")
+                LocalDate birthDate)
         implements UserCredentials {}

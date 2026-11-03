@@ -60,7 +60,7 @@ class SuperAdminBootstrapTest {
 
     @Test
     void promotesExistingAccountOnlyWhenConfiguredCredentialsMatch() {
-        var user = new User(USERNAME, "Admin", EMAIL, passwordEncoder.encode(PASSWORD), UserRole.USER);
+        var user = new User(USERNAME, "Admin", EMAIL, passwordEncoder.encode(PASSWORD), UserRole.USER, null);
         when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(user));
 
         bootstrap(USERNAME, EMAIL, PASSWORD).run(arguments);
@@ -71,7 +71,7 @@ class SuperAdminBootstrapTest {
 
     @Test
     void doesNotPromoteExistingAccountWithDifferentPassword() {
-        var user = new User(USERNAME, "Admin", EMAIL, passwordEncoder.encode(PASSWORD), UserRole.USER);
+        var user = new User(USERNAME, "Admin", EMAIL, passwordEncoder.encode(PASSWORD), UserRole.USER, null);
         when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(user));
 
         assertThrows(IllegalStateException.class, () -> bootstrap(USERNAME, EMAIL, "DifferentPassword123!")

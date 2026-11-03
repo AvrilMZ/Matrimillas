@@ -27,6 +27,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.UserLoginDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.util.Optional;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -47,12 +48,13 @@ class UserServiceTest {
     private static final String DISPLAY_NAME = "My Real Name";
     private static final String EMAIL = "user@example.com";
     private static final Long USER_ID = 1L;
+    private static final LocalDate BIRTH_DATE = LocalDate.of(2000, 5, 17);
 
     @BeforeEach
     void setup() {
         var passwordEncoder = new BCryptPasswordEncoder();
         var passwordHash = passwordEncoder.encode(PASSWORD);
-        defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER);
+        defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER, null);
 
         userRepository = mock(UserRepository.class);
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
@@ -136,12 +138,13 @@ class UserServiceTest {
     @Test
     void createUserSavesNewUser() throws Exception {
         var response =
-                userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD));
+                userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD, BIRTH_DATE));
 
         assertNotNull(response);
         ArgumentCaptor<User> createdUser = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(createdUser.capture());
         assertEquals(UserRole.USER, createdUser.getValue().getRole());
+        assertEquals(BIRTH_DATE, createdUser.getValue().getBirthDate());
     }
 
     @Test
@@ -149,7 +152,7 @@ class UserServiceTest {
         assertThrows(
                 DuplicateEntityException.class,
                 () -> userService.createUser(
-                        new UserCreateDTO(USERNAME, DISPLAY_NAME, "brand_new@example.com", PASSWORD)));
+                        new UserCreateDTO(USERNAME, DISPLAY_NAME, "brand_new@example.com", PASSWORD, BIRTH_DATE)));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -157,7 +160,7 @@ class UserServiceTest {
     void createUserWithExistingEmail() {
         assertThrows(
                 DuplicateEntityException.class,
-                () -> userService.createUser(new UserCreateDTO("brand_new_user", DISPLAY_NAME, EMAIL, PASSWORD)));
+                () -> userService.createUser(new UserCreateDTO("brand_new_user", DISPLAY_NAME, EMAIL, PASSWORD, BIRTH_DATE)));
         verify(userRepository, never()).save(any(User.class));
     }
 

@@ -146,7 +146,8 @@ class UserServiceImpl implements UserService {
                 data.displayName(),
                 data.email(),
                 passwordEncoder.encode(data.password()),
-                UserRole.USER);
+                UserRole.USER,
+                data.birthDate());
         userRepository.save(user);
         return user;
     }

@@ -153,6 +153,7 @@ class GroupCategoryIntegrationTest {
                                   "displayName": "Category User",
                                   "email": "%s@example.com",
                                   "password": "Password0*"
+                                  "birthDate": "2000-05-17"
                                 }
                                 """
                                         .formatted(username, username)))

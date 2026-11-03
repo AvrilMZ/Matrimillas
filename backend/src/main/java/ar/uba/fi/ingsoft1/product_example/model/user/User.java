@@ -3,6 +3,8 @@ package ar.uba.fi.ingsoft1.product_example.model.user;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -58,16 +60,26 @@ public class User implements UserDetails, UserCredentials {
     @Getter
     private double balance = 0;
 
+    @Column(name = "birth_date")
+    @Getter
+    private LocalDate birthDate;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter
     private List<GroupMember> groups = new ArrayList<>();
 
-    public User(String username, String displayName, String email, String password, UserRole role) {
+    public User(
+            String username, String displayName, String email, String password, UserRole role, LocalDate birthDate) {
         this.username = username;
         this.displayName = displayName;
         this.email = email;
         this.password = password;
         this.role = role;
+        this.birthDate = birthDate;
+    }
+
+    public boolean isBirthdayOn(LocalDate date) {
+        return birthDate != null && MonthDay.from(birthDate).atYear(date.getYear()).equals(date);
     }
 
     void updateProfile(String displayName, String email) {
