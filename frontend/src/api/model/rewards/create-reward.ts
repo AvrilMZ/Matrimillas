@@ -15,7 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  DuplicateEntityProblemDetail,
+  ConflictProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -52,7 +52,7 @@ export type createRewardResponse404 = {
 }
 
 export type createRewardResponse409 = {
-  data: DuplicateEntityProblemDetail
+  data: ConflictProblemDetail
   status: 409
 }
 
@@ -121,7 +121,7 @@ const res = await (fetchFn ?? fetch)(getCreateRewardUrl(groupId),
 
 export const getCreateRewardMutationKey = () => ['createReward'] as const;
 
-export const getCreateRewardMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
+export const getCreateRewardMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReward>>, TError,CreateRewardMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof createReward>>, TError,CreateRewardMutationVariables, TContext> => {
 
@@ -150,13 +150,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type CreateRewardMutationResult = NonNullable<Awaited<ReturnType<typeof createReward>>>
     export type CreateRewardMutationBody = RewardCreateDTO
-    export type CreateRewardMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
+    export type CreateRewardMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
     export type CreateRewardMutationVariables = {groupId: number;data: RewardCreateDTO}
 
     /**
  * @summary Create a reward
  */
-export const useCreateReward = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
+export const useCreateReward = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReward>>, TError,CreateRewardMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createReward>>,

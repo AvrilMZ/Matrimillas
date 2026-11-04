@@ -36,7 +36,10 @@ public record CreateTaskDTO(
                         format = "date-time")
                 @NotNull(message = "Due date is required")
                 Date dueDate,
-        @Schema(example = "ONE_REVIEWER_APPROVED", description = "Method used to approve task submissions")
+        @Schema(
+                        example = "ONE_REVIEWER_APPROVED",
+                        description = "Method used to approve task submissions. Only group admins can select "
+                                + "NO_APPROVAL_NEEDED.")
                 @NotNull(message = "Approval method is required")
                 ApprovalMethod approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")

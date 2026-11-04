@@ -21,7 +21,6 @@ export * from './CreateTaskDTO.zod';
 export * from './CreateWeekendRuleDTO.zod';
 export * from './DateRuleDTO.zod';
 export * from './DebtLimitUpdateDTO.zod';
-export * from './DuplicateEntityProblemDetail.zod';
 export * from './EntityNotFoundProblemDetail.zod';
 export * from './FavoriteTaskDTO.zod';
 export * from './ForgotPasswordDTO.zod';

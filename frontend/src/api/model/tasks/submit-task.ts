@@ -15,7 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  DuplicateEntityProblemDetail,
+  ConflictProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -53,7 +53,7 @@ export type submitTaskResponse404 = {
 }
 
 export type submitTaskResponse409 = {
-  data: DuplicateEntityProblemDetail
+  data: ConflictProblemDetail
   status: 409
 }
 
@@ -116,7 +116,7 @@ if(taskSubmissionCreateDTO?.file !== undefined) {
 
 export const getSubmitTaskMutationKey = () => ['submitTask'] as const;
 
-export const getSubmitTaskMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail | RateLimitedProblemDetail; status?: number },
+export const getSubmitTaskMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail | RateLimitedProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTask>>, TError,SubmitTaskMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof submitTask>>, TError,SubmitTaskMutationVariables, TContext> => {
 
@@ -145,10 +145,10 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type SubmitTaskMutationResult = NonNullable<Awaited<ReturnType<typeof submitTask>>>
     export type SubmitTaskMutationBody = TaskSubmissionCreateDTO | undefined
-    export type SubmitTaskMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail | RateLimitedProblemDetail; status?: number }
+    export type SubmitTaskMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail | RateLimitedProblemDetail; status?: number }
     export type SubmitTaskMutationVariables = {taskId: number;data?: TaskSubmissionCreateDTO}
 
-    export const useSubmitTask = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail | RateLimitedProblemDetail; status?: number },
+    export const useSubmitTask = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail | RateLimitedProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTask>>, TError,SubmitTaskMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof submitTask>>,
