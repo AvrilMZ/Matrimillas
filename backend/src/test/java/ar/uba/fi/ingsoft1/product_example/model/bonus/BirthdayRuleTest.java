@@ -54,13 +54,13 @@ class BirthdayRuleTest {
     }
 
     @Test
-    void lateNightOnBirthdayInArgentinaMeetsCondition() {
-        assertTrue(rule.meetsConditionForBonus(submissionAt("2026-05-18T02:00:00Z")));
+    void lastMinuteOfBirthdayMeetsCondition() {
+        assertTrue(rule.meetsConditionForBonus(submissionAt("2026-05-17T23:59:00Z")));
     }
 
     @Test
-    void lateNightBeforeBirthdayInArgentinaDoesNotMeetCondition() {
-        assertFalse(rule.meetsConditionForBonus(submissionAt("2026-05-17T02:00:00Z")));
+    void midnightAfterBirthdayDoesNotMeetCondition() {
+        assertFalse(rule.meetsConditionForBonus(submissionAt("2026-05-18T00:00:00Z")));
     }
 
     @Test

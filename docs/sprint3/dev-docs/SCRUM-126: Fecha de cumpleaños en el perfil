@@ -17,7 +17,7 @@ Al registrarse, el usuario carga su fecha de nacimiento (obligatoria). Se muestr
 
 - **Contexto:** solo importa el día, no la hora.
 - **Decisión:** campo `birthDate` de tipo `LocalDate` en `User`; viaja como texto `"YYYY-MM-DD"`.
-- **Motivo:** una fecha con hora cambia de día según la zona horaria (el 17/05 00:00 en Argentina es el 16/05 en otra zona). `LocalDate` no tiene hora, así que no se corre.
+- **Motivo:** una fecha con hora cambia de día según UTC (como el resto de bonus rules). `LocalDate` no tiene hora, así que no se corre.
 
 ### 2. Obligatoria al registrarse, opcional en la base
 
@@ -25,12 +25,12 @@ Al registrarse, el usuario carga su fecha de nacimiento (obligatoria). Se muestr
 - **Decisión:** `@NotNull` y `@Past` en `UserCreateDTO`; la columna admite `null`.
 - **Motivo:** todo usuario que se registra tiene fecha. Sin fecha, la regla simplemente no aplica.
 
-### 3. La regla usa la zona horaria de Argentina
+### 3. La regla usa UTC como el resto del sistema
 
-- **Contexto:** las entregas se guardan en UTC. Una entrega a las 22:00 del cumpleaños en Argentina ya es el día siguiente en UTC.
-- **Decisión:** `BirthdayRule` convierte el momento de la entrega a `America/Argentina/Buenos_Aires` antes de comparar.
-- **Alternativas:** usar UTC, como `WeekendRule` y `DateRule`.
-- **Motivo:** con UTC, el usuario pierde el bonus las últimas 3 horas de su cumpleaños. Se recomienda alinear las otras reglas a la misma zona.
+- **Contexto:** las entregas se guardan como `Instant` (UTC) y hay que saber en qué día se hicieron.
+- **Decisión:** `BirthdayRule` toma el día en UTC, igual que `WeekendRule`, `DateRule` y `ComboRule`.
+- **Alternativas:** usar la hora de Argentina solo en esta regla.
+- **Motivo:** todas las reglas tienen que coincidir en qué día es. Como contra, entre las 21:00 y las 24:00 de Argentina ya cuenta el día siguiente. Sería bueno unificar todo el sistema en hora argentina queda como mejora para el próximo sprint.
 
 ### 5. El bonus depende de quien entrega
 

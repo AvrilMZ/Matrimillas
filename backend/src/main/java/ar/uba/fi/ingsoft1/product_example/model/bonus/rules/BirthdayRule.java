@@ -10,7 +10,7 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -21,8 +21,6 @@ import lombok.NoArgsConstructor;
 @Getter
 public non-sealed class BirthdayRule extends BonusRule {
     public static final String RULE_NAME = "birthday";
-
-    private static final ZoneId ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
 
     public BirthdayRule(Group group, String name, BonusAction action, Double value) {
         super(group, name, action, value);
@@ -44,7 +42,7 @@ public non-sealed class BirthdayRule extends BonusRule {
     }
 
     private boolean isBirthdayOf(GroupMember member, Instant moment) {
-        LocalDate day = moment.atZone(ARGENTINA).toLocalDate();
+        LocalDate day = moment.atZone(ZoneOffset.UTC).toLocalDate();
         return member.getUser().isBirthdayOn(day);
     }
 
