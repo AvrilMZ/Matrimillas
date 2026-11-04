@@ -78,6 +78,10 @@ public class Group {
         return category;
     }
 
+    public void removeCategory(GroupCategory category) {
+        categories.remove(category);
+    }
+
     public GroupMember addMember(User user, GroupRole role) {
         var member = new GroupMember(this, user, role);
         members.add(member);

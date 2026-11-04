@@ -3,6 +3,7 @@ import { useLocation, useParams } from "wouter";
 import { useGetCategories } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { DebtLimitSettings } from "@/components/DebtLimitSettings/DebtLimitSettings";
+import { DeleteCategoryButton } from "@/components/DeleteCategoryButton/DeleteCategoryButton";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -47,15 +48,18 @@ export const GroupConfigScreen = () => {
                   {data.data.map((category) => (
                     <li className={styles.item} key={category.name}>
                       <span>{category.name}</span>
-                      <button
-                        className={styles.secondaryButton}
-                        type="button"
-                        onClick={() =>
-                          navigate(`/groups/${id}/config/categories/${encodeURIComponent(category.name)}/edit`)
-                        }
-                      >
-                        Edit
-                      </button>
+                      <div className={styles.itemActions}>
+                        <button
+                          className={styles.secondaryButton}
+                          type="button"
+                          onClick={() =>
+                            navigate(`/groups/${id}/config/categories/${encodeURIComponent(category.name)}/edit`)
+                          }
+                        >
+                          Edit
+                        </button>
+                        <DeleteCategoryButton groupId={groupId} categoryName={category.name} />
+                      </div>
                     </li>
                   ))}
                 </ul>
