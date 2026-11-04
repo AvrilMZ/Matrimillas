@@ -40,6 +40,20 @@
   font-weight: 800;
 }
 
+.favoriteIcon {
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+}
+
+.empty {
+  margin: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: 0.65rem;
+  padding: 0.9rem 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
 .templateContent {
   display: grid;
   min-width: 0;

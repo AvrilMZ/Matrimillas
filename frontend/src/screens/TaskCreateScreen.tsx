@@ -2,9 +2,10 @@ import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
-import { useCreateTask, useGetCategories, useGetMembers } from "@/api/model";
-import { TaskDTO } from "@/api/schemas";
+import { useCreateTask, useGetCategories, useGetFavorites, useGetMembers } from "@/api/model";
+import { FavoriteTaskDTO, TaskDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { FavoriteCatalog } from "@/components/TaskCatalog/FavoriteCatalog";
 import { Catalog } from "@/components/TaskCatalog/TaskCatalog";
 import { getApiError } from "@/config/api-error";
 import { useAppForm } from "@/config/use-app-form";
@@ -57,6 +58,8 @@ export const TaskCreateScreen = () => {
   const categoriesQuery = useGetCategories(Number(id), { fetcher: orvalFetcher });
   const categories = categoriesQuery.data?.data ?? [];
   const membersQuery = useGetMembers(Number(id), { fetcher: orvalFetcher });
+  const favoritesQuery = useGetFavorites(Number(id), { fetcher: orvalFetcher });
+  const favorites = favoritesQuery.data?.data ?? [];
   const memberOptions = (membersQuery.data?.data ?? []).flatMap((member) =>
     member.username ? [{ value: member.username, label: member.username }] : [],
   );
@@ -108,6 +111,20 @@ export const TaskCreateScreen = () => {
     formData.setFieldValue("participantUsernames", []);
   };
 
+  const fillFromFavorite = (favorite: FavoriteTaskDTO) => {
+    formData.setFieldValue("title", favorite.title ?? "");
+    formData.setFieldValue("maxMembersPerSubmission", String(favorite.maxMembersPerSubmission ?? 1));
+    formData.setFieldValue("maxParticipants", String(favorite.maxParticipants ?? 1));
+    formData.setFieldValue("approvalMethod", favorite.approvalMethod ?? "NO_APPROVAL_NEEDED");
+    formData.setFieldValue("priority", favorite.priority ?? "MEDIUM");
+    formData.setFieldValue("evidenceType", favorite.evidenceType ?? "NONE");
+    formData.setFieldValue("initialValue", String(Math.max(1, Math.round(favorite.averageValuation ?? 5))));
+    if (categories.some((category) => category.name === favorite.categoryName)) {
+      formData.setFieldValue("categoryName", favorite.categoryName ?? "");
+    }
+    formData.setFieldValue("participantUsernames", []);
+  };
+
   return (
     <CommonLayout>
       <dialog
@@ -138,6 +155,23 @@ export const TaskCreateScreen = () => {
         </header>
 
         <div className={styles.body}>
+          <section className={styles.section}>
+            <div className={styles.sectionHeading}>
+              <div>
+                <h2 className={styles.sectionTitle}>Your favorites</h2>
+                <p className={styles.sectionDescription}>
+                  Reuse a task you marked as favorite. You can edit every field before creating it.
+                </p>
+              </div>
+              {favorites.length > 0 && (
+                <span className={styles.templateCount}>
+                  {favorites.length} {favorites.length === 1 ? "favorite" : "favorites"}
+                </span>
+              )}
+            </div>
+            <FavoriteCatalog favorites={favorites} isPending={favoritesQuery.isPending} onSelect={fillFromFavorite} />
+          </section>
+
           <section className={styles.section}>
             <div className={styles.sectionHeading}>
               <div>

@@ -10,6 +10,7 @@ import {
   useGetUser,
 } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
 import { TaskDetails } from "@/components/TaskDetails/TaskDetails";
 import { TaskValuationGraph } from "@/components/TaskValuationGraph/TaskValuationGraph";
 import { getApiError } from "@/config/api-error";
@@ -87,6 +88,7 @@ export const TaskDetailsScreen = () => {
       <main className={styles.container}>
         <TaskDetails
           task={task}
+          titleAction={task.status !== "DELETED" && <FavoriteButton groupId={groupId} taskId={task.taskId} />}
           currentUsername={currentUsername}
           members={membersQuery.data.data}
           canAssignOthers={task.creatorUsername === currentUsername}
