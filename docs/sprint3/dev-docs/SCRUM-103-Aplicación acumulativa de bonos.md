@@ -7,8 +7,6 @@ La particularidad de weekend es que maneja sobre el fin de semana el cumplimient
 #### 3. Manejo de DateRule
 Esta regla maneja mediante el método isWithinRange el rango desde el momento del cumplimiento al que debería aplicar el bono y se evalúa el rango, en caso de no pertenecer a dicho rango, se descarta de forma directa el otorgamiento del bonus.
 
-#### 4. Manejo de BirthdayRule
-Pendiente de merge request...
 
 | Ubicación          | Archivos             | Propósito                                                                                                               |
 | ------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
