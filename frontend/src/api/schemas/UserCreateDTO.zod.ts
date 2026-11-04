@@ -27,7 +27,8 @@ export const UserCreateDTO = zod.object({
   "username": zod.string().min(userCreateDTOUsernameMin).max(userCreateDTOUsernameMax).regex(userCreateDTOUsernameRegExp).describe('Alphanumeric username between 5 and 32 characters'),
   "displayName": zod.string().min(userCreateDTODisplayNameMin).max(userCreateDTODisplayNameMax).regex(userCreateDTODisplayNameRegExp).describe('Alphanumeric display name between 3 and 64 characters'),
   "email": zod.email().describe('Valid email address'),
-  "password": zod.string().min(userCreateDTOPasswordMin).max(userCreateDTOPasswordMax).regex(userCreateDTOPasswordRegExp).describe('Must be 6-50 characters and contain at least one uppercase letter, one lowercase letter, one number, and one of: *, $, _')
+  "password": zod.string().min(userCreateDTOPasswordMin).max(userCreateDTOPasswordMax).regex(userCreateDTOPasswordRegExp).describe('Must be 6-50 characters and contain at least one uppercase letter, one lowercase letter, one number, and one of: *, $, _'),
+  "birthDate": zod.iso.date().describe('Birth date (YYYY-MM-DD)')
 });
 
 export type UserCreateDTO = zod.input<typeof UserCreateDTO>;

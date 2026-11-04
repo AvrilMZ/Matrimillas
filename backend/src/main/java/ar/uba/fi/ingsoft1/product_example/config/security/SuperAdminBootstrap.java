@@ -64,7 +64,8 @@ class SuperAdminBootstrap implements ApplicationRunner {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalStateException("Configured superadmin email is already in use");
         }
-        var superadmin = new User(username, username, email, passwordEncoder.encode(password), UserRole.SUPERADMIN);
+        var superadmin =
+                new User(username, username, email, passwordEncoder.encode(password), UserRole.SUPERADMIN, null);
         userRepository.save(superadmin);
     }
 }

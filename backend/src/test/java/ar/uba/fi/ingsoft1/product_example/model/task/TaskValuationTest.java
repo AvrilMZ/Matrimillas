@@ -22,8 +22,8 @@ class TaskValuationTest {
 
     @BeforeEach
     void setUp() {
-        var creatorUser = new User("user_1", "Creator", "creator@example.com", "password", UserRole.USER);
-        var memberUser = new User("user_2", "Member", "member@example.com", "password", UserRole.USER);
+        var creatorUser = new User("user_1", "Creator", "creator@example.com", "password", UserRole.USER, null);
+        var memberUser = new User("user_2", "Member", "member@example.com", "password", UserRole.USER, null);
 
         group = new Group("group-01", creatorUser);
         creator = group.addMember(creatorUser, GroupRole.MEMBER);

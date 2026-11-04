@@ -41,7 +41,7 @@ class GroupMemberSettlementServiceTest {
         settlementRepository = mock();
         settlementService = new GroupMemberSettlementServiceImpl(pointMovementRepository, settlementRepository);
 
-        user = new User("member", "Member", "member@example.com", "password", UserRole.USER);
+        user = new User("member", "Member", "member@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", USER_ID);
         Group group = new Group("Group", user);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);

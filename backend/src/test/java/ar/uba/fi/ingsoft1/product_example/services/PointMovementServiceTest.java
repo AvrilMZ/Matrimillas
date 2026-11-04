@@ -48,7 +48,7 @@ class PointMovementServiceTest {
         groupMemberRepository = mock(GroupMemberRepository.class);
         pointMovementService = new PointMovementServiceImpl(pointMovementRepository, groupMemberRepository);
 
-        User user = new User(USERNAME, "Ana", "ana@test.com", "password", UserRole.USER);
+        User user = new User(USERNAME, "Ana", "ana@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", USER_ID);
         Group group = new Group("Family", user);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
