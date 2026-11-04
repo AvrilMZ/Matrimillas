@@ -52,9 +52,9 @@ class GroupKickServiceTest {
         settlementService = mock();
         kickService = new GroupKickServiceImpl(groupRepository, groupMemberRepository, groupService, settlementService);
 
-        actorUser = new User("actor", "Actor", "actor@example.com", "password", UserRole.USER);
+        actorUser = new User("actor", "Actor", "actor@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(actorUser, "id", ACTOR_ID);
-        targetUser = new User("target", "Target", "target@example.com", "password", UserRole.USER);
+        targetUser = new User("target", "Target", "target@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(targetUser, "id", TARGET_ID);
 
         group = new Group("Group", actorUser);

@@ -13,9 +13,14 @@ const SignupFormSchema = UserCreateDTO.extend({
   repeatPassword: UserCreateDTO.shape.password,
 });
 
+const today = () => new Date().toLocaleDateString("en-CA");
+
 const SignupFormWithMatchingPasswordsSchema = SignupFormSchema.refine((data) => data.password === data.repeatPassword, {
   message: "Passwords do not match",
   path: ["repeatPassword"],
+}).refine((data) => data.birthDate < today(), {
+  message: "Birth date must be in the past",
+  path: ["birthDate"],
 });
 
 export const SignupScreen = () => {
@@ -36,6 +41,7 @@ export const SignupScreen = () => {
       password: "",
       displayName: "",
       repeatPassword: "",
+      birthDate: "",
     },
     validators: {
       onChange: SignupFormWithMatchingPasswordsSchema,
@@ -47,6 +53,7 @@ export const SignupScreen = () => {
           username: value.username,
           displayName: value.displayName,
           password: value.password,
+          birthDate: value.birthDate,
         },
       }),
   });
@@ -65,6 +72,7 @@ export const SignupScreen = () => {
             children={(field) => <field.PasswordField label="Repeat password" />}
           />
           <formData.AppField name="displayName" children={(field) => <field.TextField label="Display Name" />} />
+          <formData.AppField name="birthDate" children={(field) => <field.DateField label="Birth Date" />} />
         </formData.FormContainer>
       </formData.AppForm>
 

@@ -22,7 +22,7 @@ class UserBalanceTest {
 
     @BeforeEach
     void setup() {
-        user = new User("user", "User", "user@test.com", "password", UserRole.USER);
+        user = new User("user", "User", "user@test.com", "password", UserRole.USER, null);
     }
 
     /**

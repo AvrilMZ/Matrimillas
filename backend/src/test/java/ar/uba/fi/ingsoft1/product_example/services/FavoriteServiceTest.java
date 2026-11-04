@@ -71,7 +71,7 @@ class FavoriteServiceTest {
 
         favoriteService = new FavoriteServiceImpl(favoriteRepository, groupRepository, taskRepository, groupService);
 
-        User user = new User("user_1", "User1", "user1@test.com", "password", UserRole.USER);
+        User user = new User("user_1", "User1", "user1@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", MEMBER_USER_ID);
         Group group = groupWithId(GROUP_ID, user);
         member = new GroupMember(group, user, GroupRole.ADMIN);
@@ -141,7 +141,7 @@ class FavoriteServiceTest {
 
     @Test
     void addTaskOfAnotherGroupFailsWithNotFound() {
-        User otherUser = new User("user_9", "User9", "user9@test.com", "password", UserRole.USER);
+        User otherUser = new User("user_9", "User9", "user9@test.com", "password", UserRole.USER, null);
         Group otherGroup = groupWithId(OTHER_GROUP_ID, otherUser);
         GroupMember otherCreator = new GroupMember(otherGroup, otherUser, GroupRole.ADMIN);
         Task otherTask = taskOf(otherGroup, otherCreator, OTHER_GROUP_TASK_ID, "Cocinar");
