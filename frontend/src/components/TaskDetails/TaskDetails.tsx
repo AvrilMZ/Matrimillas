@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import type { TaskDTO } from "@/api/schemas";
 
 import styles from "./TaskDetails.module.css";
 
 type TaskDetailsProps = {
   task: TaskDTO;
+  titleAction?: ReactNode;
   currentUsername: string;
   members: { username?: string; role?: "ADMIN" | "REVIEWER" | "MEMBER" }[];
   canAssignOthers: boolean;
@@ -68,6 +70,7 @@ const getDueInfo = (iso: string) => {
 
 export const TaskDetails = ({
   task,
+  titleAction,
   currentUsername,
   members,
   canAssignOthers,
@@ -100,7 +103,10 @@ export const TaskDetails = ({
       <header className={styles.header}>
         <div className={styles.heading}>
           <p className={styles.eyebrow}>Task details</p>
-          <h1 className={styles.title}>{task.title}</h1>
+          <div className={styles.titleRow}>
+            <h1 className={styles.title}>{task.title}</h1>
+            {titleAction}
+          </div>
           <ul className={styles.pills}>
             <li className={styles.pill} data-status={task.status}>
               {STATUS_LABEL[task.status] ?? task.status}
