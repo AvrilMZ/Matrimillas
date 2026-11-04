@@ -23,6 +23,7 @@ export * from './DateRuleDTO.zod';
 export * from './DebtLimitUpdateDTO.zod';
 export * from './DuplicateEntityProblemDetail.zod';
 export * from './EntityNotFoundProblemDetail.zod';
+export * from './FavoriteTaskDTO.zod';
 export * from './ForgotPasswordDTO.zod';
 export * from './GetGroupsParams.zod';
 export * from './GetTasksForGroupParams.zod';
