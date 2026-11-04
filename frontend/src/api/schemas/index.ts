@@ -9,6 +9,7 @@ export * from './AdminUserDTO.zod';
 export * from './AssignTaskParticipantDTO.zod';
 export * from './BirthdayRuleDTO.zod';
 export * from './BonusRuleDTO.zod';
+export * from './CategoryDeletionPreviewDTO.zod';
 export * from './ComboRuleDTO.zod';
 export * from './ConflictProblemDetail.zod';
 export * from './CreateBirthdayRuleDTO.zod';
