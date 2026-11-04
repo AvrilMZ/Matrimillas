@@ -15,8 +15,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ConflictProblemDetail,
   CreateOrUpdateTaskValuation200,
-  DuplicateEntityProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -52,7 +52,7 @@ export type createOrUpdateTaskValuationResponse404 = {
 }
 
 export type createOrUpdateTaskValuationResponse409 = {
-  data: DuplicateEntityProblemDetail
+  data: ConflictProblemDetail
   status: 409
 }
 
@@ -119,7 +119,7 @@ const res = await (fetchFn ?? fetch)(getCreateOrUpdateTaskValuationUrl(taskId,us
 
 export const getCreateOrUpdateTaskValuationMutationKey = () => ['createOrUpdateTaskValuation'] as const;
 
-export const getCreateOrUpdateTaskValuationMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
+export const getCreateOrUpdateTaskValuationMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrUpdateTaskValuation>>, TError,CreateOrUpdateTaskValuationMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof createOrUpdateTaskValuation>>, TError,CreateOrUpdateTaskValuationMutationVariables, TContext> => {
 
@@ -148,10 +148,10 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type CreateOrUpdateTaskValuationMutationResult = NonNullable<Awaited<ReturnType<typeof createOrUpdateTaskValuation>>>
     export type CreateOrUpdateTaskValuationMutationBody = TaskValuationDTO
-    export type CreateOrUpdateTaskValuationMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
+    export type CreateOrUpdateTaskValuationMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
     export type CreateOrUpdateTaskValuationMutationVariables = {taskId: number;username: string;data: TaskValuationDTO}
 
-    export const useCreateOrUpdateTaskValuation = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
+    export const useCreateOrUpdateTaskValuation = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrUpdateTaskValuation>>, TError,CreateOrUpdateTaskValuationMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createOrUpdateTaskValuation>>,
