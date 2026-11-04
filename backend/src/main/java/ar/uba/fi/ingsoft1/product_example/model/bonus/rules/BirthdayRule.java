@@ -2,11 +2,15 @@ package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import jakarta.persistence.Entity;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -28,14 +32,18 @@ public non-sealed class BirthdayRule extends BonusRule {
     }
 
     @Override
-    public boolean appliesToTask(Task task) {
-        // La regla todavía no puede otorgar puntos, así que no debe destacar tareas.
-        return false;
+    public boolean meetsConditionForBonus(TaskSubmission submission) {
+        return isBirthdayOf(submission.getSubmitter(), submission.getCreatedAt());
     }
 
     @Override
-    public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return false;
+    public boolean wouldApplyTo(GroupMember submitter, Task task, Instant moment) {
+        return isBirthdayOf(submitter, moment);
+    }
+
+    private boolean isBirthdayOf(GroupMember member, Instant moment) {
+        LocalDate day = moment.atZone(ZoneOffset.UTC).toLocalDate();
+        return member.getUser().isBirthdayOn(day);
     }
 
     @Override

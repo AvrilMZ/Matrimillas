@@ -67,13 +67,13 @@ public class RewardServiceTest {
     }
 
     private User admin() {
-        User user = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER);
+        User user = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", ADMIN_ID);
         return user;
     }
 
     private GroupMember member() {
-        User user = new User("user_2", "user_2", "member@test.com", "password", UserRole.USER);
+        User user = new User("user_2", "user_2", "member@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", MEMBER_ID);
         return new GroupMember(group, user, GroupRole.MEMBER);
     }

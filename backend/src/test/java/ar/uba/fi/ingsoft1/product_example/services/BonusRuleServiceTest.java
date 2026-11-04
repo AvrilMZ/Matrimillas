@@ -89,7 +89,7 @@ class BonusRuleServiceTest {
     }
 
     private User admin() {
-        User user = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER);
+        User user = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", ADMIN_ID);
         return user;
     }

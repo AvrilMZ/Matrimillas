@@ -77,9 +77,9 @@ class TransferServiceTest {
                 userService,
                 pointMovementService);
 
-        ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER);
+        ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(ana, "id", ANA_ID);
-        bob = new User(BOB, "Bob", "bob@test.com", "password", UserRole.USER);
+        bob = new User(BOB, "Bob", "bob@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(bob, "id", BOB_ID);
 
         group = new Group("Family", ana);
@@ -182,7 +182,7 @@ class TransferServiceTest {
 
     @Test
     void transferToNonMemberFailsWithNotFound() {
-        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
+        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(outsider, "id", 99L);
         when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
         when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, 99L))
@@ -197,7 +197,7 @@ class TransferServiceTest {
 
     @Test
     void nonMemberCannotTransfer() throws Exception {
-        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
+        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(outsider, "id", 99L);
         when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
         when(groupService.requireMember(GROUP_ID, 99L))
@@ -240,7 +240,7 @@ class TransferServiceTest {
 
     @Test
     void nonMemberCannotSeeTransferHistory() throws Exception {
-        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
+        User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(outsider, "id", 99L);
         when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
         when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));

@@ -102,13 +102,15 @@ class TaskServiceTest {
                 "Creator",
                 "creator@example.com",
                 "password",
-                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER);
+                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER,
+                null);
         var reviewerUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_3",
                 "Reviewer",
                 "reviewer@example.com",
                 "password",
-                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER);
+                ar.uba.fi.ingsoft1.product_example.model.user.UserRole.USER,
+                null);
         ReflectionTestUtils.setField(creatorUser, "id", CREATOR);
         ReflectionTestUtils.setField(reviewerUser, "id", REVIEWER);
         when(userService.findById(CREATOR)).thenReturn(creatorUser);
@@ -608,7 +610,7 @@ class TaskServiceTest {
     @Test
     void onlyCreatorCanAssignAnotherParticipant() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 2);
-        var otherUser = new User("other_member", "Other Member", "other@example.com", "password", UserRole.USER);
+        var otherUser = new User("other_member", "Other Member", "other@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(otherUser, "id", 2L);
         var anotherMember = group.addMember(otherUser, GroupRole.MEMBER);
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(task));
@@ -803,7 +805,8 @@ class TaskServiceTest {
     @Test
     void nonAdminCannotDeleteTask() throws Exception {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        var notCreator = new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER);
+        var notCreator =
+                new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(notCreator, "id", 2L);
         var notCreatorNorAdmin = new GroupMember(group, notCreator, GroupRole.MEMBER);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
@@ -913,7 +916,7 @@ class TaskServiceTest {
     void distributesRemainderInAssignmentOrder() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 3);
         var anotherUser =
-                new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER);
+                new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(anotherUser, "id", 4L);
         var anotherMember = group.addMember(anotherUser, GroupRole.MEMBER);
         assertTrue(task.addParticipant(reviewer));
@@ -988,7 +991,8 @@ class TaskServiceTest {
 
     @Test
     void listsSubmissionsUsingTaskGroupForAuthorization() throws Exception {
-        var notCreator = new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER);
+        var notCreator =
+                new User("not_creator", "Not Creator", "not_creator@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(notCreator, "id", 2L);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(groupService.requireMember(GROUP_ID, CREATOR))

@@ -31,7 +31,8 @@ class UserIntegrationTest {
                                   "username": "myuser",
                                   "displayName": "My Real Name",
                                   "email": "user@example.com",
-                                  "password": "Password0*"
+                                  "password": "Password0*",
+                                  "birthDate": "2000-05-17"
                                 }
                                 """)
                         .contentType(MediaType.APPLICATION_JSON))
@@ -44,6 +45,7 @@ class UserIntegrationTest {
                         status().isOk(),
                         jsonPath("$.username").value("myuser"),
                         jsonPath("$.displayName").value("My Real Name"),
-                        jsonPath("$.email").value("user@example.com"));
+                        jsonPath("$.email").value("user@example.com"),
+                        jsonPath("$.birthDate").value("2000-05-17"));
     }
 }

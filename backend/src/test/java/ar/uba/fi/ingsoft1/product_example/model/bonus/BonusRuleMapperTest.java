@@ -37,7 +37,7 @@ class BonusRuleMapperTest {
     void setup() {
         mapper = Mappers.getMapper(BonusRuleMapper.class);
 
-        User creator = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER);
+        User creator = new User("user_1", "user_1", "admin@test.com", "password", UserRole.USER, null);
         group = new Group("group_1", creator);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
     }
