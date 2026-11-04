@@ -9,6 +9,15 @@ import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./ProfileScreen.module.css";
 
+const formatBirthDate = (isoDate: string) => {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
 export const ProfileScreen = () => {
   const { data } = useGetUser({ fetcher: orvalFetcher });
   const { mutate, isPending } = useDeleteUser({ fetcher: orvalFetcher });
@@ -57,6 +66,12 @@ export const ProfileScreen = () => {
               <dt>Email</dt>
               <dd>{user?.email}</dd>
             </div>
+            {user?.birthDate && (
+              <div>
+                <dt>Birthday</dt>
+                <dd>{formatBirthDate(user.birthDate)}</dd>
+              </div>
+            )}
           </dl>
           <div className={styles.actions}>
             <button className={styles.primaryButton} onClick={() => navigate("/profile/update")}>
