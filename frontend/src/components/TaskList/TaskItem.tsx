@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 
 import { getGetTasksForGroupQueryKey, useCreateOrUpdateTaskValuation, useDeleteTask } from "@/api/model";
 import { TaskDTO } from "@/api/schemas";
+import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
 import { getApiErrorMessage } from "@/config/api-error";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -126,15 +127,18 @@ export const TaskItem = ({ groupId, task, canDelete, currentUsername }: TaskItem
   return (
     <li className={styles.item} data-priority={task.priority} data-bonus={hasActiveBonusRules ? "true" : undefined}>
       <div className={styles.main}>
-        <h3 className={styles.title}>
-          <button
-            className={styles.titleButton}
-            type="button"
-            onClick={() => navigate(`/groups/${groupId}/tasks/${task.taskId}`)}
-          >
-            {task.title}
-          </button>
-        </h3>
+        <div className={styles.titleRow}>
+          <h3 className={styles.title}>
+            <button
+              className={styles.titleButton}
+              type="button"
+              onClick={() => navigate(`/groups/${groupId}/tasks/${task.taskId}`)}
+            >
+              {task.title}
+            </button>
+          </h3>
+          {task.status !== "DELETED" && <FavoriteButton groupId={groupId} taskId={task.taskId} />}
+        </div>
         <p className={styles.category}>
           {task.categoryName}
           {hasActiveBonusRules && (

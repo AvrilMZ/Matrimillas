@@ -89,7 +89,7 @@ class GroupServiceTest {
     }
 
     private User user(Long id, String username, String email) {
-        User user = new User(username, username, email, "password", UserRole.USER);
+        User user = new User(username, username, email, "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }

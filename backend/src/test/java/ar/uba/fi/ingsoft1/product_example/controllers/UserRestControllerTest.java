@@ -26,6 +26,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.AdminUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +53,7 @@ class UserRestControllerTest {
 
     private static final Long USER_ID = 1L;
     private static final String VALID_BODY =
-            "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
+            "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\",\"birthDate\":\"2000-05-17\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -134,7 +135,7 @@ class UserRestControllerTest {
     @Test
     void signUpWithBlankUsernameReturnsBadRequest() throws Exception {
         var body =
-                "{\"username\":\"\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
+                "{\"username\":\"\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\",\"birthDate\":\"2000-05-17\"}";
 
         var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request)
@@ -154,7 +155,7 @@ class UserRestControllerTest {
     @Test
     void signUpWithShortUsernameReturnsBadRequest() throws Exception {
         var body =
-                "{\"username\":\"abc\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
+                "{\"username\":\"abc\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\",\"birthDate\":\"2000-05-17\"}";
 
         var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpect(status().isBadRequest());
@@ -172,7 +173,7 @@ class UserRestControllerTest {
     @Test
     void signUpWithWeakPasswordReturnsBadRequest() throws Exception {
         var body =
-                "{\"username\":\"myuser\",\"password\":\"password\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\"}";
+                "{\"username\":\"myuser\",\"password\":\"password\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\",\"birthDate\":\"2000-05-17\"}";
 
         var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpect(status().isBadRequest());
@@ -189,7 +190,23 @@ class UserRestControllerTest {
     @Test
     void signUpWithInvalidEmailReturnsBadRequest() throws Exception {
         var body =
-                "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"notanemail\"}";
+                "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"email\":\"notanemail\",\"birthDate\":\"2000-05-17\"}";
+
+        var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verify(userService, never()).createUserAndLogin(any());
+    }
+
+    /**
+     * S-126 | No acceptance criterion covers the birth date range.
+     *
+     * Test: A birth date in the future is rejected with 400.
+     */
+    @Test
+    void signUpWithFutureBirthDateReturnsBadRequest() throws Exception {
+        var body =
+                "{\"username\":\"myuser\",\"password\":\"Password0*\",\"displayName\":\"My Real Name\",\"email\":\"user@example.com\",\"birthDate\":\"2999-01-01\"}";
 
         var request = post("/users").content(body).contentType(MediaType.APPLICATION_JSON);
         mockMvc.perform(request).andExpect(status().isBadRequest());
@@ -278,7 +295,13 @@ class UserRestControllerTest {
         when(userService.getUserIdByUsername(eq("myuser"))).thenReturn(USER_ID);
         when(userService.findByIdAsUserDTO(eq(USER_ID)))
                 .thenAnswer(call -> Optional.of(new UserDTO(
-                        "myuser", "My Real Name", "user@example.com", 0, UserRole.USER, UserStatus.ACTIVE)));
+                        "myuser",
+                        "My Real Name",
+                        "user@example.com",
+                        0,
+                        UserRole.USER,
+                        UserStatus.ACTIVE,
+                        LocalDate.of(2000, 5, 17))));
 
         mockMvc.perform(get("/user"))
                 .andExpectAll(
@@ -287,7 +310,8 @@ class UserRestControllerTest {
                         jsonPath("$.displayName").value("My Real Name"),
                         jsonPath("$.email").value("user@example.com"),
                         jsonPath("$.role").value("USER"),
-                        jsonPath("$.status").value("ACTIVE"));
+                        jsonPath("$.status").value("ACTIVE"),
+                        jsonPath("$.birthDate").value("2000-05-17"));
     }
 
     /**

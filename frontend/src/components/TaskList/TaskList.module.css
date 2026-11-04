@@ -56,6 +56,12 @@
   min-width: 0;
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .title {
   margin: 0;
   font-size: 1.1rem;

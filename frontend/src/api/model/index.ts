@@ -1,6 +1,7 @@
 export * from './admin-statistics/index';
 export * from './bonus-rules/index';
 export * from './evidence/index';
+export * from './favorites/index';
 export * from './group-categories/index';
 export * from './groups/index';
 export * from './movements/index';

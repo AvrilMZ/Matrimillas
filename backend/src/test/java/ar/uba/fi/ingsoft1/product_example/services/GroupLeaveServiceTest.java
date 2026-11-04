@@ -50,9 +50,9 @@ class GroupLeaveServiceTest {
         settlementService = mock();
         leaveService = new GroupLeaveServiceImpl(groupRepository, groupMemberRepository, settlementService);
 
-        memberUser = new User("member", "Member", "member@example.com", "password", UserRole.USER);
+        memberUser = new User("member", "Member", "member@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(memberUser, "id", MEMBER_ID);
-        User otherUser = new User("other", "Other", "other@example.com", "password", UserRole.USER);
+        User otherUser = new User("other", "Other", "other@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(otherUser, "id", OTHER_MEMBER_ID);
 
         group = new Group("Group", memberUser);

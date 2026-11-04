@@ -67,13 +67,13 @@ class GroupInvitationServiceTest {
                 new GroupInvitationService(invitationRepository, groupMemberRepository, mailService, userService);
         ReflectionTestUtils.setField(invitationService, "invitationExpiration", Duration.ofHours(168));
 
-        User inviterUser = new User("inviter", "inviter", "inviter@example.com", "password", UserRole.USER);
+        User inviterUser = new User("inviter", "inviter", "inviter@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(inviterUser, "id", INVITER);
         group = new Group(GROUP_NAME, inviterUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
         inviter = group.addMember(inviterUser, GroupRole.ADMIN);
 
-        invitedUser = new User("invited", "invited", INVITED_EMAIL, "password", UserRole.USER);
+        invitedUser = new User("invited", "invited", INVITED_EMAIL, "password", UserRole.USER, null);
         ReflectionTestUtils.setField(invitedUser, "id", INVITED);
         when(userService.findById(INVITER)).thenReturn(inviterUser);
         when(userService.findById(INVITED)).thenReturn(invitedUser);
