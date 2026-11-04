@@ -81,7 +81,16 @@ export const TaskDetails = ({
   onViewSubmissions,
 }: TaskDetailsProps) => {
   const due = getDueInfo(task.dueDate);
+  const isActive = task.status === "ACTIVE";
+  const hasParticipants = task.participants.length > 0;
+  const isFull = task.participants.length >= task.maxParticipants;
   const isParticipant = task.participants.some((participant) => participant.username === currentUsername);
+  const bonusPreview = task.bonusPreview;
+  const hasActiveBonusRules = bonusPreview?.hasActiveBonusRules ?? false;
+  const appliedRuleNames = bonusPreview?.appliedRuleNames ?? [];
+  const baseValue = bonusPreview?.baseValue ?? task.averageValuation;
+  const finalValue = bonusPreview?.finalValue ?? baseValue;
+  const hasAppliedBonus = appliedRuleNames.length > 0 && finalValue !== baseValue;
   const assignableMembers = members.filter(
     (member) => member.username && !task.participants.some((participant) => participant.username === member.username),
   );
@@ -114,6 +123,29 @@ export const TaskDetails = ({
         </div>
 
         <div className={styles.tile}>
+          <dt>Base value</dt>
+          <dd>{baseValue} points</dd>
+        </div>
+
+        {hasActiveBonusRules ? (
+          <div className={`${styles.tile} ${styles.bonusTile}`} data-boosted={hasAppliedBonus}>
+            <dt>Value if submitted today</dt>
+            <dd className={hasAppliedBonus ? styles.bonusValue : undefined}>{finalValue} points</dd>
+            <span className={styles.hint}>
+              {hasAppliedBonus
+                ? "Bonus rules apply today."
+                : "No bonus rules apply today. You would earn the base value."}
+            </span>
+          </div>
+        ) : (
+          <div className={styles.tile}>
+            <dt>Value if submitted today</dt>
+            <dd>{finalValue} points</dd>
+            <span className={styles.hint}>No active bonus rules for this task.</span>
+          </div>
+        )}
+
+        <div className={styles.tile}>
           <dt>Category</dt>
           <dd>{task.categoryName}</dd>
         </div>
@@ -139,21 +171,44 @@ export const TaskDetails = ({
             {task.participants.length} / {task.maxParticipants}
           </dd>
           <span>
-            {task.participants
-              .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
-              .join(", ")}
+            {hasParticipants
+              ? task.participants
+                  .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
+                  .join(", ")
+              : "No participants yet. Group members can join."}
           </span>
         </div>
+
+        {appliedRuleNames.length > 0 && (
+          <div className={`${styles.tile} ${styles.rulesTile}`}>
+            <dt>Applied bonus rules</dt>
+            <dd>
+              <ul className={styles.ruleList}>
+                {appliedRuleNames.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
       </dl>
 
       <div className={styles.actions}>
-        {!isParticipant && (
+        {!isParticipant && isActive && !isFull && (
           <button className={styles.primaryButton} type="button" onClick={onJoin} disabled={assignmentPending}>
             Join activity
           </button>
         )}
+        {!isParticipant && isActive && isFull && <p>This activity is full.</p>}
         {isParticipant && <p>You are assigned to this activity.</p>}
-        {canAssignOthers && assignableMembers.length > 0 && (
+        {!hasParticipants && isActive && (
+          <p>
+            {canAssignOthers
+              ? "No one has joined yet. Join or assign a participant to enable submissions."
+              : "No one has joined yet. Join this activity to enable submissions."}
+          </p>
+        )}
+        {canAssignOthers && isActive && !isFull && assignableMembers.length > 0 && (
           <>
             <label>
               Assign a group member
@@ -176,7 +231,12 @@ export const TaskDetails = ({
             </button>
           </>
         )}
-        <button className={styles.primaryButton} type="button" onClick={onSubmit}>
+        <button
+          className={styles.primaryButton}
+          type="button"
+          onClick={onSubmit}
+          disabled={!isParticipant || !hasParticipants || !isActive}
+        >
           Submit task
         </button>
         <button className={styles.secondaryButton} type="button" onClick={onViewSubmissions}>

@@ -54,12 +54,19 @@ public class GroupInvitationService {
             throw new AccessDeniedException("The invitation does not correspond to the authenticated user");
         }
 
-        if (groupMemberRepository.existsByGroupIdAndUserId(invitation.getGroup().getId(), authenticatedUserId)) {
-            // FIXME use a domain exception
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
+        var existingMember = groupMemberRepository.findByGroupIdAndUserId(
+                invitation.getGroup().getId(), authenticatedUserId);
+        if (existingMember.isPresent()) {
+            GroupMember member = existingMember.get();
+            if (member.isActive()) {
+                // FIXME use a domain exception
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
+            }
+            member.reactivate(GroupRole.MEMBER);
+            groupMemberRepository.save(member);
+        } else {
+            groupMemberRepository.save(new GroupMember(invitation.getGroup(), authenticatedUser, GroupRole.MEMBER));
         }
-
-        groupMemberRepository.save(new GroupMember(invitation.getGroup(), authenticatedUser, GroupRole.MEMBER));
         invitation.accept(Instant.now());
     }
 

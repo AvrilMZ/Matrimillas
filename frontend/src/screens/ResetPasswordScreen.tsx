@@ -26,6 +26,7 @@ export const ResetPasswordScreen = () => {
         body: JSON.stringify({
           token: tokenFromUrl,
           password: values.password,
+          repeatPassword: values.repeatPassword,
         }),
       });
 
@@ -33,8 +34,10 @@ export const ResetPasswordScreen = () => {
         const errorData = (await response.json().catch(() => null)) as {
           title?: string;
           detail?: string;
+          errors?: { reason?: string }[];
         } | null;
-        setSubmitError(new Error(errorData?.title ?? errorData?.detail ?? "Failed to reset password"));
+        const reason = errorData?.errors?.[0]?.reason;
+        setSubmitError(new Error(reason ?? errorData?.detail ?? errorData?.title ?? "Failed to reset password"));
         return;
       }
 

@@ -50,8 +50,13 @@ public class User implements UserDetails, UserCredentials {
     private UserRole role;
 
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
     @Getter
-    private int balance = 0;
+    private UserStatus status = UserStatus.ACTIVE;
+
+    @Column(nullable = false)
+    @Getter
+    private double balance = 0;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter
@@ -70,12 +75,28 @@ public class User implements UserDetails, UserCredentials {
         this.email = email;
     }
 
-    public void credit(int amount) {
+    public void credit(double amount) {
         this.balance += amount;
     }
 
-    public void debit(int amount, int debtLimit) throws DebtLimitExceededException {
-        int result = this.balance - amount;
+    public void losePoints(double amount) {
+        this.balance -= amount;
+    }
+
+    public void promoteToSuperAdmin() {
+        this.role = UserRole.SUPERADMIN;
+    }
+
+    public void suspend() {
+        this.status = UserStatus.SUSPENDED;
+    }
+
+    public void reactivate() {
+        this.status = UserStatus.ACTIVE;
+    }
+
+    public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
+        double result = this.balance - amount;
         if (result < -debtLimit) {
             throw new DebtLimitExceededException(-debtLimit - result);
         }
@@ -95,5 +116,10 @@ public class User implements UserDetails, UserCredentials {
     @Override
     public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(role.toStringWithPrefix()));
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return status == UserStatus.ACTIVE;
     }
 }

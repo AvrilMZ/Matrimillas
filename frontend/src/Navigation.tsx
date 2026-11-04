@@ -4,18 +4,23 @@ import { useToken } from "@/TokenContext";
 import { DashboardShell } from "@/components/DashboardShell/DashboardShell";
 import { RedirectToDefaultPage, RedirectToSignup } from "@/components/RedirectToLogin/RedirectToSignup";
 import { BonusRulesScreen } from "@/screens/BonusRulesScreen";
+import { AdminUsersScreen } from "@/screens/AdminUsersScreen";
 import { CategoryFormScreen } from "@/screens/CategoryFormScreen";
 import { ForgotPasswordScreen } from "@/screens/ForgotPasswordScreen";
+import { GlobalStatisticsScreen } from "@/screens/GlobalStatisticsScreen";
 import { GroupConfigScreen } from "@/screens/GroupConfigScreen";
 import { GroupCreateScreen } from "@/screens/GroupCreateScreen.tsx";
 import { GroupInvitationScreen } from "@/screens/GroupInvitationScreen.tsx";
 import { GroupInvitationStatus } from "@/screens/GroupInvitationStatus.tsx";
+import { GroupLeaderboardScreen } from "@/screens/GroupLeaderboardScreen.tsx";
 import { GroupMembersScreen } from "@/screens/GroupMembersScreen.tsx";
 import { GroupScreen } from "@/screens/GroupScreen";
 import { LoginScreen } from "@/screens/LoginScreen";
 import { MainScreen } from "@/screens/MainScreen";
+import { MovementsScreen } from "@/screens/MovementsScreen";
 import { ProfileScreen } from "@/screens/ProfileScreen";
 import { ResetPasswordScreen } from "@/screens/ResetPasswordScreen.tsx";
+import { RewardScreen } from "@/screens/RewardScreen.tsx";
 import { SignupScreen } from "@/screens/SignupScreen";
 import { TaskCreateScreen } from "@/screens/TaskCreateScreen";
 import { TaskDetailsScreen } from "@/screens/TaskDetailsScreen.tsx";
@@ -35,6 +40,12 @@ export const Navigation = () => {
         // El shell se monta una sola vez y envuelve todas las pantallas logueadas
         <DashboardShell>
           <Switch>
+            <Route path="/admin/users">
+              <AdminUsersScreen />
+            </Route>
+            <Route path="/admin/statistics">
+              <GlobalStatisticsScreen />
+            </Route>
             <Route path="/profile">
               <ProfileScreen />
             </Route>
@@ -50,8 +61,14 @@ export const Navigation = () => {
             <Route path="/groups/:id/transfers">
               <TransfersScreen />
             </Route>
+            <Route path="/groups/:id/movements">
+              <MovementsScreen />
+            </Route>
             <Route path="/groups/:id/bonus-rules">
               <BonusRulesScreen />
+            </Route>
+            <Route path="/groups/:id/rewards">
+              <RewardScreen />
             </Route>
             <Route path="/groups/:id/config/categories/new">
               <CategoryFormScreen />
@@ -76,6 +93,9 @@ export const Navigation = () => {
             </Route>
             <Route path="/groups/:id/tasks/:taskId">
               <TaskDetailsScreen />
+            </Route>
+            <Route path="/groups/:id/leaderboard">
+              <GroupLeaderboardScreen />
             </Route>
             <Route path="/groups/:id">
               <GroupScreen />

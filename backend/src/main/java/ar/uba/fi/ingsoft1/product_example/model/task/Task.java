@@ -5,16 +5,13 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.model.task.valuation.HistoricalTaskValuation;
 import ar.uba.fi.ingsoft1.product_example.model.task.valuation.TaskValuation;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -95,6 +92,14 @@ public class Task {
         return Collections.unmodifiableList(valuations);
     }
 
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Getter(AccessLevel.NONE)
+    private List<HistoricalTaskValuation> historicalValuations = new ArrayList<>();
+
+    public List<HistoricalTaskValuation> getHistoricalValuations() {
+        return Collections.unmodifiableList(historicalValuations);
+    }
+
     @Column(nullable = false)
     @Setter
     private String title;
@@ -173,12 +178,12 @@ public class Task {
             throw new IllegalArgumentException("maxParticipants must be at least 1");
         }
         this.maxParticipants = maxParticipants;
-        this.participantAssignments.add(new TaskParticipant(this, creator));
         this.dueDate = dueDate;
         this.approvalMethod = approvalMethod;
         this.priority = priority;
         this.evidenceType = evidenceType;
 
+        addHistoricalValuation(Instant.now(), initialValuation);
         setValuation(creator, initialValuation);
     }
 
@@ -207,22 +212,15 @@ public class Task {
                 .toList();
     }
 
-    public boolean distributePoints() {
-        if (pointsDistributed) return false;
-        long totalPoints = getAverageValuation();
-        long pointsPerParticipant = totalPoints / participantAssignments.size();
-        long remainingPoints = totalPoints % participantAssignments.size();
-
-        for (int index = 0; index < participantAssignments.size(); index++) {
-            participantAssignments.get(index).awardPoints(pointsPerParticipant + (index < remainingPoints ? 1 : 0));
-        }
-        pointsDistributed = true;
-        return true;
+    public void markPointsDistributed() {
+        this.pointsDistributed = true;
     }
 
-    public long getAverageValuation() {
-        long sum = valuations.stream().mapToLong(TaskValuation::getScore).sum();
-        return sum / valuations.size();
+    public double getValuation() {
+        return historicalValuations.stream()
+                .max(Comparator.comparing(HistoricalTaskValuation::getClosingTime))
+                .map(HistoricalTaskValuation::getValue)
+                .orElse(0.0);
     }
 
     public void setCategory(GroupCategory groupCategory) {
@@ -251,6 +249,12 @@ public class Task {
         }
 
         return valuation;
+    }
+
+    public HistoricalTaskValuation addHistoricalValuation(Instant closingTime, double value) {
+        HistoricalTaskValuation historicalValuation = new HistoricalTaskValuation(this, closingTime, value);
+        historicalValuations.add(historicalValuation);
+        return historicalValuation;
     }
 
     public TaskStatus getStatus() {

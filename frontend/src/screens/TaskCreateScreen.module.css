@@ -139,7 +139,8 @@
   gap: 0.9rem 1rem;
 }
 
-.section form > label {
+.section form > label,
+.section form > span {
   padding-top: 0.7rem;
 }
 
@@ -177,6 +178,19 @@
   outline: 2px solid var(--color-accent-alpha-25);
 }
 
+.section .checkboxOption {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.section .checkboxOption input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+}
+
 /* Submit al final del formulario */
 .section form > button {
   grid-column: 1 / -1;
@@ -211,7 +225,8 @@
     grid-template-columns: 1fr;
   }
 
-  .section form > label {
+  .section form > label,
+  .section form > span {
     padding-top: 0;
   }
 }

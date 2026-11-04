@@ -196,6 +196,48 @@
   font-weight: 700;
 }
 
+/* ---------- Valor con bonificación ---------- */
+.bonusTile {
+  border: 1px solid var(--color-amber-medium);
+  background: var(--color-amber-soft);
+}
+
+.bonusTile dt {
+  color: var(--color-amber);
+}
+
+.bonusValue {
+  color: var(--color-amber);
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.bonusTile[data-boosted="true"] {
+  box-shadow: inset 0 0 0 1px var(--color-amber-medium);
+}
+
+.rulesTile {
+  grid-column: 1 / -1;
+}
+
+.ruleList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruleList li {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 /* ---------- Acciones ---------- */
 .actions {
   display: flex;
@@ -236,6 +278,19 @@
 .secondaryButton:focus-visible {
   color: var(--color-text-primary);
   background: var(--color-bg-pill-hover);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actions p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
 }
 
 @media (max-width: 42rem) {

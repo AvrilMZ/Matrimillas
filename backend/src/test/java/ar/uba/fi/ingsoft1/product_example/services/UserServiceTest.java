@@ -9,14 +9,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
@@ -37,6 +40,7 @@ class UserServiceTest {
     private PasswordResetMailService passwordResetMailService;
     private JwtService jwtService;
     private RefreshTokenService refreshTokenService;
+    private User defaultUser;
 
     private static final String USERNAME = "user";
     private static final String PASSWORD = "password";
@@ -48,7 +52,7 @@ class UserServiceTest {
     void setup() {
         var passwordEncoder = new BCryptPasswordEncoder();
         var passwordHash = passwordEncoder.encode(PASSWORD);
-        User defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER);
+        defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER);
 
         userRepository = mock(UserRepository.class);
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
@@ -95,6 +99,34 @@ class UserServiceTest {
     }
 
     @Test
+    void loginWithSuspendedAccountReturnsReason() {
+        defaultUser.suspend();
+
+        var exception = assertThrows(
+                InvalidPasswordException.class, () -> userService.loginUser(new UserLoginDTO(USERNAME, PASSWORD)));
+
+        assertEquals("Tu cuenta está suspendida. Contactá al administrador de la plataforma.", exception.getMessage());
+    }
+
+    @Test
+    void updateUserStatusSuspendsAndReactivatesAccount() throws Exception {
+        userService.updateUserStatus(USERNAME, UserStatus.SUSPENDED, "superadmin");
+        assertEquals(UserStatus.SUSPENDED, defaultUser.getStatus());
+
+        userService.updateUserStatus(USERNAME, UserStatus.ACTIVE, "superadmin");
+        assertEquals(UserStatus.ACTIVE, defaultUser.getStatus());
+    }
+
+    @Test
+    void updateUserStatusRejectsSuspendingActingUser() {
+        var exception = assertThrows(
+                ConflictException.class, () -> userService.updateUserStatus(USERNAME, UserStatus.SUSPENDED, USERNAME));
+
+        assertEquals("No podés suspender tu propia cuenta.", exception.getMessage());
+        assertEquals(UserStatus.ACTIVE, defaultUser.getStatus());
+    }
+
+    @Test
     void loadUserByUsernameOfNonexistentUser() {
         assertThrows(UsernameNotFoundException.class, () -> userService.loadUserByUsername(USERNAME + "_wrong"));
     }
@@ -107,7 +139,9 @@ class UserServiceTest {
                 userService.createUser(new UserCreateDTO("new_user", DISPLAY_NAME, "new_user@example.com", PASSWORD));
 
         assertNotNull(response);
-        verify(userRepository).save(any(User.class));
+        ArgumentCaptor<User> createdUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(createdUser.capture());
+        assertEquals(UserRole.USER, createdUser.getValue().getRole());
     }
 
     @Test
@@ -215,7 +249,8 @@ class UserServiceTest {
     }
 
     @Test
-    void resetPasswordAndLogin_validToken_updatesPasswordAndReturnsTokens() throws InvalidTokenException {
+    void resetPasswordAndLogin_validToken_updatesPasswordAndReturnsTokens()
+            throws InvalidTokenException, PasswordReuseException {
         String token = jwtService.createToken(new JwtUserDetails(USER_ID, USERNAME, UserRole.USER));
 
         TokenDTO tokens = userService.resetPasswordAndLogin(token, "NewPassword123$");
@@ -223,6 +258,15 @@ class UserServiceTest {
         assertNotNull(tokens);
         verify(userRepository).save(any(User.class));
         verify(refreshTokenService).deleteFor(any(User.class));
+    }
+
+    @Test
+    void resetPasswordAndLogin_currentPassword_throwsPasswordReuseException() {
+        String token = jwtService.createToken(new JwtUserDetails(USER_ID, USERNAME, UserRole.USER));
+
+        assertThrows(PasswordReuseException.class, () -> userService.resetPasswordAndLogin(token, PASSWORD));
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

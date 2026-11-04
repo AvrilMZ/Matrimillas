@@ -25,7 +25,7 @@ export const SignupScreen = () => {
     fetcher: orvalFetcher,
     mutation: {
       onSuccess: (response) =>
-        setToken({ state: "LOGGED_IN", tokens: TokenDTO.parse(response.data), rememberMe: false }),
+        setToken({ state: "LOGGED_IN", tokens: TokenDTO.parse(response.data), rememberMe: true }),
     },
   });
 

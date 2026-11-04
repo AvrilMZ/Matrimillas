@@ -1,10 +1,11 @@
 package ar.uba.fi.ingsoft1.product_example.model.task;
 
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskBonusPreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
 
 public class TaskMapper {
-    public static TaskDTO mapToDTO(Task task) {
+    public static TaskDTO mapToDTO(Task task, TaskBonusPreviewDTO bonusPreview) {
         return new TaskDTO(
                 task.getId(),
                 task.getStatus(),
@@ -21,6 +22,7 @@ public class TaskMapper {
                 task.getEvidenceType().orElse(null),
                 task.getGroupCategory().getName(),
                 task.getCreator().getUser().getUsername(),
-                task.getAverageValuation());
+                task.getValuation(),
+                bonusPreview);
     }
 }

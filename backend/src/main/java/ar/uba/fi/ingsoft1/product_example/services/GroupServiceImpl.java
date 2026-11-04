@@ -16,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepos
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,33 @@ public class GroupServiceImpl implements GroupService {
     }
 
     @Override
+    public GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
+        return groupMemberRepository
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
+                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+    }
+
+    @Override
+    public GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, userId);
+        if (!member.canManageGroup()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Insufficient Permissions: Only the admin of the group can do this action");
+        }
+        return member;
+    }
+
+    @Override
+    public GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException {
+        GroupMember member = requireMember(groupId, userId);
+        if (!member.canReview()) {
+            throw new InsufficientGroupPermissionsException(
+                    "Insufficient Permissions: Admin or Reviewer role is required.");
+        }
+        return member;
+    }
+
+    @Override
     public List<GroupCategoryDTO> getGroupCategoriesForUser(long groupId, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException {
         requireMember(groupId, requesterId);
@@ -49,14 +77,14 @@ public class GroupServiceImpl implements GroupService {
                 .toList();
     }
 
-    Optional<Group> findById(long groupId) throws GroupNotFoundException {
+    Optional<Group> findById(long groupId) {
         return groupRepository.findById(groupId);
     }
 
     @Override
     public List<GroupDTO> getGroupsVisibleToUserAsDTO(GroupSearchDTO filter, Long userId) {
         return groupMemberRepository
-                .findByUserIdAndGroup_NameContainingIgnoreCase(
+                .findByUserIdAndGroup_NameContainingIgnoreCaseAndActiveTrue(
                         userId, filter.name().orElse(""))
                 .stream()
                 .map(GroupMember::getGroup)
@@ -87,31 +115,28 @@ public class GroupServiceImpl implements GroupService {
 
     List<GroupMember> getMembers(long groupId) throws GroupNotFoundException {
         if (!groupRepository.existsById(groupId)) throw new GroupNotFoundException(groupId);
-        return groupMemberRepository.findByGroupId(groupId).stream().toList();
+        return groupMemberRepository.findByGroupIdAndActiveTrue(groupId).stream()
+                .toList();
     }
 
-    GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
-        return groupMemberRepository
-                .findByGroupIdAndUserId(groupId, userId)
-                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
-    }
-
-    GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, userId);
-        if (!member.canManageGroup()) {
-            throw new InsufficientGroupPermissionsException(
-                    "Insufficient Permissions: Only the admin of the group can do this action");
+    @Override
+    public List<LeaderboardEntryDTO> getLeaderboard(long groupId, long requesterId)
+            throws GroupNotFoundException, MissingPermissionsException {
+        if (!groupRepository.existsById(groupId)) {
+            throw new GroupNotFoundException(groupId);
         }
-        return member;
-    }
 
-    GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, userId);
-        if (!member.canReview()) {
-            throw new InsufficientGroupPermissionsException(
-                    "Insufficient Permissions: Admin or Reviewer role is required.");
-        }
-        return member;
+        requireMember(groupId, requesterId);
+
+        List<LeaderboardRowDTO> rows = groupMemberRepository.findLeaderboardByGroupId(groupId);
+
+        return IntStream.range(0, rows.size())
+                .mapToObj(i -> new LeaderboardEntryDTO(
+                        i + 1,
+                        rows.get(i).username(),
+                        rows.get(i).displayName(),
+                        rows.get(i).points()))
+                .toList();
     }
 
     @Override
@@ -125,7 +150,7 @@ public class GroupServiceImpl implements GroupService {
         requireAdmin(groupId, requesterId);
 
         GroupMember target = groupMemberRepository
-                .findByGroupIdAndUserId(groupId, targetId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, targetId)
                 .orElseThrow(() -> new MemberNotFoundException(groupId, String.valueOf(targetId)));
 
         if (target.isAdmin()) {
@@ -197,7 +222,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public boolean groupMemberHasRole(long groupId, Long userId, GroupRole role) {
         return groupMemberRepository
-                .findByGroupIdAndUserId(groupId, userId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
                 .map(member -> member.getRole().compareTo(role) <= 0)
                 .orElse(false);
     }
@@ -254,7 +279,7 @@ public class GroupServiceImpl implements GroupService {
             throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException {
         groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         GroupMember inviter = groupMemberRepository
-                .findByGroupIdAndUserId(groupId, inviterId)
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, inviterId)
                 .orElseThrow(() ->
                         new InsufficientGroupPermissionsException("Only a group administrator can invite members"));
 
@@ -263,7 +288,7 @@ public class GroupServiceImpl implements GroupService {
         }
 
         User invitedUser = userService.findById(invitedId);
-        if (groupMemberRepository.existsByGroupIdAndUserId(groupId, invitedId)) {
+        if (groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(groupId, invitedId)) {
             // FIXME use a domain exception
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
         }

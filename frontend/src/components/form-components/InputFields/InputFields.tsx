@@ -17,8 +17,28 @@ export const DateField = ({ label }: { label: string }) => {
   return <FieldWithType type="date" label={label} />;
 };
 
-export const NumberField = ({ label }: { label: string }) => {
-  return <FieldWithType type="number" label={label} />;
+const formatMonthDay = (rawValue: string) => {
+  const digits = rawValue.replace(/\D/g, "");
+  // Si pegan una fecha ISO completa, descartamos el año en vez de cortarlo.
+  const monthDayDigits = digits.length === 8 ? digits.slice(4) : digits.slice(0, 4);
+  return monthDayDigits.length > 2 ? `${monthDayDigits.slice(0, 2)}-${monthDayDigits.slice(2)}` : monthDayDigits;
+};
+
+export const MonthDayField = ({ label }: { label: string }) => {
+  return (
+    <FieldWithType
+      type="text"
+      label={label}
+      placeholder="MM-DD"
+      inputMode="numeric"
+      autoComplete="off"
+      formatValue={formatMonthDay}
+    />
+  );
+};
+
+export const NumberField = ({ label, min }: { label: string; min?: number }) => {
+  return <FieldWithType type="number" label={label} min={min} />;
 };
 
 export const FileField = ({ label, accept }: { label: string; accept?: string }) => {
@@ -49,12 +69,68 @@ export const FileField = ({ label, accept }: { label: string; accept?: string })
   );
 };
 
-export const SelectField = ({
+export const CheckboxGroupField = ({
   label,
   options,
+  description,
+  disabled = false,
+  onChange,
 }: {
   label: string;
   options: Array<{ value: string; label: string }>;
+  description?: string;
+  disabled?: boolean;
+  onChange?: (values: string[]) => void;
+}) => {
+  const id = useId();
+  const field = useFieldContext<string[]>();
+  const { isTouched, errors } = field.state.meta;
+  const showErrors = isTouched || field.form.state.submissionAttempts > 0;
+  const selected = field.state.value ?? [];
+
+  return (
+    <>
+      <span id={id} className={styles.label}>
+        {label}
+      </span>
+      <div className={styles.dataContainer} role="group" aria-labelledby={id}>
+        {description && <p className={styles.description}>{description}</p>}
+        <div className={styles.checkboxOptions}>
+          {options.map((option) => (
+            <label key={option.value} className={styles.checkboxOption}>
+              <input
+                type="checkbox"
+                name={field.name}
+                value={option.value}
+                checked={selected.includes(option.value)}
+                disabled={disabled}
+                onBlur={field.handleBlur}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...selected, option.value]
+                    : selected.filter((value) => value !== option.value);
+                  onChange?.(next);
+                  field.handleChange(next);
+                }}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {showErrors && <ErrorContainer errors={errors} />}
+      </div>
+    </>
+  );
+};
+
+export const SelectField = ({
+  label,
+  options,
+  disabled = false,
+}: {
+  label: string;
+  options: Array<{ value: string; label: string }>;
+  disabled?: boolean;
 }) => {
   const id = useId();
   const field = useFieldContext<string>();
@@ -72,6 +148,7 @@ export const SelectField = ({
           name={field.name}
           value={field.state.value}
           className={styles.input}
+          disabled={disabled}
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(e.target.value)}
         >
@@ -87,7 +164,29 @@ export const SelectField = ({
   );
 };
 
-const FieldWithType = ({ label, type }: { label: string; type: string }) => {
+type FieldWithTypeProps = {
+  label: string;
+  type: string;
+  placeholder?: string;
+  pattern?: string;
+  maxLength?: number;
+  min?: number;
+  inputMode?: "numeric";
+  autoComplete?: string;
+  formatValue?: (value: string) => string;
+};
+
+const FieldWithType = ({
+  label,
+  type,
+  placeholder,
+  pattern,
+  maxLength,
+  min,
+  inputMode,
+  autoComplete,
+  formatValue,
+}: FieldWithTypeProps) => {
   const id = useId();
   const field = useFieldContext<string>();
   const { isTouched, errors } = field.state.meta;
@@ -104,8 +203,14 @@ const FieldWithType = ({ label, type }: { label: string; type: string }) => {
           value={field.state.value}
           className={styles.input}
           type={type}
+          placeholder={placeholder}
+          pattern={pattern}
+          maxLength={maxLength}
+          min={min}
+          inputMode={inputMode}
+          autoComplete={autoComplete}
           onBlur={field.handleBlur}
-          onChange={(e) => field.handleChange(e.target.value)}
+          onChange={(e) => field.handleChange(formatValue ? formatValue(e.target.value) : e.target.value)}
         />
         {showErrors && <ErrorContainer errors={errors} />}
       </div>

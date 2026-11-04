@@ -71,4 +71,7 @@ public record TaskDTO(
         @Schema(example = "5", description = "Value of the task")
                 @Min(value = 0, message = "Initial value must be a non-negative integer")
                 @NotBlank
-                long averageValuation) {}
+                double averageValuation,
+        @Schema(description = "Preview of the bonus points the task would award if submitted today")
+                @NotNull(message = "Bonus preview is required")
+                TaskBonusPreviewDTO bonusPreview) {}

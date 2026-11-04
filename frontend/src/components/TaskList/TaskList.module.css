@@ -22,6 +22,16 @@
   background: var(--color-bg-row-hover);
 }
 
+/* Las actividades con reglas de bonificación activas se tiñen para que se
+   distingan de las que no otorgan puntos extra. */
+.item[data-bonus="true"] {
+  background: var(--color-accent-alpha-8);
+}
+
+.item[data-bonus="true"]:hover {
+  background: var(--color-accent-alpha-12);
+}
+
 /* La prioridad se lee en la barra lateral y en el punto del tag */
 .item::before {
   content: "";
@@ -77,9 +87,42 @@
 }
 
 .category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0.2rem 0 0;
   color: var(--color-text-muted);
   font-size: 0.9rem;
+}
+
+.bonusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--color-amber-medium);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.bonusBadge::before {
+  content: "★";
+  font-size: 0.8rem;
+}
+
+.baseValue {
+  color: var(--color-text-muted-2);
+}
+
+.bonusValue {
+  color: var(--color-amber);
+  font-weight: 800;
 }
 
 /* Atributos como texto corrido, no como líneas "Label: VALOR" */

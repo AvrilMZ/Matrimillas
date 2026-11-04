@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -20,6 +21,7 @@ import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -51,9 +53,13 @@ class GroupCategoryControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void resolveUser() throws Exception {
         TestAuthentication.installJwtPrincipal();
+        when(userRepository.existsById(anyLong())).thenReturn(true);
         when(userService.getUserIdByUsername(any())).thenReturn(1L);
     }
 

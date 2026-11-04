@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
 import ar.uba.fi.ingsoft1.product_example.common.ValidationPatterns;
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtTokenException;
@@ -9,19 +10,24 @@ import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidTokenException;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.RefreshDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.user.AdminUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import jakarta.validation.constraints.*;
+import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -94,6 +100,28 @@ class UserServiceImpl implements UserService {
         return findByIdentifier(identifier).map(UserDTO::new);
     }
 
+    @Override
+    public List<AdminUserDTO> findAllUsersForAdmin() {
+        return userRepository.findAll(Sort.by(Sort.Direction.ASC, "username")).stream()
+                .map(AdminUserDTO::new)
+                .toList();
+    }
+
+    @Override
+    public void updateUserStatus(String username, UserStatus status, String actingUsername)
+            throws UserNotFoundException, ConflictException {
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
+        if (username.equals(actingUsername) && status != UserStatus.ACTIVE) {
+            throw new ConflictException("No podés suspender tu propia cuenta.");
+        }
+
+        if (status == UserStatus.ACTIVE) {
+            user.reactivate();
+        } else {
+            user.suspend();
+        }
+    }
+
     Optional<User> findByIdentifier(String identifier) {
         String normalizedIdentifier = identifier.trim();
         if (normalizedIdentifier.contains("@")) {
@@ -128,6 +156,10 @@ class UserServiceImpl implements UserService {
         User user = userRepository
                 .findByUsername(data.username())
                 .orElseThrow(() -> new UserNotFoundException(data.username()));
+        if (!user.isEnabled()) {
+            throw new InvalidPasswordException(
+                    "Tu cuenta está suspendida. Contactá al administrador de la plataforma.");
+        }
         if (!passwordEncoder.matches(data.password(), user.getPassword())) throw new InvalidPasswordException();
         return generateTokens(user);
     }
@@ -150,6 +182,7 @@ class UserServiceImpl implements UserService {
         return refreshTokenService
                 .findByValue(data.refreshToken())
                 .map(RefreshToken::getUser)
+                .filter(User::isEnabled)
                 .map(this::generateTokens)
                 .orElseThrow(InvalidTokenException::new);
     }
@@ -190,7 +223,7 @@ class UserServiceImpl implements UserService {
                             regexp = ValidationPatterns.PASSWORD,
                             message = "Password must contain uppercase, lowercase, number, and one of: *, $, _")
                     String password)
-            throws InvalidTokenException {
+            throws InvalidTokenException, PasswordReuseException {
 
         JwtUserDetails userDetails;
         try {
@@ -199,7 +232,14 @@ class UserServiceImpl implements UserService {
             throw new InvalidTokenException();
         }
 
-        User user = userRepository.findByUsername(userDetails.username()).orElseThrow(InvalidTokenException::new);
+        User user = userRepository
+                .findByUsername(userDetails.username())
+                .filter(User::isEnabled)
+                .orElseThrow(InvalidTokenException::new);
+
+        if (passwordEncoder.matches(password, user.getPassword())) {
+            throw new PasswordReuseException();
+        }
 
         user.setPassword(passwordEncoder.encode(password));
         userRepository.save(user);

@@ -31,8 +31,10 @@ Proxy reverso, solo Docker. Redirige requests HTTP a los distintos contenedores 
 El sistema completo se levanta con Docker Compose desde la raíz del repositorio:
 
 ```bash
-docker compose up -d --build --remove-orphans
+docker compose --profile dev up -d --build --remove-orphans
 ```
+
+Para habilitar el superadmin, configure `SUPERADMIN_USERNAME`, `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD` en el entorno antes de iniciar el backend. Las tres variables son obligatorias en conjunto; si no se define ninguna, no se crea un superadmin. Use una contraseña única de al menos 12 caracteres y no la guarde en archivos versionados. Al iniciar, la aplicación crea esa cuenta si no existe; si el nombre ya pertenece a un usuario común, solo lo eleva cuando coinciden el email y la contraseña configurados. El registro público nunca puede asignar un rol administrativo.
 
 Para ejecutar cada componente por separado (por ejemplo, el frontend en modo desarrollo), ver los README de [backend](./backend/README.md) y [frontend](./frontend/README.md).
 
@@ -75,7 +77,7 @@ Al levantar el sistema con `docker compose`, cada componente se ejecuta en su pr
 | --- | --- |
 | App | http://localhost:20000 |
 | Swagger | http://localhost:20000/api/swagger-ui/index.html |
-| Mailpit (mails de invitación y reseteo de clave) | http://localhost:8025 |
+| Mailpit (mails de invitación y reseteo de clave) | http://localhost:20002 |
 | Adminer (base de datos) | http://localhost:20000/adminer |
 | Logs | http://localhost:20000/logs |
 

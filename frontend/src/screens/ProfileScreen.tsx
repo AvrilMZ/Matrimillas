@@ -72,6 +72,9 @@ export const ProfileScreen = () => {
             <h2 id="delete-account-title">Delete account</h2>
             <p>To confirm, type your username:</p>
             <input value={typedUsername} onChange={(e) => setTypedUsername(e.target.value)} />
+            {typedUsername !== user?.username && typedUsername !== "" && (
+              <p className={styles.errorMessage}>Username doesn't match</p>
+            )}
             <div className={styles.dialogActions}>
               <button
                 className={styles.dangerButton}

@@ -52,6 +52,7 @@ class TransferServiceTest {
     private UserRepository userRepository;
     private PointTransferRepository transferRepository;
     private UserServiceImpl userService;
+    private PointMovementService pointMovementService;
 
     private TransferServiceImpl transferService;
 
@@ -66,9 +67,15 @@ class TransferServiceTest {
         userRepository = mock();
         transferRepository = mock();
         userService = mock();
+        pointMovementService = mock();
 
         transferService = new TransferServiceImpl(
-                groupService, groupMemberRepository, userRepository, transferRepository, userService);
+                groupService,
+                groupMemberRepository,
+                userRepository,
+                transferRepository,
+                userService,
+                pointMovementService);
 
         ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER);
         ReflectionTestUtils.setField(ana, "id", ANA_ID);
@@ -89,8 +96,10 @@ class TransferServiceTest {
         when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupService.requireMember(GROUP_ID, ANA_ID)).thenReturn(new GroupMember(group, ana, GroupRole.ADMIN));
         when(groupService.requireMember(GROUP_ID, BOB_ID)).thenReturn(new GroupMember(group, bob, GroupRole.MEMBER));
-        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, ANA_ID)).thenReturn(true);
-        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, BOB_ID)).thenReturn(true);
+        when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, ANA_ID))
+                .thenReturn(true);
+        when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, BOB_ID))
+                .thenReturn(true);
         when(userService.findByUsername(ANA)).thenReturn(Optional.of(ana));
         when(userService.findByUsername(BOB)).thenReturn(Optional.of(bob));
         when(userRepository.findByUsername(ANA)).thenReturn(Optional.of(ana));
@@ -176,7 +185,8 @@ class TransferServiceTest {
         User outsider = new User(OUTSIDER, "Outsider", "o@test.com", "password", UserRole.USER);
         ReflectionTestUtils.setField(outsider, "id", 99L);
         when(userService.findByUsername(OUTSIDER)).thenReturn(Optional.of(outsider));
-        when(groupMemberRepository.existsByGroupIdAndUserId(GROUP_ID, 99L)).thenReturn(false);
+        when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, 99L))
+                .thenReturn(false);
 
         assertThrows(
                 MemberNotFoundException.class,

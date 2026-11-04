@@ -29,6 +29,14 @@ const ICONS = {
       <circle cx="12" cy="7" r="4" />
     </>
   ),
+  chart: (
+    <>
+      <line x1="4" y1="19" x2="20" y2="19" />
+      <rect x="6" y="11" width="3" height="6" rx="1" />
+      <rect x="11" y="7" width="3" height="10" rx="1" />
+      <rect x="16" y="4" width="3" height="13" rx="1" />
+    </>
+  ),
   logout: (
     <>
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -87,8 +95,12 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
     const base = `/groups/${activeGroupId}`;
     tabs.push(
       { label: "Tasks", href: base, active: location === base || location.startsWith(`${base}/tasks`) },
-      { label: "Members", href: `${base}/members`, active: location.startsWith(`${base}/members`) },
+      { label: "Rewards", href: `${base}/rewards`, active: location.startsWith(`${base}/rewards`) },
       { label: "Bonus rules", href: `${base}/bonus-rules`, active: location.startsWith(`${base}/bonus-rules`) },
+      { label: "Leaderboard", href: `${base}/leaderboard`, active: location.startsWith(`${base}/leaderboard`) },
+      { label: "Transfers", href: `${base}/transfers`, active: location.startsWith(`${base}/transfers`) },
+      { label: "Movements", href: `${base}/movements`, active: location.startsWith(`${base}/movements`) },
+      { label: "Members", href: `${base}/members`, active: location.startsWith(`${base}/members`) },
     );
     if (isAdmin) {
       tabs.push(
@@ -121,6 +133,28 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
             <Icon name="home" />
             <span className={styles.navText}>Home</span>
           </Link>
+          {user?.role === "SUPERADMIN" && (
+            <>
+              <Link
+                href="/admin/users"
+                className={styles.navItem}
+                data-active={location.startsWith("/admin/users")}
+                aria-current={location.startsWith("/admin/users") ? "page" : undefined}
+              >
+                <Icon name="user" />
+                <span className={styles.navText}>Usuarios</span>
+              </Link>
+              <Link
+                href="/admin/statistics"
+                className={styles.navItem}
+                data-active={location.startsWith("/admin/statistics")}
+                aria-current={location.startsWith("/admin/statistics") ? "page" : undefined}
+              >
+                <Icon name="chart" />
+                <span className={styles.navText}>Estadísticas globales</span>
+              </Link>
+            </>
+          )}
 
           <p className={styles.sectionLabel}>Groups</p>
           <div className={styles.groups}>

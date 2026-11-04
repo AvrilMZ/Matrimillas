@@ -7,6 +7,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 
 public record CreateTaskDTO(
@@ -25,7 +26,8 @@ public record CreateTaskDTO(
         @Schema(
                         example = "1",
                         minimum = "1",
-                        description = "Maximum number of participants, including the creator. Defaults to 1.")
+                        description = "Maximum number of participants. Defaults to 1, or to the number of selected "
+                                + "participants if that is greater.")
                 @Min(value = 1, message = "Maximum participants must be at least 1")
                 Integer maxParticipants,
         @Schema(
@@ -34,7 +36,10 @@ public record CreateTaskDTO(
                         format = "date-time")
                 @NotNull(message = "Due date is required")
                 Date dueDate,
-        @Schema(example = "ONE_REVIEWER_APPROVED", description = "Method used to approve task submissions")
+        @Schema(
+                        example = "ONE_REVIEWER_APPROVED",
+                        description = "Method used to approve task submissions. Only group admins can select "
+                                + "NO_APPROVAL_NEEDED.")
                 @NotNull(message = "Approval method is required")
                 ApprovalMethod approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
@@ -47,4 +52,9 @@ public record CreateTaskDTO(
                 String categoryName,
         @Schema(example = "2", minimum = "1", description = "Value of the task. Defaults to 5.")
                 @Min(value = 1, message = "Value must be at least 1")
-                Long initialValue) {}
+                Long initialValue,
+        @Schema(
+                        example = "[\"johndoe123\"]",
+                        description = "Usernames of group members to add as participants. Empty or omitted means "
+                                + "the task starts with no participants.")
+                List<@NotBlank(message = "Participant username cannot be blank") String> participantUsernames) {}

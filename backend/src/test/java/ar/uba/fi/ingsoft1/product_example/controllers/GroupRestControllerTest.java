@@ -1,6 +1,7 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -16,11 +17,16 @@ import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupLeavePreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.GroupMemberDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardEntryDTO;
 import ar.uba.fi.ingsoft1.product_example.services.GroupInvitationService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupKickService;
+import ar.uba.fi.ingsoft1.product_example.services.GroupLeaveService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +67,7 @@ class GroupRestControllerTest {
     private static final String GROUPS_URL = "/groups";
     private static final String GROUP_URL = "/groups/1";
     private static final String MEMBERS_URL = "/groups/1/members";
+    private static final String LEADERBOARD_URL = "/groups/1/leaderboard";
     private static final String INVITATIONS_URL = "/groups/1/invitations";
     private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER_USERNAME;
     private static final String DEBT_LIMIT_URL = "/groups/1/debt-limit";
@@ -72,6 +79,12 @@ class GroupRestControllerTest {
     private GroupService groupService;
 
     @MockitoBean
+    private GroupLeaveService groupLeaveService;
+
+    @MockitoBean
+    private GroupKickService groupKickService;
+
+    @MockitoBean
     private GroupInvitationService groupInvitationService;
 
     @MockitoBean
@@ -80,9 +93,13 @@ class GroupRestControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void resolveAuthenticatedUsers() throws Exception {
         TestAuthentication.installJwtPrincipal();
+        when(userRepository.existsById(anyLong())).thenReturn(true);
         when(userService.getUserIdByUsername(any()))
                 .thenAnswer(invocation -> switch (invocation.getArgument(0, String.class)) {
                     case GROUP_ADMIN_USERNAME -> GROUP_ADMIN;
@@ -292,6 +309,65 @@ class GroupRestControllerTest {
         mockMvc.perform(get(MEMBERS_URL)).andExpect(status().isNotFound());
     }
 
+    /* ====== LEADERBOARD TESTS ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void getLeaderboardReturnsOk() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(List.of(
+                        new LeaderboardEntryDTO(1, "member_user", "Member", 42.5),
+                        new LeaderboardEntryDTO(2, "admin_user", "Admin", 10.0)));
+
+        mockMvc.perform(get(LEADERBOARD_URL))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.length()").value(2),
+                        jsonPath("$[0].position").value(1),
+                        jsonPath("$[0].username").value("member_user"),
+                        jsonPath("$[0].displayName").value("Member"),
+                        jsonPath("$[0].points").value(42.5));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getLeaderboardUsesAuthenticatedUserAsRequester() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(List.of(new LeaderboardEntryDTO(1, "member_user", "Member", 12.0)));
+
+        mockMvc.perform(get(LEADERBOARD_URL)).andExpect(status().isOk());
+
+        verify(groupService).getLeaderboard(GROUP_ID, GROUP_MEMBER);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void getLeaderboardCanReturnEmptyList() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN)).thenReturn(List.of());
+
+        mockMvc.perform(get(LEADERBOARD_URL))
+                .andExpectAll(status().isOk(), jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void getLeaderboardOfMissingGroupReturnsNotFound() throws Exception {
+        when(groupService.getLeaderboard(GROUP_ID, GROUP_ADMIN)).thenThrow(new GroupNotFoundException(GROUP_ID));
+
+        mockMvc.perform(get(LEADERBOARD_URL)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void getLeaderboardForNonMemberReturnsForbidden() throws Exception {
+        String message = "The user doesn't belong to the group";
+        when(groupService.getLeaderboard(GROUP_ID, OUTSIDER))
+                .thenThrow(new InsufficientGroupPermissionsException(message));
+
+        mockMvc.perform(get(LEADERBOARD_URL))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
     /* ====== INVITATION TESTS - SCRUM-50 ====== */
 
     /**
@@ -492,5 +568,112 @@ class GroupRestControllerTest {
         doThrow(new GroupNotFoundException(GROUP_ID)).when(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
 
         mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNotFound());
+    }
+
+    /* ====== LEAVE GROUP TESTS - SCRUM-137 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void leaveGroupReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/groups/1/members/me")).andExpect(status().isNoContent());
+
+        verify(groupLeaveService).leaveGroup(GROUP_ID, GROUP_MEMBER, null);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void leaveGroupPassesSelectedNewOwner() throws Exception {
+        mockMvc.perform(delete("/groups/1/members/me").queryParam("newOwnerUsername", GROUP_MEMBER_USERNAME))
+                .andExpect(status().isNoContent());
+
+        verify(groupLeaveService).leaveGroup(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER_USERNAME);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void leaveGroupWithConflictReturnsConflict() throws Exception {
+        String message = "You are the only member of this group and cannot leave it";
+        doThrow(new CannotLeaveGroupException(message)).when(groupLeaveService).leaveGroup(GROUP_ID, GROUP_ADMIN, null);
+
+        mockMvc.perform(delete("/groups/1/members/me"))
+                .andExpectAll(status().isConflict(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void leaveGroupForNonMemberReturnsForbidden() throws Exception {
+        String message = "The user doesn't belong to the group";
+        doThrow(new InsufficientGroupPermissionsException(message))
+                .when(groupLeaveService)
+                .leaveGroup(GROUP_ID, OUTSIDER, null);
+
+        mockMvc.perform(delete("/groups/1/members/me"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void getLeavePreviewReturnsGroupBalance() throws Exception {
+        when(groupLeaveService.getLeavePreview(GROUP_ID, GROUP_MEMBER)).thenReturn(new GroupLeavePreviewDTO(30.0));
+
+        mockMvc.perform(get("/groups/1/leave-preview"))
+                .andExpectAll(status().isOk(), jsonPath("$.groupBalance").value(30.0));
+    }
+
+    @Test
+    @WithMockUser(username = OUTSIDER_USERNAME)
+    void getLeavePreviewForNonMemberReturnsForbidden() throws Exception {
+        String message = "The user doesn't belong to the group";
+        doThrow(new InsufficientGroupPermissionsException(message))
+                .when(groupLeaveService)
+                .getLeavePreview(GROUP_ID, OUTSIDER);
+
+        mockMvc.perform(get("/groups/1/leave-preview"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    /* ====== KICK MEMBER TESTS - SCRUM-137 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void kickMemberReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/groups/1/members/{username}", GROUP_MEMBER_USERNAME))
+                .andExpect(status().isNoContent());
+
+        verify(groupKickService).kickMember(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER_USERNAME);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void kickMemberSelfReturnsConflict() throws Exception {
+        String message = "You cannot kick yourself from the group. Use leave instead if you want to exit.";
+        doThrow(new CannotKickSelfException())
+                .when(groupKickService)
+                .kickMember(GROUP_ID, GROUP_ADMIN, GROUP_ADMIN_USERNAME);
+
+        mockMvc.perform(delete("/groups/1/members/{username}", GROUP_ADMIN_USERNAME))
+                .andExpectAll(status().isConflict(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void kickMemberByNonAdminReturnsForbidden() throws Exception {
+        String message = "Insufficient Permissions: Only the admin of the group can do this action";
+        doThrow(new InsufficientGroupPermissionsException(message))
+                .when(groupKickService)
+                .kickMember(GROUP_ID, GROUP_MEMBER, GROUP_MEMBER_USERNAME);
+
+        mockMvc.perform(delete("/groups/1/members/{username}", GROUP_MEMBER_USERNAME))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void kickMemberUnknownTargetReturnsNotFound() throws Exception {
+        doThrow(new MemberNotFoundException(GROUP_ID, "nonexistent"))
+                .when(groupKickService)
+                .kickMember(GROUP_ID, GROUP_ADMIN, "nonexistent");
+
+        mockMvc.perform(delete("/groups/1/members/{username}", "nonexistent")).andExpectAll(status().isNotFound());
     }
 }

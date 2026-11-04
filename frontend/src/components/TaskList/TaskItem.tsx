@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useLocation } from "wouter";
 
 import { getGetTasksForGroupQueryKey, useCreateOrUpdateTaskValuation, useDeleteTask } from "@/api/model";
@@ -116,9 +116,15 @@ export const TaskItem = ({ groupId, task, canDelete, currentUsername }: TaskItem
 
   const canValue = task.status === "ACTIVE" && Boolean(currentUsername);
   const due = getDueInfo(task.dueDate);
+  const bonusPreview = task.bonusPreview;
+  const hasActiveBonusRules = bonusPreview?.hasActiveBonusRules ?? false;
+  const appliedRuleNames = bonusPreview?.appliedRuleNames ?? [];
+  const baseValue = bonusPreview?.baseValue ?? task.averageValuation;
+  const finalValue = bonusPreview?.finalValue ?? baseValue;
+  const hasAppliedBonus = appliedRuleNames.length > 0 && finalValue !== baseValue;
 
   return (
-    <li className={styles.item} data-priority={task.priority}>
+    <li className={styles.item} data-priority={task.priority} data-bonus={hasActiveBonusRules ? "true" : undefined}>
       <div className={styles.main}>
         <h3 className={styles.title}>
           <button
@@ -129,12 +135,36 @@ export const TaskItem = ({ groupId, task, canDelete, currentUsername }: TaskItem
             {task.title}
           </button>
         </h3>
-        <p className={styles.category}>{task.categoryName}</p>
+        <p className={styles.category}>
+          {task.categoryName}
+          {hasActiveBonusRules && (
+            <span
+              className={styles.bonusBadge}
+              title={
+                appliedRuleNames.length > 0
+                  ? `Applies today: ${appliedRuleNames.join(", ")}`
+                  : "Active bonus rules for this task"
+              }
+            >
+              Bonus rules
+            </span>
+          )}
+        </p>
         <ul className={styles.tags}>
           <li className={styles.priorityTag}>{PRIORITY_LABEL[task.priority] ?? task.priority}</li>
           <li>{APPROVAL_LABEL[task.approvalMethod] ?? task.approvalMethod}</li>
           <li>{task.evidenceType ? (EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType) : EVIDENCE_LABEL.NONE}</li>
-          <li>Valuation: {task.averageValuation}</li>
+          <li>
+            {hasAppliedBonus ? (
+              <>
+                Valuation: <span className={styles.baseValue}>{baseValue}</span>
+                <span aria-hidden="true"> → </span>
+                <strong className={styles.bonusValue}>{finalValue}</strong>
+              </>
+            ) : (
+              <>Valuation: {baseValue}</>
+            )}
+          </li>
         </ul>
       </div>
 
