@@ -21,4 +21,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     Optional<Task> findByIdForUpdate(@Param("id") Long id);
 
     List<Task> findAllByGroupAndDeletedAtIsNull(Group group);
+
+    List<Task> findAllByGroupIdAndCategoryName(Long groupId, String categoryName);
 }

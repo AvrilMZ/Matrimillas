@@ -107,6 +107,12 @@
   color: var(--color-text-primary);
 }
 
+.itemActions {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
 .empty {
   margin: 1.5rem 0 0;
   color: var(--color-text-muted);

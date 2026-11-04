@@ -7,18 +7,20 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
+import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.CategoryDeletionPreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.groupcategory.GroupCategoryDTO;
+import ar.uba.fi.ingsoft1.product_example.services.GroupCategoryDeletionService;
 import ar.uba.fi.ingsoft1.product_example.services.GroupService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
@@ -52,6 +54,9 @@ class GroupCategoryControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private GroupCategoryDeletionService categoryDeletionService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -173,5 +178,65 @@ class GroupCategoryControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Chores\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser
+    void getDeletionPreviewReturnsOpenTasks() throws Exception {
+        when(categoryDeletionService.getDeletionPreview(eq(GROUP_ID), eq(CATEGORY_NAME), any()))
+                .thenReturn(new CategoryDeletionPreviewDTO(3));
+
+        mockMvc.perform(get(CATEGORY_URL + "/deletion-preview"))
+                .andExpectAll(status().isOk(), jsonPath("$.openTasks").value(3));
+    }
+
+    @Test
+    @WithMockUser
+    void getDeletionPreviewAsNonAdminReturnsForbidden() throws Exception {
+        when(categoryDeletionService.getDeletionPreview(eq(GROUP_ID), eq(CATEGORY_NAME), any()))
+                .thenThrow(new InsufficientGroupPermissionsException("Only the admin can do this action"));
+
+        mockMvc.perform(get(CATEGORY_URL + "/deletion-preview")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser
+    void deleteCategoryReturnsNoContent() throws Exception {
+        mockMvc.perform(delete(CATEGORY_URL)).andExpect(status().isNoContent());
+
+        verify(categoryDeletionService).deleteCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any());
+    }
+
+    @Test
+    @WithMockUser
+    void deleteCategoryAsNonAdminReturnsForbidden() throws Exception {
+        doThrow(new InsufficientGroupPermissionsException("Only the admin can do this action"))
+                .when(categoryDeletionService)
+                .deleteCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any());
+
+        mockMvc.perform(delete(CATEGORY_URL)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser
+    void deleteMissingCategoryReturnsNotFound() throws Exception {
+        doThrow(new NoSuchEntityException(CATEGORY_NAME))
+                .when(categoryDeletionService)
+                .deleteCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any());
+
+        mockMvc.perform(delete(CATEGORY_URL)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser
+    void deleteBlockedCategoryReturnsConflict() throws Exception {
+        doThrow(new ConflictException("The category is used by a combo rule. Delete the rule first."))
+                .when(categoryDeletionService)
+                .deleteCategory(eq(GROUP_ID), eq(CATEGORY_NAME), any());
+
+        mockMvc.perform(delete(CATEGORY_URL))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.detail").value("The category is used by a combo rule. Delete the rule first."));
     }
 }

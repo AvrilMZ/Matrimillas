@@ -224,7 +224,7 @@ public class Task {
     }
 
     public void setCategory(GroupCategory groupCategory) {
-        if (!groupCategory.getGroup().equals(this.group)) {
+        if (idsMismatch(group.getId(), groupCategory.getGroup().getId())) {
             throw new IllegalArgumentException("GroupCategory must belong to the same group as the Task");
         }
         this.groupCategory = groupCategory;
@@ -273,5 +273,13 @@ public class Task {
 
     public boolean requiresEvidence() {
         return this.evidenceType != null;
+    }
+
+    public boolean isOpen() {
+        return getStatus().isOpen(this);
+    }
+
+    boolean hasPendingSubmission() {
+        return submissions.stream().anyMatch(submission -> submission.getStatus() == TaskSubmissionStatus.PENDING);
     }
 }
