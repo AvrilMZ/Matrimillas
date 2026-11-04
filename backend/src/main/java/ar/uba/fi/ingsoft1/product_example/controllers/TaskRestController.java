@@ -90,7 +90,10 @@ public class TaskRestController {
     @ApiResponses(
             value = {
                 @ApiResponse(responseCode = "201", description = "Task created"),
-                @ApiResponse(responseCode = "403", description = "User is not a member of the group"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description =
+                                "User is not a member of the group, or is not an admin and requested no approval"),
                 @ApiResponse(responseCode = "404", description = "Group not found"),
                 @ApiResponse(responseCode = "409", description = "Creator is in the category cooldown period")
             })

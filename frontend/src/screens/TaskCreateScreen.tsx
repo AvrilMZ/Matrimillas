@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
-import { useCreateTask, useGetCategories, useGetMembers } from "@/api/model";
+import { useCreateTask, useGetCategories, useGetMembers, useGetUser } from "@/api/model";
 import { TaskDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { Catalog } from "@/components/TaskCatalog/TaskCatalog";
@@ -60,6 +60,19 @@ export const TaskCreateScreen = () => {
   const memberOptions = (membersQuery.data?.data ?? []).flatMap((member) =>
     member.username ? [{ value: member.username, label: member.username }] : [],
   );
+  const userQuery = useGetUser({ fetcher: orvalFetcher });
+  const currentUsername = userQuery.data?.data.username;
+  const isAdmin =
+    Boolean(currentUsername) &&
+    (membersQuery.data?.data ?? []).some(
+      (member) => member.username === currentUsername && member.role === "ADMIN",
+    );
+
+  const approvalMethodOptions = [
+    ...(isAdmin ? [{ value: "NO_APPROVAL_NEEDED", label: "No approval needed" }] : []),
+    { value: "ONE_REVIEWER_APPROVED", label: "One reviewer" },
+    { value: "ALL_REVIEWERS_APPROVED", label: "All reviewers" },
+  ];
 
   const formData = useAppForm({
     defaultValues: {
@@ -67,7 +80,7 @@ export const TaskCreateScreen = () => {
       maxMembersPerSubmission: "1",
       maxParticipants: "1",
       dueDate: "",
-      approvalMethod: "NO_APPROVAL_NEEDED" as "NO_APPROVAL_NEEDED" | "ONE_REVIEWER_APPROVED" | "ALL_REVIEWERS_APPROVED",
+      approvalMethod: "ONE_REVIEWER_APPROVED" as "NO_APPROVAL_NEEDED" | "ONE_REVIEWER_APPROVED" | "ALL_REVIEWERS_APPROVED",
       priority: "MEDIUM" as "LOW" | "MEDIUM" | "HIGH",
       evidenceType: "NONE" as "IMAGE" | "VIDEO" | "DOCUMENT" | "NONE",
       initialValue: "5",
@@ -100,7 +113,10 @@ export const TaskCreateScreen = () => {
     formData.setFieldValue("maxMembersPerSubmission", String(task.maxMembersPerSubmission ?? 1));
     formData.setFieldValue("maxParticipants", String(task.maxParticipants ?? 1));
     formData.setFieldValue("dueDate", task.dueDate.slice(0, 10));
-    formData.setFieldValue("approvalMethod", task.approvalMethod);
+    formData.setFieldValue(
+      "approvalMethod",
+      !isAdmin && task.approvalMethod === "NO_APPROVAL_NEEDED" ? "ONE_REVIEWER_APPROVED" : task.approvalMethod,
+    );
     formData.setFieldValue("priority", task.priority);
     formData.setFieldValue("evidenceType", task.evidenceType ?? "NONE");
     formData.setFieldValue("initialValue", String(task.averageValuation));
@@ -195,11 +211,7 @@ export const TaskCreateScreen = () => {
                   children={(field) => (
                     <field.SelectField
                       label="Approval method"
-                      options={[
-                        { value: "NO_APPROVAL_NEEDED", label: "No approval needed" },
-                        { value: "ONE_REVIEWER_APPROVED", label: "One reviewer" },
-                        { value: "ALL_REVIEWERS_APPROVED", label: "All reviewers" },
-                      ]}
+                      options={approvalMethodOptions}
                     />
                   )}
                 />
