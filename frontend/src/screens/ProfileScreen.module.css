@@ -130,6 +130,29 @@
   margin-top: 0;
 }
 
+.dialogIntro,
+.dialogWarning {
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.dialogIntro {
+  color: var(--color-text-secondary);
+}
+
+.dialogWarning {
+  color: var(--color-danger-muted);
+  font-size: 0.9rem;
+}
+
+.dialogLabel {
+  display: block;
+  color: var(--color-text-muted-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .dialog input {
   box-sizing: border-box;
   width: 100%;
@@ -153,7 +176,8 @@
   font-size: 0.85rem;
 }
 
-.dangerButton:disabled {
+.dangerButton:disabled,
+.cancelButton:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
