@@ -27,4 +27,20 @@ public interface PointMovementRepository extends JpaRepository<PointMovement, Lo
               AND m.member.user.id = :userId
             """)
     double sumAmountByGroupIdAndMemberUserId(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    @Query(
+            """
+            SELECT coalesce(sum(m.amount), 0)
+            FROM PointMovement m
+            WHERE m.amount > 0
+            """)
+    double sumPositiveAmount();
+
+    @Query(
+            """
+            SELECT coalesce(sum(abs(m.amount)), 0)
+            FROM PointMovement m
+            WHERE m.amount < 0
+            """)
+    double sumNegativeAmount();
 }

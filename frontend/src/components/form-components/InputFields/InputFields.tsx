@@ -41,9 +41,9 @@ export const NumberField = ({ label, min }: { label: string; min?: number }) => 
   return <FieldWithType type="number" label={label} min={min} />;
 };
 
-export const FileField = ({ label, accept }: { label: string; accept?: string }) => {
+export const FileField = ({ label, accept, multiple = false }: { label: string; accept?: string; multiple?: boolean }) => {
   const id = useId();
-  const field = useFieldContext<File | undefined>();
+  const field = useFieldContext<File | File[] | undefined>();
   const { isTouched, errors } = field.state.meta;
   const showErrors = isTouched || field.form.state.submissionAttempts > 0;
 
@@ -58,14 +58,60 @@ export const FileField = ({ label, accept }: { label: string; accept?: string })
           name={field.name}
           type="file"
           accept={accept}
+          multiple={multiple}
           aria-required="true"
           className={styles.input}
           onBlur={field.handleBlur}
-          onChange={(e) => field.handleChange(e.target.files?.[0])}
+          onChange={(e) => field.handleChange(multiple ? Array.from(e.target.files ?? []) : e.target.files?.[0])}
         />
         {showErrors && <ErrorContainer errors={errors} />}
       </div>
     </>
+  );
+};
+
+export const CheckboxField = ({
+                                label,
+                                description,
+                                disabled = false,
+                                onChange,
+                              }: {
+  label: string;
+  description?: string;
+  disabled?: boolean;
+  onChange?: (checked: boolean) => void;
+}) => {
+  const id = useId();
+  const field = useFieldContext<boolean>();
+  const { isTouched, errors } = field.state.meta;
+  const showErrors = isTouched || field.form.state.submissionAttempts > 0;
+  const checked = Boolean(field.state.value);
+
+  return (
+      <>
+        {/* Celda vacía: mantiene la grilla de 2 columnas (label | contenido) */}
+        <span aria-hidden="true" />
+        <div className={styles.dataContainer}>
+          <label htmlFor={id} className={styles.checkboxOption}>
+            <input
+                id={id}
+                type="checkbox"
+                name={field.name}
+                checked={checked}
+                disabled={disabled}
+                onBlur={field.handleBlur}
+                onChange={(event) => {
+                  const next = event.target.checked;
+                  onChange?.(next);
+                  field.handleChange(next);
+                }}
+            />
+            <span>{label}</span>
+          </label>
+          {description && <p className={styles.description}>{description}</p>}
+          {showErrors && <ErrorContainer errors={errors} />}
+        </div>
+      </>
   );
 };
 

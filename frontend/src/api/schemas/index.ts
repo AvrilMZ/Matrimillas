@@ -60,6 +60,7 @@ export * from './TaskReviewDTO.zod';
 export * from './TaskSubmissionAppealDTO.zod';
 export * from './TaskSubmissionCreateDTO.zod';
 export * from './TaskSubmissionDTO.zod';
+export * from './TaskSubmissionEvidenceDTO.zod';
 export * from './TaskValuationDTO.zod';
 export * from './TokenDTO.zod';
 export * from './TransferCreateDTO.zod';

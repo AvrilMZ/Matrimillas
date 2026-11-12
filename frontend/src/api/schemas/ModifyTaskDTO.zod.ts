@@ -15,10 +15,11 @@ export const modifyTaskDTOTitleMax = 64;
 export const ModifyTaskDTO = zod.object({
   "title": zod.string().min(modifyTaskDTOTitleMin).max(modifyTaskDTOTitleMax).optional().describe('Task title between 3 and 64 characters'),
   "maxMembersPerSubmission": zod.int().min(1).optional().describe('Maximum number of members per submission'),
-  "dueDate": zod.iso.datetime({"offset":true}).optional().describe('Date by which the task must be completed'),
+  "dueDate": zod.iso.date().optional().describe('Local date by which the task must be completed'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).optional().describe('Method used to approve task submissions'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).optional().describe('Task priority'),
-  "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Type of evidence required for a submission'),
+  "evidenceTypes": zod.array(zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT'])).optional().describe('Evidence types accepted for a submission. Empty means no evidence is accepted.'),
+  "evidenceRequired": zod.boolean().optional().describe('Whether at least one evidence file is required when evidence types are set'),
   "categoryName": zod.string().optional().describe('Category of the task')
 });
 

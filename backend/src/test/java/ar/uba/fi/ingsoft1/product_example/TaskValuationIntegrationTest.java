@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
+import ar.uba.fi.ingsoft1.product_example.services.TaskValuationService;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -20,7 +21,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +43,9 @@ class TaskValuationIntegrationTest {
 
     @Autowired
     private TaskService taskService;
+
+    @Autowired
+    private TaskValuationService taskValuationService;
 
     @Test
     void valuesATaskAndExposesItsValuationHistory() throws Exception {
@@ -67,7 +70,7 @@ class TaskValuationIntegrationTest {
         }
 
         // when the voting period closes the average valuation of the task becomes part of its history
-        ReflectionTestUtils.invokeMethod(taskService, "saveTaskValuationsAtClose");
+        taskValuationService.saveTaskValuationsAtClose();
 
         mockMvc.perform(get("/tasks/{taskId}/valuations", taskId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
@@ -140,7 +143,7 @@ class TaskValuationIntegrationTest {
                                 {
                                   "title": "Clean the kitchen",
                                   "maxMembersPerSubmission": 1,
-                                  "dueDate": "2030-01-01T12:00:00.000Z",
+                                  "dueDate": "2030-01-01",
                                   "approvalMethod": "NO_APPROVAL_NEEDED",
                                   "priority": "MEDIUM",
                                   "categoryName": "Tareas del hogar",

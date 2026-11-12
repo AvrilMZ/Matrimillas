@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -45,13 +44,8 @@ public class TaskSubmission {
     @OneToOne(mappedBy = "appealOf")
     private TaskSubmission appealedBy;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "evidence_type")
-    private EvidenceType evidenceType;
-
-    @Column(name = "evidence_url")
-    @Setter
-    private String evidenceUrl;
+    @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<TaskSubmissionEvidence> evidences = new ArrayList<>();
 
     @Column(length = 1000)
     private String comment;
@@ -66,21 +60,39 @@ public class TaskSubmission {
     @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskReview> reviews = new ArrayList<>();
 
-    public TaskSubmission(Task task, GroupMember submitter, @Nullable String evidenceUrl, String comment) {
+    public TaskSubmission(Task task, GroupMember submitter, String comment) {
         this.task = task;
         this.submitter = submitter;
-        this.evidenceUrl = evidenceUrl;
         this.comment = comment;
     }
 
-    public TaskSubmission(TaskSubmission appealOf, String evidenceUrl, String comment) {
+    public TaskSubmission(Task task, GroupMember submitter, @Nullable String evidenceUrl, String comment) {
+        this(task, submitter, comment);
+        if (evidenceUrl != null) {
+            task.getEvidenceType().ifPresent(type -> addEvidence(type, evidenceUrl));
+        }
+    }
+
+    public TaskSubmission(TaskSubmission appealOf, String comment) {
         this.task = appealOf.getTask();
-        this.evidenceType = appealOf.getTask().getEvidenceType().orElse(null);
         this.submitter = appealOf.getSubmitter();
-        this.evidenceUrl = evidenceUrl;
         this.comment = comment;
         this.appealOf = appealOf;
         appealOf.appealedBy = this; // Bidirectional relationship between the original Submission and its appeal
+        appealOf.getEvidences().forEach(evidence -> addEvidence(evidence.getEvidenceType(), evidence.getEvidenceUrl()));
+    }
+
+    public TaskSubmission(TaskSubmission appealOf, String evidenceUrl, String comment) {
+        this(appealOf, comment);
+        if (evidenceUrl != null) {
+            task.getEvidenceType().ifPresent(type -> addEvidence(type, evidenceUrl));
+        }
+    }
+
+    public TaskSubmissionEvidence addEvidence(EvidenceType type, String url) {
+        TaskSubmissionEvidence evidence = new TaskSubmissionEvidence(this, type, url);
+        evidences.add(evidence);
+        return evidence;
     }
 
     public TaskSubmissionStatus getStatus() {

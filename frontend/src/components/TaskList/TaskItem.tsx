@@ -6,6 +6,7 @@ import { getGetTasksForGroupQueryKey, useCreateOrUpdateTaskValuation, useDeleteT
 import { TaskDTO } from "@/api/schemas";
 import { FavoriteButton } from "@/components/FavoriteButton/FavoriteButton";
 import { getApiErrorMessage } from "@/config/api-error";
+import { daysUntil, formatDate } from "@/config/date";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./TaskList.module.css";
@@ -29,16 +30,9 @@ const EVIDENCE_LABEL: Record<string, string> = {
   DOCUMENT: "Document evidence",
 };
 
-// dueDate llega como "2026-10-19T00:00:00.000Z". Se usa solo la parte de fecha
-// para que la zona horaria local no la corra al día anterior.
-const getDueInfo = (iso: string) => {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  const due = new Date(y, m - 1, d);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
-
-  const date = due.toLocaleDateString("en-US", {
+const getDueInfo = (value: string) => {
+  const days = daysUntil(value);
+  const date = formatDate(value, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -59,6 +53,7 @@ type TaskItemProps = {
 };
 
 export const TaskItem = ({ groupId, task, canDelete, currentUsername }: TaskItemProps) => {
+  const evidenceTypes = task.evidenceTypes ?? [];
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const valueDialogRef = useRef<HTMLDialogElement | null>(null);
   const valueInputRef = useRef<HTMLInputElement | null>(null);
@@ -157,7 +152,11 @@ export const TaskItem = ({ groupId, task, canDelete, currentUsername }: TaskItem
         <ul className={styles.tags}>
           <li className={styles.priorityTag}>{PRIORITY_LABEL[task.priority] ?? task.priority}</li>
           <li>{APPROVAL_LABEL[task.approvalMethod] ?? task.approvalMethod}</li>
-          <li>{task.evidenceType ? (EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType) : EVIDENCE_LABEL.NONE}</li>
+          <li>
+            {evidenceTypes.length > 0
+              ? evidenceTypes.map((type) => EVIDENCE_LABEL[type] ?? type).join(", ")
+              : EVIDENCE_LABEL.NONE}
+          </li>
           <li>
             {hasAppliedBonus ? (
               <>

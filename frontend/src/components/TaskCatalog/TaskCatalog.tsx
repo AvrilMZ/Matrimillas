@@ -1,4 +1,5 @@
 import { TaskDTO } from "@/api/schemas";
+import { addDaysToToday } from "@/config/date";
 
 import styles from "./TaskCatalog.module.css";
 
@@ -46,10 +47,11 @@ function createTemplate(taskId: number, title: string): TaskDTO {
     maxMembersPerSubmission: 1,
     maxParticipants: 1,
     participants: [],
-    dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    dueDate: addDaysToToday(1),
     approvalMethod: "NO_APPROVAL_NEEDED",
     priority: "MEDIUM",
-    evidenceType: null,
+    evidenceTypes: [],
+    evidenceRequired: false,
     averageValuation: 1,
     categoryName: "Tareas del hogar",
     bonusPreview: {

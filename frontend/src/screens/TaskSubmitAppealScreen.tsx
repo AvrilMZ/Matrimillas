@@ -27,12 +27,12 @@ export const TaskSubmitAppealScreen = () => {
     },
   });
 
-  const handleSubmit = (values: { comment: string; file?: File }) => {
+  const handleSubmit = (values: { comment: string; files: File[] }) => {
     appealMutation.mutate({
       appealedSubmissionId: Number(submissionId),
       data: {
         comment: values.comment.trim() || undefined,
-        file: values.file,
+        files: values.files,
       },
     });
   };
@@ -69,7 +69,7 @@ export const TaskSubmitAppealScreen = () => {
           Back to submissions
         </button>
         <TaskSubmitAppealForm
-          evidenceType={task.evidenceType}
+          evidenceTypes={task.evidenceTypes}
           onSubmit={handleSubmit}
           isSubmitting={appealMutation.isPending}
         />

@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
+import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
@@ -10,7 +11,6 @@ import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionSt
 import jakarta.persistence.*;
 import java.time.DayOfWeek;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -105,10 +105,9 @@ public non-sealed class ComboRule extends BonusRule {
     }
 
     private long countApprovedSubmissionsInWeek(GroupMember submitter, Instant moment) {
-        var currentWeekStart = moment.atZone(ZoneOffset.UTC)
-                .toLocalDate()
+        var currentWeekStart = ArgentinaTime.toLocalDate(moment)
                 .with(DayOfWeek.MONDAY)
-                .atStartOfDay(ZoneOffset.UTC)
+                .atStartOfDay(ArgentinaTime.ZONE)
                 .toInstant();
         var currentWeekEnd = currentWeekStart.plus(7, ChronoUnit.DAYS);
 

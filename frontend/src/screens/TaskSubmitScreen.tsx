@@ -22,12 +22,12 @@ export const TaskSubmitScreen = () => {
     },
   });
 
-  const handleSubmit = (values: { comment: string; file?: File }) => {
+  const handleSubmit = (values: { comment: string; files: File[] }) => {
     submissionMutation.mutate({
       taskId: selectedTaskId,
       data: {
         comment: values.comment || undefined,
-        file: values.file,
+        files: values.files,
       },
     });
   };
@@ -64,7 +64,8 @@ export const TaskSubmitScreen = () => {
           Back to task
         </button>
         <TaskSubmissionForm
-          evidenceType={task.evidenceType}
+          evidenceTypes={task.evidenceTypes}
+          evidenceRequired={task.evidenceRequired}
           onSubmit={handleSubmit}
           isSubmitting={submissionMutation.isPending}
         />

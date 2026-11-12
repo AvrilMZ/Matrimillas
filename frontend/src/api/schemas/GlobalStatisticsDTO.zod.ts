@@ -10,7 +10,10 @@ export const GlobalStatisticsDTO = zod.object({
   "totalUsers": zod.int().optional(),
   "suspendedUsers": zod.int().optional(),
   "activeGroups": zod.int().optional(),
-  "pointsInCirculation": zod.number().optional()
+  "pointsInCirculation": zod.number().optional(),
+  "positivePointsFlow": zod.number().optional(),
+  "negativePointsFlow": zod.number().optional(),
+  "netPointsFlow": zod.number().optional()
 });
 
 export type GlobalStatisticsDTO = zod.input<typeof GlobalStatisticsDTO>;

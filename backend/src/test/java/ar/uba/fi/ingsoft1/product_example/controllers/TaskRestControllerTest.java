@@ -33,12 +33,13 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
+import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionEvidenceDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
 import ar.uba.fi.ingsoft1.product_example.services.UserService;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -93,10 +94,11 @@ class TaskRestControllerTest {
                 1,
                 List.of(new TaskParticipantDTO(CREATOR, 0)),
                 CREATOR,
-                new Date(System.currentTimeMillis() + 86_400_000),
+                LocalDate.now().plusDays(1),
                 ApprovalMethod.NO_APPROVAL_NEEDED,
                 TaskPriority.MEDIUM,
-                EvidenceType.IMAGE,
+                List.of(EvidenceType.IMAGE),
+                true,
                 "Household",
                 CREATOR,
                 10L,
@@ -109,7 +111,7 @@ class TaskRestControllerTest {
                 TASK_ID,
                 CREATOR,
                 "Done",
-                "https://example.com/evidence",
+                List.of(new TaskSubmissionEvidenceDTO(1L, EvidenceType.IMAGE, "https://example.com/evidence")),
                 TaskSubmissionStatus.PENDING,
                 Instant.now(),
                 null,
@@ -374,7 +376,7 @@ class TaskRestControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
-                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household","initialValue":5}
+                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household","initialValue":5}
                                 """))
                 .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
     }
@@ -389,7 +391,7 @@ class TaskRestControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
-                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household"}
+                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":1,"dueDate":"2026-10-21","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household"}
                                 """))
                 .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
     }
@@ -404,7 +406,7 @@ class TaskRestControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
-                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":2,"dueDate":"2026-10-21T00:00:00.000Z","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household","initialValue":5,"participantUsernames":["user_1","user_3"]}
+                                {"title":"Clean kitchen","maxMembersPerSubmission":1,"maxParticipants":2,"dueDate":"2026-10-21","approvalMethod":"NO_APPROVAL_NEEDED","priority":"MEDIUM","categoryName":"Household","initialValue":5,"participantUsernames":["user_1","user_3"]}
                                 """))
                 .andExpectAll(status().isCreated(), jsonPath("$.taskId").value(TASK_ID));
 

@@ -58,24 +58,45 @@ export const GlobalStatisticsScreen = () => {
             : getApiErrorMessage(statisticsQuery.error)}
         </p>
       ) : (
-        <section className={styles.statistics} aria-label="Estadísticas agregadas">
-          <article className={`${styles.card} ${styles.users}`}>
-            <h2 className={styles.label}>Usuarios registrados</h2>
-            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.totalUsers ?? 0)}</p>
-          </article>
-          <article className={`${styles.card} ${styles.suspended}`}>
-            <h2 className={styles.label}>Cuentas suspendidas</h2>
-            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.suspendedUsers ?? 0)}</p>
-          </article>
-          <article className={`${styles.card} ${styles.groups}`}>
-            <h2 className={styles.label}>Grupos activos</h2>
-            <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.activeGroups ?? 0)}</p>
-          </article>
-          <article className={`${styles.card} ${styles.points}`}>
-            <h2 className={styles.label}>Puntos en circulación</h2>
-            <p className={styles.value}>{pointsFormatter.format(statisticsQuery.data.data.pointsInCirculation ?? 0)}</p>
-          </article>
-        </section>
+        <>
+          <section className={styles.statistics} aria-label="Estadísticas de usuarios y grupos">
+            <article className={`${styles.card} ${styles.users}`}>
+              <h2 className={styles.label}>Usuarios registrados</h2>
+              <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.totalUsers ?? 0)}</p>
+            </article>
+            <article className={`${styles.card} ${styles.suspended}`}>
+              <h2 className={styles.label}>Cuentas suspendidas</h2>
+              <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.suspendedUsers ?? 0)}</p>
+            </article>
+            <article className={`${styles.card} ${styles.groups}`}>
+              <h2 className={styles.label}>Grupos activos</h2>
+              <p className={styles.value}>{integerFormatter.format(statisticsQuery.data.data.activeGroups ?? 0)}</p>
+            </article>
+            <article className={`${styles.card} ${styles.points}`}>
+              <h2 className={styles.label}>Puntos en circulación</h2>
+              <p className={styles.value}>{pointsFormatter.format(statisticsQuery.data.data.pointsInCirculation ?? 0)}</p>
+            </article>
+          </section>
+
+          <h2 className={styles.sectionTitle}>Flujo histórico de puntos</h2>
+          <section className={styles.statistics} aria-label="Flujo histórico de puntos">
+            <article className={`${styles.card} ${styles.positive}`}>
+              <h3 className={styles.label}>Puntos ganados (positivos)</h3>
+              <p className={styles.value}>+{pointsFormatter.format(statisticsQuery.data.data.positivePointsFlow ?? 0)}</p>
+            </article>
+            <article className={`${styles.card} ${styles.negative}`}>
+              <h3 className={styles.label}>Puntos gastados (negativos)</h3>
+              <p className={styles.value}>-{pointsFormatter.format(statisticsQuery.data.data.negativePointsFlow ?? 0)}</p>
+            </article>
+            <article className={`${styles.card} ${styles.net}`}>
+              <h3 className={styles.label}>Flujo neto</h3>
+              <p className={styles.value}>
+                {(statisticsQuery.data.data.netPointsFlow ?? 0) >= 0 ? "+" : ""}
+                {pointsFormatter.format(statisticsQuery.data.data.netPointsFlow ?? 0)}
+              </p>
+            </article>
+          </section>
+        </>
       )}
     </main>
   );

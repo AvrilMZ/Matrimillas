@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/config/date";
 import { useGetHistoricalTaskValuations } from "@/api/model";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -130,5 +131,4 @@ const pickTimeLabels = (
 const dedupeByTime = <T extends { time: number }>(points: T[]): T[] =>
   points.filter((point, index) => points.findIndex((other) => other.time === point.time) === index);
 
-const formatTimestamp = (time: number) =>
-  new Date(time).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const formatTimestamp = (time: number) => formatDateTime(new Date(time));

@@ -77,8 +77,8 @@ export const submitAppeal = async (appealedSubmissionId: number,
 if(taskSubmissionAppealDTO?.comment !== undefined) {
  formData.append(`comment`, taskSubmissionAppealDTO.comment);
  }
-if(taskSubmissionAppealDTO?.file !== undefined) {
- formData.append(`file`, taskSubmissionAppealDTO.file);
+if(taskSubmissionAppealDTO?.files !== undefined) {
+ taskSubmissionAppealDTO?.files.forEach(value => formData.append(`files`, value));
  }
 
   const res = await (fetchFn ?? fetch)(getSubmitAppealUrl(appealedSubmissionId),
