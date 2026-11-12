@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,5 +48,32 @@ class UserIntegrationTest {
                         jsonPath("$.displayName").value("My Real Name"),
                         jsonPath("$.email").value("user@example.com"),
                         jsonPath("$.birthDate").value("2000-05-17"));
+    }
+
+    @Test
+    void deletedUserIsAnonymizedAndCanRegisterAgainWithTheSameUsernameAndEmail() throws Exception {
+        var body =
+                """
+                {
+                  "username": "restartuser",
+                  "displayName": "Restart User",
+                  "email": "restart@example.com",
+                  "password": "Password0*",
+                  "birthDate": "2000-05-17"
+                }
+                """;
+        var signup = mockMvc.perform(post("/users").content(body).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isCreated())
+                .andReturn();
+        var accessToken = JsonPath.read(signup.getResponse().getContentAsString(), "$.accessToken");
+
+        mockMvc.perform(delete("/user").header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/user").header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/users").content(body).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isCreated());
     }
 }

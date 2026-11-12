@@ -13,6 +13,8 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
@@ -25,8 +27,10 @@ import ar.uba.fi.ingsoft1.product_example.schemas.session.TokenDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserLoginDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +42,7 @@ class UserServiceTest {
 
     private UserServiceImpl userService;
     private UserRepository userRepository;
+    private GroupMemberRepository groupMemberRepository;
     private PasswordResetMailService passwordResetMailService;
     private JwtService jwtService;
     private RefreshTokenService refreshTokenService;
@@ -57,12 +62,14 @@ class UserServiceTest {
         defaultUser = new User(USERNAME, DISPLAY_NAME, EMAIL, passwordHash, UserRole.USER, null);
 
         userRepository = mock(UserRepository.class);
-        when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
-        when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+        groupMemberRepository = mock(GroupMemberRepository.class);
+        when(userRepository.findByUsernameAndDeletedAtIsNull(anyString())).thenReturn(Optional.empty());
+        when(userRepository.findByEmailAndDeletedAtIsNull(anyString())).thenReturn(Optional.empty());
 
-        when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(defaultUser));
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(defaultUser));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(defaultUser));
+        when(userRepository.findByUsernameAndDeletedAtIsNull(USERNAME)).thenReturn(Optional.of(defaultUser));
+        when(userRepository.findByEmailAndDeletedAtIsNull(EMAIL)).thenReturn(Optional.of(defaultUser));
+        when(userRepository.findByIdAndDeletedAtIsNull(USER_ID)).thenReturn(Optional.of(defaultUser));
+        when(groupMemberRepository.findByUserIdAndActiveTrue(USER_ID)).thenReturn(List.of());
 
         var key = "0".repeat(64);
         jwtService = new JwtService(key, 3600000L);
@@ -74,7 +81,12 @@ class UserServiceTest {
         when(refreshTokenService.createFor(any(User.class))).thenReturn(mockRefreshToken);
 
         userService = new UserServiceImpl(
-                jwtService, passwordEncoder, userRepository, refreshTokenService, passwordResetMailService);
+                jwtService,
+                passwordEncoder,
+                userRepository,
+                groupMemberRepository,
+                refreshTokenService,
+                passwordResetMailService);
     }
 
     /* ====== LOGIN TESTS - SCRUM-45 ====== */
@@ -168,13 +180,19 @@ class UserServiceTest {
     /* ====== USER DELETION TESTS - SCRUM-53 ====== */
 
     @Test
-    void deleteUserRemovesTheAccount() throws Exception {
+    void deleteUserMarksTheAccountAsDeletedAndAnonymizesItsCredentials() throws Exception {
         userService.deleteUser(USER_ID);
 
         ArgumentCaptor<User> deletedUser = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).delete(deletedUser.capture());
+        verify(userRepository).save(deletedUser.capture());
+        verify(userRepository, never()).delete(any(User.class));
 
-        assertEquals(USERNAME, deletedUser.getValue().getUsername());
+        User user = deletedUser.getValue();
+        assertEquals(UserStatus.DELETED, user.getStatus());
+        assertEquals("deleted-user-" + USER_ID, user.getUsername());
+        assertEquals("deleted-" + USER_ID + "@deleted.invalid", user.getEmail());
+        assertNotNull(user.getDeletedAt());
+        assertFalse(user.isEnabled());
     }
 
     @Test
@@ -185,10 +203,35 @@ class UserServiceTest {
     }
 
     @Test
+    void deleteUserWhoAdministersAGroupIsRejected() {
+        GroupMember adminMembership = new GroupMember(null, defaultUser, GroupRole.ADMIN);
+        when(groupMemberRepository.findByUserIdAndActiveTrue(USER_ID)).thenReturn(List.of(adminMembership));
+
+        assertThrows(ConflictException.class, () -> userService.deleteUser(USER_ID));
+
+        assertEquals(UserStatus.ACTIVE, defaultUser.getStatus());
+        assertEquals(USERNAME, defaultUser.getUsername());
+        verify(refreshTokenService, never()).deleteFor(any(User.class));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void deleteUserDeactivatesTheirNonAdminGroupMemberships() throws Exception {
+        GroupMember membership = new GroupMember(null, defaultUser, GroupRole.MEMBER);
+        when(groupMemberRepository.findByUserIdAndActiveTrue(USER_ID)).thenReturn(List.of(membership));
+
+        userService.deleteUser(USER_ID);
+
+        assertFalse(membership.isActive());
+        verify(groupMemberRepository).saveAll(List.of(membership));
+    }
+
+    @Test
     void deleteNonexistentUserFails() {
         assertThrows(UserNotFoundException.class, () -> userService.deleteUser(USER_ID + 1));
 
         verify(userRepository, never()).delete(any(User.class));
+        verify(userRepository, never()).save(any(User.class));
     }
 
     /* ====== PROFILE UPDATE TESTS - SCRUM-55 ====== */
@@ -216,7 +259,8 @@ class UserServiceTest {
 
     @Test
     void updateUserWithEmailTakenByAnotherUserFails() {
-        when(userRepository.existsByEmail("taken@example.com")).thenReturn(true);
+        when(userRepository.existsByEmailAndDeletedAtIsNull("taken@example.com"))
+                .thenReturn(true);
 
         assertThrows(
                 DuplicateEntityException.class,

@@ -23,8 +23,8 @@ public class GlobalStatisticsService {
         double netPointsFlow = positivePointsFlow - negativePointsFlow;
 
         return new GlobalStatisticsDTO(
-                userRepository.count(),
-                userRepository.countByStatus(UserStatus.SUSPENDED),
+                userRepository.countByDeletedAtIsNull(),
+                userRepository.countByStatusAndDeletedAtIsNull(UserStatus.SUSPENDED),
                 groupMemberRepository.countDistinctGroupsWithActiveMembers(),
                 userRepository.sumBalances(),
                 positivePointsFlow,

@@ -36,8 +36,9 @@ class GlobalStatisticsServiceTest {
 
     @Test
     void returnsOnlyAggregatedPlatformStatistics() {
-        when(userRepository.count()).thenReturn(12L);
-        when(userRepository.countByStatus(UserStatus.SUSPENDED)).thenReturn(2L);
+        when(userRepository.countByDeletedAtIsNull()).thenReturn(12L);
+        when(userRepository.countByStatusAndDeletedAtIsNull(UserStatus.SUSPENDED))
+                .thenReturn(2L);
         when(groupMemberRepository.countDistinctGroupsWithActiveMembers()).thenReturn(5L);
         when(userRepository.sumBalances()).thenReturn(145.5);
         when(pointMovementRepository.sumPositiveAmount()).thenReturn(300.0);
@@ -47,8 +48,8 @@ class GlobalStatisticsServiceTest {
                 new GlobalStatisticsDTO(12, 2, 5, 145.5, 300.0, 120.0, 180.0),
                 globalStatisticsService.getGlobalStatistics());
 
-        verify(userRepository).count();
-        verify(userRepository).countByStatus(UserStatus.SUSPENDED);
+        verify(userRepository).countByDeletedAtIsNull();
+        verify(userRepository).countByStatusAndDeletedAtIsNull(UserStatus.SUSPENDED);
         verify(groupMemberRepository).countDistinctGroupsWithActiveMembers();
         verify(userRepository).sumBalances();
         verify(pointMovementRepository).sumPositiveAmount();

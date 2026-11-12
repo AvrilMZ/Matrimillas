@@ -46,7 +46,7 @@ public interface UserService extends UserDetailsService {
 
     UserDTO updateUserAsUserDTO(Long userId, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException;
 
-    void deleteUser(Long userId) throws UserNotFoundException;
+    void deleteUser(Long userId) throws UserNotFoundException, ConflictException;
 
     TokenDTO refresh(RefreshDTO data) throws InvalidTokenException;
 
