@@ -1,8 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.services.repositories;
 
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -27,6 +29,42 @@ public interface PointMovementRepository extends JpaRepository<PointMovement, Lo
               AND m.member.user.id = :userId
             """)
     double sumAmountByGroupIdAndMemberUserId(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    @Query(
+            """
+            SELECT m
+            FROM PointMovement m
+            WHERE m.member.id = :memberId
+              AND m.amount > 0
+              AND m.remainingAmount > 0
+              AND m.expiresAt IS NOT NULL
+              AND m.expiresAt <= :now
+            ORDER BY m.expiresAt ASC, m.obtainedAt ASC, m.id ASC
+            """)
+    List<PointMovement> findExpiredLotsByMemberId(@Param("memberId") Long memberId, @Param("now") LocalDateTime now);
+
+    @Query(
+            """
+            SELECT m
+            FROM PointMovement m
+            WHERE m.member.id = :memberId
+              AND m.amount > 0
+              AND m.remainingAmount > 0
+              AND m.expiresAt IS NOT NULL
+              AND m.expiresAt > :now
+            ORDER BY m.expiresAt ASC, m.obtainedAt ASC, m.id ASC
+            """)
+    List<PointMovement> findAvailableLotsByMemberId(@Param("memberId") Long memberId, @Param("now") LocalDateTime now);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+            """
+            UPDATE PointMovement m
+            SET m.remainingAmount = 0
+            WHERE m.member.id = :memberId
+              AND m.remainingAmount > 0
+            """)
+    int clearRemainingPointsByMemberId(@Param("memberId") Long memberId);
 
     @Query(
             """

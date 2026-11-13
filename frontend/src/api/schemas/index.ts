@@ -45,6 +45,8 @@ export * from './MalformedRequestProblemDetail.zod';
 export * from './MissingPermissionsProblemDetail.zod';
 export * from './ModifyGroupCategory.zod';
 export * from './ModifyTaskDTO.zod';
+export * from './PointBalanceDTO.zod';
+export * from './PointExpirationDTO.zod';
 export * from './PointMovementDTO.zod';
 export * from './PublicUserDTO.zod';
 export * from './RateLimitedProblemDetail.zod';
