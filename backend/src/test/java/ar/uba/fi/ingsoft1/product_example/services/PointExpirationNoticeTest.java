@@ -39,8 +39,9 @@ class PointExpirationNoticeTest {
     void setup() {
         pointMovementRepository = mock(PointMovementRepository.class);
         mailService = mock(PointExpirationNoticeMailService.class);
-        service = new PointMovementServiceImpl(pointMovementRepository, mock(
-                ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository.class));
+        service = new PointMovementServiceImpl(
+                pointMovementRepository,
+                mock(ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository.class));
         ReflectionTestUtils.setField(service, "pointExpirationNoticeMailService", mailService);
 
         User user = new User("pepe", "Pepe", "pepe@test.com", "password", UserRole.USER, null);
@@ -76,5 +77,4 @@ class PointExpirationNoticeTest {
 
         verify(mailService, never()).sendNotice(any(), any(), any(double.class), any());
     }
-
 }
