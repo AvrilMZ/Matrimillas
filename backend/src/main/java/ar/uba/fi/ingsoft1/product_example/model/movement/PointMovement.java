@@ -52,6 +52,9 @@ public class PointMovement {
     @Column(name = "remaining_amount", nullable = false)
     private double remainingAmount;
 
+    @Column(name = "expiration_notice_sent_at")
+    private LocalDateTime expirationNoticeSentAt;
+
     public PointMovement(
             GroupMember member,
             PointMovementType type,

@@ -81,4 +81,19 @@ public interface PointMovementRepository extends JpaRepository<PointMovement, Lo
             WHERE m.amount < 0
             """)
     double sumNegativeAmount();
+
+    @Query(
+            """
+            SELECT m
+            FROM PointMovement m
+            WHERE m.amount > 0
+              AND m.remainingAmount > 0
+              AND m.expiresAt IS NOT NULL
+              AND m.expiresAt > :now
+              AND m.expiresAt <= :soonLimit
+              AND m.expirationNoticeSentAt IS NULL
+            ORDER BY m.expiresAt ASC, m.obtainedAt ASC, m.id ASC
+            """)
+    List<PointMovement> findPendingExpirationNoticeLots(
+            @Param("now") LocalDateTime now, @Param("soonLimit") LocalDateTime soonLimit);
 }

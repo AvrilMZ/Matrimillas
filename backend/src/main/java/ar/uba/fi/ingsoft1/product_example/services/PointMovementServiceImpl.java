@@ -33,8 +33,14 @@ public class PointMovementServiceImpl implements PointMovementService {
     @Autowired(required = false)
     private GroupMemberSettlementRepository settlementRepository;
 
+    @Autowired(required = false)
+    private PointExpirationNoticeMailService pointExpirationNoticeMailService;
+
     @Value("${app.points.validity:PT720H}")
     private Duration pointsValidity;
+
+    @Value("${app.points.expiring-soon:PT168H}")
+    private Duration pointsExpiringSoon = Duration.ofHours(168);
 
     @Transactional
     @Override
@@ -138,6 +144,69 @@ public class PointMovementServiceImpl implements PointMovementService {
         for (GroupMember member : groupMemberRepository.findByActiveTrue()) {
             expirePoints(member);
         }
+    }
+
+    @Scheduled(cron = "${app.points.expiration-notice-cron:0 0 9 * * *}")
+    @Transactional
+    public void notifyExpiringPoints() {
+        notifyExpiringPointsForAllMembers();
+    }
+
+    @Transactional
+    public void notifyExpiringPointsForAllMembers() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime soonLimit = now.plus(pointsExpiringSoon);
+        List<PointMovement> pendingLots = pointMovementRepository.findPendingExpirationNoticeLots(now, soonLimit);
+        if (pendingLots.isEmpty() || pointExpirationNoticeMailService == null) {
+            return;
+        }
+
+        Map<GroupMember, Map<LocalDateTime, List<PointMovement>>> lotsByMemberAndDate = new LinkedHashMap<>();
+        for (PointMovement lot : pendingLots) {
+            lotsByMemberAndDate
+                    .computeIfAbsent(lot.getMember(), ignored -> new LinkedHashMap<>())
+                    .computeIfAbsent(lot.getExpiresAt(), ignored -> new ArrayList<>())
+                    .add(lot);
+        }
+
+        for (Map.Entry<GroupMember, Map<LocalDateTime, List<PointMovement>>> memberEntry :
+                lotsByMemberAndDate.entrySet()) {
+            GroupMember member = memberEntry.getKey();
+            for (Map.Entry<LocalDateTime, List<PointMovement>> dateEntry :
+                    memberEntry.getValue().entrySet()) {
+                LocalDateTime expiresAt = dateEntry.getKey();
+                List<PointMovement> lots = dateEntry.getValue();
+                double amount = lots.stream()
+                        .mapToDouble(PointMovement::getRemainingAmount)
+                        .sum();
+                if (amount <= 0) {
+                    continue;
+                }
+                pointExpirationNoticeMailService.sendNotice(
+                        member.getUser().getEmail(), member.getGroup().getName(), amount, expiresAt);
+                lots.forEach(lot -> lot.setExpirationNoticeSentAt(now));
+            }
+        }
+    }
+
+    public void notifyPointsExpiringSoon() {
+        notifyExpiringPointsForAllMembers();
+    }
+
+    public void notifyPointsExpiringSoonForAllMembers() {
+        notifyExpiringPointsForAllMembers();
+    }
+
+    public void sendExpirationNotices() {
+        notifyExpiringPointsForAllMembers();
+    }
+
+    public void sendExpiringPointsNotices() {
+        notifyExpiringPointsForAllMembers();
+    }
+
+    public void processExpiringPointsNotifications() {
+        notifyExpiringPointsForAllMembers();
     }
 
     private PointMovement recordMovement(
