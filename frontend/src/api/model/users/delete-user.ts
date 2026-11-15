@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ConflictProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -48,10 +49,15 @@ export type deleteUserResponse404 = {
   status: 404
 }
 
+export type deleteUserResponse409 = {
+  data: ConflictProblemDetail
+  status: 409
+}
+
 export type deleteUserResponseSuccess = (deleteUserResponse204) & {
   headers: Headers;
 };
-export type deleteUserResponseError = (deleteUserResponse400 | deleteUserResponse401 | deleteUserResponse403 | deleteUserResponse404) & {
+export type deleteUserResponseError = (deleteUserResponse400 | deleteUserResponse401 | deleteUserResponse403 | deleteUserResponse404 | deleteUserResponse409) & {
   headers: Headers;
 };
 
@@ -97,7 +103,7 @@ export const deleteUser = async ( options?: RequestInit, fetchFn?: typeof global
 
 export const getDeleteUserMutationKey = () => ['deleteUser'] as const;
 
-export const getDeleteUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
+export const getDeleteUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext> => {
 
@@ -126,13 +132,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type DeleteUserMutationResult = NonNullable<Awaited<ReturnType<typeof deleteUser>>>
 
-    export type DeleteUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+    export type DeleteUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
 
 
     /**
  * @summary Delete the authenticated user
  */
-export const useDeleteUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
+export const useDeleteUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteUser>>,

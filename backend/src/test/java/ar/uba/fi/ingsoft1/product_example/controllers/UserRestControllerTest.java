@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -463,6 +464,37 @@ class UserRestControllerTest {
                         jsonPath("$.type").value("urn:product-example:problem:missing-permissions"));
 
         verify(userService, never()).updateUserStatus(any(), any(), any());
+    }
+
+    /* ====== USER DELETION TESTS - SCRUM-53 ====== */
+
+    /**
+     * S-53 | "Once the account is deleted it will not be possible to log in with those
+     * credentials without registering again"
+     *
+     * Test: Deleting the authenticated account returns 204 and targets only the
+     * authenticated user.
+     */
+    @Test
+    @WithMockUser(username = "myuser")
+    void deleteCurrentUserReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/user")).andExpect(status().isNoContent());
+
+        verify(userService).deleteUser(USER_ID);
+    }
+
+    /**
+     * S-53 | Group administrators must hand over or dissolve their groups first.
+     *
+     * Test: A blocked deletion is mapped to 409 Conflict.
+     */
+    @Test
+    @WithMockUser(username = "myuser")
+    void deleteCurrentUserWhoAdministersAGroupReturnsConflict() throws Exception {
+        doThrow(new ConflictException("Group administrator")).when(userService).deleteUser(USER_ID);
+
+        mockMvc.perform(delete("/user"))
+                .andExpectAll(status().isConflict(), jsonPath("$.type").value("urn:product-example:problem:conflict"));
     }
 
     /* ====== PROFILE UPDATE TESTS - SCRUM-55 ====== */

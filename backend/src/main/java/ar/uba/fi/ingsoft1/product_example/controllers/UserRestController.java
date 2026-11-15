@@ -156,8 +156,12 @@ public class UserRestController {
     @DeleteMapping(path = "/user")
     @Operation(summary = "Delete the authenticated user")
     @ApiResponse(responseCode = "204", description = "User deleted")
+    @ApiResponse(
+            responseCode = "409",
+            description = "The user administers a group and must transfer ownership or dissolve it first")
     @ApiResponse(responseCode = "404", description = "User no longer exists")
-    ResponseEntity<Void> deleteUser(@AuthenticationPrincipal JwtUserDetails user) throws NoSuchEntityException {
+    ResponseEntity<Void> deleteUser(@AuthenticationPrincipal JwtUserDetails user)
+            throws NoSuchEntityException, ConflictException {
         userService.deleteUser(user.userId());
         return ResponseEntity.noContent().build();
     }

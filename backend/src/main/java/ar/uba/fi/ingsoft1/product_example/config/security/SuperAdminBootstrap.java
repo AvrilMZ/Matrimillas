@@ -44,7 +44,7 @@ class SuperAdminBootstrap implements ApplicationRunner {
                     "SUPERADMIN_PASSWORD must be at least 12 characters and at most 72 UTF-8 bytes");
         }
 
-        var existingUser = userRepository.findByUsername(username);
+        var existingUser = userRepository.findByUsernameAndDeletedAtIsNull(username);
         if (existingUser.isPresent()) {
             User user = existingUser.get();
             if (!user.getEmail().equalsIgnoreCase(email)) {
@@ -61,7 +61,7 @@ class SuperAdminBootstrap implements ApplicationRunner {
             return;
         }
 
-        if (userRepository.existsByEmail(email)) {
+        if (userRepository.existsByEmailAndDeletedAtIsNull(email)) {
             throw new IllegalStateException("Configured superadmin email is already in use");
         }
         var superadmin =
