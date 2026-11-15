@@ -23,7 +23,7 @@ export const FormContainer = ({
       }}
     >
       {children}
-      {extraError && <ErrorContainer errors={[extraError]} />}
+      <ErrorContainer errors={extraError ? [extraError] : []} />
       <SubmitButton label={submitLabel} />
     </form>
   );

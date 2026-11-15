@@ -1,6 +1,7 @@
 .form {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: auto minmax(12rem, 1fr);
   align-items: stretch;
   gap: 1rem;
+  width: 100%;
 }
