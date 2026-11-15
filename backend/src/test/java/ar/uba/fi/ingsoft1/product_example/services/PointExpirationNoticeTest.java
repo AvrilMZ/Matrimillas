@@ -16,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,10 +52,8 @@ class PointExpirationNoticeTest {
         member = new GroupMember(group, user, GroupRole.MEMBER);
         ReflectionTestUtils.setField(member, "id", MEMBER_ID);
 
-        lot = new PointMovement(member, PointMovementType.TASK, "r", "d", 10.0);
+        lot = new PointMovement(member, PointMovementType.TASK, "r", "d", 10.0, NOW, Duration.ofDays(3));
         lot.setId(1L);
-        ReflectionTestUtils.setField(lot, "expiresAt", NOW.plusDays(3));
-        ReflectionTestUtils.setField(lot, "remainingAmount", 10.0);
     }
 
     @Test
