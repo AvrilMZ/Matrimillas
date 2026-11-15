@@ -13,7 +13,7 @@ export const taskSubmissionCreateDTOCommentMax = 1000;
 
 export const TaskSubmissionCreateDTO = zod.object({
   "comment": zod.string().min(taskSubmissionCreateDTOCommentMin).max(taskSubmissionCreateDTOCommentMax).optional().describe('Evidence comment'),
-  "file": zod.instanceof(Blob).optional().describe('Evidence file')
+  "files": zod.array(zod.instanceof(Blob)).optional().describe('Evidence files')
 });
 
 export type TaskSubmissionCreateDTO = zod.input<typeof TaskSubmissionCreateDTO>;

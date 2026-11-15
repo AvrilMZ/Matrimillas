@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { TaskDTO } from "@/api/schemas";
+import { addDaysToToday } from "@/config/date";
 
 import { TaskDetails } from "./TaskDetails";
 
@@ -13,7 +14,7 @@ const createTask = (overrides: Partial<TaskDTO> = {}): TaskDTO => ({
   maxParticipants: 2,
   participants: [],
   creatorUsername: "alice",
-  dueDate: new Date(Date.now() + 86_400_000).toISOString(),
+  dueDate: addDaysToToday(1),
   approvalMethod: "NO_APPROVAL_NEEDED",
   priority: "MEDIUM",
   evidenceType: null,

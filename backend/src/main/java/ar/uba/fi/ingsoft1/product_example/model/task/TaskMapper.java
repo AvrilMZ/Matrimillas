@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.task;
 
+import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskBonusPreviewDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskParticipantDTO;
@@ -16,10 +17,11 @@ public class TaskMapper {
                         .map(TaskParticipantDTO::new)
                         .toList(),
                 task.getCreator().getUser().getUsername(),
-                task.getDueDate(),
+                ArgentinaTime.toLocalDate(task.getDueDate().toInstant()),
                 task.getApprovalMethod(),
                 task.getPriority(),
-                task.getEvidenceType().orElse(null),
+                task.getEvidenceTypes().stream().sorted().toList(),
+                task.isEvidenceRequired(),
                 task.getGroupCategory().getName(),
                 task.getCreator().getUser().getUsername(),
                 task.getValuation(),

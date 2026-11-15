@@ -3,13 +3,14 @@ package ar.uba.fi.ingsoft1.product_example.schemas.task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import java.time.Instant;
+import java.util.List;
 
 public record TaskSubmissionDTO(
         Long id,
         Long taskId,
         String submittedByUsername,
         String comment,
-        String evidenceUrl,
+        List<TaskSubmissionEvidenceDTO> evidences,
         TaskSubmissionStatus status,
         Instant createdAt,
         Instant completedAt,
@@ -21,7 +22,9 @@ public record TaskSubmissionDTO(
                 submission.getTask().getId(),
                 submission.getSubmitter().getUser().getUsername(),
                 submission.getComment(),
-                submission.getEvidenceUrl(),
+                submission.getEvidences().stream()
+                        .map(TaskSubmissionEvidenceDTO::fromEntity)
+                        .toList(),
                 submission.getStatus(),
                 submission.getCreatedAt(),
                 submission.getCompletedAt(),

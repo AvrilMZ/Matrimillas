@@ -19,7 +19,6 @@
 
 .dialog::backdrop {
   background: var(--overlay-backdrop);
-  backdrop-filter: none;
 }
 
 /* Header fijo */
@@ -148,13 +147,15 @@
   min-width: 0;
 }
 
-.section label {
+/* CAMBIO 1: antes era `.section label`, que pisaba el peso de las opciones */
+.section form > label {
   color: var(--color-text-tertiary);
   font-weight: 700;
   font-size: 0.9rem;
 }
 
-.section input,
+/* CAMBIO 2: los inputs de texto/fecha/número, sin tocar checkbox ni radio */
+.section input:not([type="checkbox"]):not([type="radio"]),
 .section form select {
   box-sizing: border-box;
   width: 100%;
@@ -172,24 +173,14 @@
   cursor: pointer;
 }
 
-.section input:focus,
+.section input:not([type="checkbox"]):not([type="radio"]):focus,
 .section form select:focus {
   border-color: var(--color-accent);
   outline: 2px solid var(--color-accent-alpha-25);
 }
 
-.section .checkboxOption {
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-
-.section .checkboxOption input[type="checkbox"] {
-  width: auto;
-  margin: 0;
-  padding: 0;
-  accent-color: var(--color-accent);
-}
+/* CAMBIO 3: eliminé el bloque `.section .checkboxOption ...` (código muerto,
+   esa clase pertenece a otro CSS Module) */
 
 /* Submit al final del formulario */
 .section form > button {
@@ -228,5 +219,10 @@
   .section form > label,
   .section form > span {
     padding-top: 0;
+  }
+
+  /* CAMBIO 4: la celda vacía de CheckboxField no debe dejar hueco en mobile */
+  .section form > span:empty {
+    display: none;
   }
 }

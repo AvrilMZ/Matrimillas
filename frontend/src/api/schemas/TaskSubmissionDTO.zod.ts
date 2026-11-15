@@ -5,13 +5,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import * as zod from 'zod';
+import { TaskSubmissionEvidenceDTO } from './TaskSubmissionEvidenceDTO.zod';
 
 export const TaskSubmissionDTO = zod.object({
   "id": zod.int().optional(),
   "taskId": zod.int().optional(),
   "submittedByUsername": zod.string().optional(),
   "comment": zod.string().optional(),
-  "evidenceUrl": zod.string().optional(),
+  "evidences": zod.array(TaskSubmissionEvidenceDTO).optional(),
   "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
   "createdAt": zod.iso.datetime({"offset":true}).optional(),
   "completedAt": zod.iso.datetime({"offset":true}).optional(),

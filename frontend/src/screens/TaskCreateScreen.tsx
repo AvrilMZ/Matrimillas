@@ -8,6 +8,7 @@ import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { FavoriteCatalog } from "@/components/TaskCatalog/FavoriteCatalog";
 import { Catalog } from "@/components/TaskCatalog/TaskCatalog";
 import { getApiError } from "@/config/api-error";
+import { todayInArgentina } from "@/config/date";
 import { useAppForm } from "@/config/use-app-form";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -21,7 +22,8 @@ const TaskFormSchema = z
     dueDate: z.iso.date("Due date is required"),
     approvalMethod: z.enum(["NO_APPROVAL_NEEDED", "ONE_REVIEWER_APPROVED", "ALL_REVIEWERS_APPROVED"]),
     priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
-    evidenceType: z.enum(["IMAGE", "VIDEO", "DOCUMENT", "NONE"]),
+    evidenceTypes: z.array(z.enum(["IMAGE", "VIDEO", "DOCUMENT"])),
+    evidenceRequired: z.boolean(),
     initialValue: z.string().regex(/^[1-9]\d*$/, "Value must be a positive integer"),
     categoryName: z.string().min(1, "Category is required"),
     participantUsernames: z.array(z.string()),
@@ -77,21 +79,30 @@ export const TaskCreateScreen = () => {
     { value: "ALL_REVIEWERS_APPROVED", label: "All reviewers" },
   ];
 
+  const evidenceOptions = [
+    { value: "IMAGE", label: "Image" },
+    { value: "VIDEO", label: "Video" },
+    { value: "DOCUMENT", label: "Document" },
+  ];
+
   const formData = useAppForm({
+    canSubmitWhenInvalid: true,
     defaultValues: {
       title: "",
       maxMembersPerSubmission: "1",
       maxParticipants: "1",
-      dueDate: "",
+      dueDate: todayInArgentina(),
       approvalMethod: "ONE_REVIEWER_APPROVED" as "NO_APPROVAL_NEEDED" | "ONE_REVIEWER_APPROVED" | "ALL_REVIEWERS_APPROVED",
       priority: "MEDIUM" as "LOW" | "MEDIUM" | "HIGH",
-      evidenceType: "NONE" as "IMAGE" | "VIDEO" | "DOCUMENT" | "NONE",
+      evidenceTypes: [] as Array<"IMAGE" | "VIDEO" | "DOCUMENT">,
+      evidenceRequired: false,
       initialValue: "5",
       categoryName: "",
       participantUsernames: [] as string[],
     },
     validators: {
       onChange: TaskFormSchema,
+      onSubmit: TaskFormSchema,
     },
     onSubmit: async ({ value }) =>
       mutate({
@@ -100,10 +111,11 @@ export const TaskCreateScreen = () => {
           title: value.title,
           maxMembersPerSubmission: Number(value.maxMembersPerSubmission),
           maxParticipants: Number(value.maxParticipants),
-          dueDate: `${value.dueDate}T00:00:00.000Z`,
+          dueDate: value.dueDate,
           approvalMethod: value.approvalMethod,
           priority: value.priority,
-          evidenceType: value.evidenceType === "NONE" ? undefined : value.evidenceType,
+          evidenceTypes: value.evidenceTypes,
+          evidenceRequired: value.evidenceTypes.length > 0 && value.evidenceRequired,
           initialValue: Number(value.initialValue),
           categoryName: value.categoryName,
           participantUsernames: value.participantUsernames,
@@ -111,17 +123,25 @@ export const TaskCreateScreen = () => {
       }),
   });
 
+  // Al cargar las categorías, si el campo no fue seteado aún, inicializar con la primera categoría disponible
+  useEffect(() => {
+    if (categories.length > 0 && !formData.state.values.categoryName) {
+      formData.setFieldValue("categoryName", categories[0].name);
+    }
+  }, [categories, formData]);
+
   const fillForm = (task: TaskDTO) => {
     formData.setFieldValue("title", task.title);
     formData.setFieldValue("maxMembersPerSubmission", String(task.maxMembersPerSubmission ?? 1));
     formData.setFieldValue("maxParticipants", String(task.maxParticipants ?? 1));
-    formData.setFieldValue("dueDate", task.dueDate.slice(0, 10));
+    formData.setFieldValue("dueDate", task.dueDate);
     formData.setFieldValue(
       "approvalMethod",
       !isAdmin && task.approvalMethod === "NO_APPROVAL_NEEDED" ? "ONE_REVIEWER_APPROVED" : task.approvalMethod,
     );
     formData.setFieldValue("priority", task.priority);
-    formData.setFieldValue("evidenceType", task.evidenceType ?? "NONE");
+    formData.setFieldValue("evidenceTypes", (task.evidenceTypes ?? []) as Array<"IMAGE" | "VIDEO" | "DOCUMENT">);
+    formData.setFieldValue("evidenceRequired", Boolean(task.evidenceRequired));
     formData.setFieldValue("initialValue", String(task.averageValuation));
     formData.setFieldValue("categoryName", task.categoryName);
     formData.setFieldValue("participantUsernames", []);
@@ -133,7 +153,9 @@ export const TaskCreateScreen = () => {
     formData.setFieldValue("maxParticipants", String(favorite.maxParticipants ?? 1));
     formData.setFieldValue("approvalMethod", favorite.approvalMethod ?? "NO_APPROVAL_NEEDED");
     formData.setFieldValue("priority", favorite.priority ?? "MEDIUM");
-    formData.setFieldValue("evidenceType", favorite.evidenceType ?? "NONE");
+    const favoriteTypes = (favorite.evidenceTypes ?? []) as Array<"IMAGE" | "VIDEO" | "DOCUMENT">;
+    formData.setFieldValue("evidenceTypes", favoriteTypes);
+    formData.setFieldValue("evidenceRequired", Boolean(favorite.evidenceRequired));
     formData.setFieldValue("initialValue", String(Math.max(1, Math.round(favorite.averageValuation ?? 5))));
     if (categories.some((category) => category.name === favorite.categoryName)) {
       formData.setFieldValue("categoryName", favorite.categoryName ?? "");
@@ -263,18 +285,35 @@ export const TaskCreateScreen = () => {
                   )}
                 />
                 <formData.AppField
-                  name="evidenceType"
+                  name="evidenceTypes"
                   children={(field) => (
-                    <field.SelectField
-                      label="Evidence required"
-                      options={[
-                        { value: "NONE", label: "None" },
-                        { value: "IMAGE", label: "Image" },
-                        { value: "VIDEO", label: "Video" },
-                        { value: "DOCUMENT", label: "Document" },
-                      ]}
+                    <field.CheckboxGroupField
+                      label="Accepted evidence types:"
+                      description="Select any combination (or none for honor system)."
+                      options={evidenceOptions}
+                      onChange={(types) => {
+                        if (types.length === 0) {
+                          formData.setFieldValue("evidenceRequired", false);
+                        }
+                      }}
                     />
                   )}
+                />
+                <formData.Subscribe
+                  selector={(state) => (state.values.evidenceTypes ?? []).length > 0}
+                  children={(hasEvidenceTypes) =>
+                    hasEvidenceTypes ? (
+                      <formData.AppField
+                        name="evidenceRequired"
+                        children={(field) => (
+                          <field.CheckboxField
+                            label="Evidence is mandatory"
+                            description="If checked, members must provide at least one accepted evidence."
+                          />
+                        )}
+                      />
+                    ) : null
+                  }
                 />
                 <formData.AppField
                   name="initialValue"
@@ -285,7 +324,10 @@ export const TaskCreateScreen = () => {
                   children={(field) => (
                     <field.SelectField
                       label="Category"
-                      options={categories.map((cat) => ({ value: cat.name, label: cat.name }))}
+                      options={[
+                        { value: "", label: "Select a category" },
+                        ...categories.map((cat) => ({ value: cat.name, label: cat.name })),
+                      ]}
                     />
                   )}
                 />

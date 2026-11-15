@@ -8,7 +8,7 @@ export type TaskEvidenceType = "IMAGE" | "VIDEO" | "DOCUMENT";
 
 export type SubmissionValues = {
   comment: string;
-  file?: File;
+  files: File[];
 };
 
 const ACCEPT_BY_EVIDENCE_TYPE: Record<TaskEvidenceType, string> = {
@@ -20,29 +20,29 @@ const ACCEPT_BY_EVIDENCE_TYPE: Record<TaskEvidenceType, string> = {
 const appealSchema = z
   .object({
     comment: z.string().max(1000, "Comment cannot exceed 1000 characters"),
-    file: z.instanceof(File).or(z.undefined()),
+    files: z.array(z.instanceof(File)),
   })
-  .refine((data) => data.file !== undefined || data.comment.trim() !== "", {
+  .refine((data) => data.files.length > 0 || data.comment.trim() !== "", {
     message: "Upload new evidence or write a comment",
     path: ["comment"],
   });
 
 type TaskSubmitAppealFormProps = {
-  evidenceType?: TaskEvidenceType | null;
+  evidenceTypes: TaskEvidenceType[];
   onSubmit: (values: SubmissionValues) => void;
   isSubmitting: boolean;
 };
 
-export const TaskSubmitAppealForm = ({ evidenceType, onSubmit, isSubmitting }: TaskSubmitAppealFormProps) => {
-  const evidence = evidenceType ?? undefined;
+export const TaskSubmitAppealForm = ({ evidenceTypes, onSubmit, isSubmitting }: TaskSubmitAppealFormProps) => {
   const formData = useAppForm({
     canSubmitWhenInvalid: true,
     defaultValues: {
       comment: "",
-      file: undefined as File | undefined,
+      files: [] as File[],
     },
     validators: {
       onChange: appealSchema,
+      onSubmit: appealSchema,
     },
     onSubmit: async ({ value }) => onSubmit(value),
   });
@@ -54,11 +54,15 @@ export const TaskSubmitAppealForm = ({ evidenceType, onSubmit, isSubmitting }: T
       <p className={styles.description}>Upload corrected evidence, explain why it should be accepted, or both.</p>
       <formData.AppForm>
         <formData.FormContainer extraError={null} submitLabel="Submit">
-          {evidence !== undefined && (
+          {evidenceTypes.length > 0 && (
             <formData.AppField
-              name="file"
+              name="files"
               children={(field) => (
-                <field.FileField label="New evidence file (optional):" accept={ACCEPT_BY_EVIDENCE_TYPE[evidence]} />
+                <field.FileField
+                  label="New evidence files (optional):"
+                  accept={evidenceTypes.map((type) => ACCEPT_BY_EVIDENCE_TYPE[type]).join(",")}
+                  multiple
+                />
               )}
             />
           )}

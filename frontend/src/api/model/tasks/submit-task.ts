@@ -83,8 +83,8 @@ export const submitTask = async (taskId: number,
 if(taskSubmissionCreateDTO?.comment !== undefined) {
  formData.append(`comment`, taskSubmissionCreateDTO.comment);
  }
-if(taskSubmissionCreateDTO?.file !== undefined) {
- formData.append(`file`, taskSubmissionCreateDTO.file);
+if(taskSubmissionCreateDTO?.files !== undefined) {
+ taskSubmissionCreateDTO?.files.forEach(value => formData.append(`files`, value));
  }
 
   const res = await (fetchFn ?? fetch)(getSubmitTaskUrl(taskId),

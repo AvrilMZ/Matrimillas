@@ -186,11 +186,17 @@
   text-overflow: ellipsis;
 }
 
+.evidenceList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 .evidenceLink {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  margin-top: 1rem;
   border-radius: 999px;
   padding: 0.5rem 1rem;
   color: var(--color-accent);
@@ -214,7 +220,6 @@
 .evidenceError {
   display: inline-flex;
   align-items: center;
-  margin-top: 1rem;
   border-radius: 999px;
   padding: 0.5rem 1rem;
   font-size: 0.85rem;

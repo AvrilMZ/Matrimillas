@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/config/date";
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 
@@ -26,7 +27,7 @@ const parseEvidenceUrl = (evidenceUrl: string) => {
   return { submissionId: Number(path[1]), fileName: decodeURIComponent(path[2]) };
 };
 
-const EvidenceLink = ({ evidenceUrl }: { evidenceUrl: string }) => {
+const EvidenceLink = ({ evidenceUrl, index }: { evidenceUrl: string; index?: number }) => {
   const evidence = parseEvidenceUrl(evidenceUrl);
   const evidenceQuery = useGetEvidence(evidence?.submissionId ?? 0, evidence?.fileName ?? "", {
     fetcher: orvalFetcher,
@@ -54,9 +55,11 @@ const EvidenceLink = ({ evidenceUrl }: { evidenceUrl: string }) => {
     return <span className={styles.evidenceLoading}>Loading evidence…</span>;
   }
 
+  const label = index !== undefined ? `Download evidence #${index + 1}` : "Download evidence";
+
   return (
     <a className={styles.evidenceLink} href={objectUrl} download={evidence?.fileName} target="_blank" rel="noreferrer">
-      Download evidence
+      {label}
     </a>
   );
 };
@@ -78,6 +81,9 @@ export const SubmissionCard = ({ submission, canReview, onReview, isReviewing }:
   const handleAppeal = (submissionId: number) =>
     navigate(`/groups/${groupId}/tasks/${taskId}/submissions/${submissionId}/appeal`);
 
+  const evidences = submission.evidences ?? [];
+  const evidencesCount = evidences.length;
+
   return (
     <article className={styles.card}>
       <header className={styles.cardHeader}>
@@ -96,14 +102,30 @@ export const SubmissionCard = ({ submission, canReview, onReview, isReviewing }:
         </div>
         <div>
           <dt>Evidence</dt>
-          <dd>{submission.evidenceUrl ? "Attached file" : "None"}</dd>
+          <dd>
+            {evidencesCount === 0
+              ? "None"
+              : evidencesCount === 1
+                ? "1 attached file"
+                : `${evidencesCount} attached files`}
+          </dd>
         </div>
         <div>
           <dt>Created</dt>
-          <dd>{submission.createdAt ? new Date(submission.createdAt).toLocaleString() : "Unknown"}</dd>
+          <dd>{submission.createdAt ? formatDateTime(submission.createdAt) : "Unknown"}</dd>
         </div>
       </dl>
-      {submission.evidenceUrl && <EvidenceLink evidenceUrl={submission.evidenceUrl} />}
+      {evidencesCount > 0 && (
+        <div className={styles.evidenceList}>
+          {evidences.map((evidence, idx) => (
+            <EvidenceLink
+              key={evidence.id ?? evidence.evidenceUrl}
+              evidenceUrl={evidence.evidenceUrl ?? ""}
+              index={evidencesCount > 1 ? idx : undefined}
+            />
+          ))}
+        </div>
+      )}
       {submission.comment && (
         <p className={styles.comment}>
           <strong>Comment</strong>

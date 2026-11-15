@@ -23,6 +23,20 @@ export const FormContainer = ({
       }}
     >
       {children}
+      <form.Subscribe
+        selector={(state) => {
+          // Solo mostrar errores a nivel formulario si ya se intentó enviar al menos una vez
+          if (state.submissionAttempts === 0) return [];
+          const fieldMetaMap = (state.fieldMeta ?? {}) as Record<string, { errors?: unknown[] } | undefined>;
+          const hasFieldErrors = Object.values(fieldMetaMap).some(
+            (meta) => (meta?.errors?.length ?? 0) > 0,
+          );
+          return hasFieldErrors ? [] : state.errors;
+        }}
+        children={(errors) =>
+          errors.length > 0 ? <ErrorContainer errors={errors as Array<{ message: string }>} /> : null
+        }
+      />
       {extraError && <ErrorContainer errors={[extraError]} />}
       <SubmitButton label={submitLabel} />
     </form>

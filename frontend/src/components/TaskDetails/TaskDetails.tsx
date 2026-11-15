@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { TaskDTO } from "@/api/schemas";
+import { daysUntil, formatDate } from "@/config/date";
 
 import styles from "./TaskDetails.module.css";
 
@@ -45,16 +46,9 @@ const EVIDENCE_LABEL: Record<string, string> = {
   DOCUMENT: "Document",
 };
 
-// dueDate llega como "2026-10-19T00:00:00.000Z": se usa solo la parte de fecha
-// para que la zona horaria local no la corra al día anterior.
-const getDueInfo = (iso: string) => {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  const due = new Date(y, m - 1, d);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
-
-  const date = due.toLocaleDateString("en-US", {
+const getDueInfo = (value: string) => {
+  const days = daysUntil(value);
+  const date = formatDate(value, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -83,6 +77,7 @@ export const TaskDetails = ({
   onSubmit,
   onViewSubmissions,
 }: TaskDetailsProps) => {
+  const evidenceTypes = task.evidenceTypes ?? [];
   const due = getDueInfo(task.dueDate);
   const isActive = task.status === "ACTIVE";
   const hasParticipants = task.participants.length > 0;
@@ -163,7 +158,12 @@ export const TaskDetails = ({
 
         <div className={styles.tile}>
           <dt>Evidence required</dt>
-          <dd>{task.evidenceType ? (EVIDENCE_LABEL[task.evidenceType] ?? task.evidenceType) : "None"}</dd>
+          <dd>
+            {evidenceTypes.length > 0
+              ? evidenceTypes.map((type) => EVIDENCE_LABEL[type] ?? type).join(", ")
+              : "None"}
+            {task.evidenceRequired && evidenceTypes.length > 0 ? " (required)" : ""}
+          </dd>
         </div>
 
         <div className={styles.tile}>

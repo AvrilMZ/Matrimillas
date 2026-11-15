@@ -8,7 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.util.Date;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public record ModifyTaskDTO(
@@ -21,16 +22,19 @@ public record ModifyTaskDTO(
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 Optional<@Min(value = 1, message = "Maximum members per submission must be at least 1") Integer>
                         maxMembersPerSubmission,
-        @Schema(
-                        example = "2030-01-01T12:00:00.000Z",
-                        description = "Date by which the task must be completed",
-                        format = "date-time")
-                Optional<Date> dueDate,
+        @Schema(example = "2030-01-01", description = "Local date by which the task must be completed", format = "date")
+                Optional<LocalDate> dueDate,
         @Schema(example = "ONE_REVIEWER_APPROVED", description = "Method used to approve task submissions")
                 Optional<ApprovalMethod> approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") Optional<TaskPriority> priority,
-        @Schema(example = "IMAGE", description = "Type of evidence required for a submission")
-                Optional<EvidenceType> evidenceType,
+        @Schema(
+                        example = "[\"IMAGE\", \"VIDEO\"]",
+                        description = "Evidence types accepted for a submission. Empty means no evidence is accepted.")
+                Optional<List<EvidenceType>> evidenceTypes,
+        @Schema(
+                        example = "true",
+                        description = "Whether at least one evidence file is required when evidence types are set")
+                Optional<Boolean> evidenceRequired,
         @Schema(example = "MyCategory", description = "Category of the task")
                 Optional<
                                 @Pattern(
