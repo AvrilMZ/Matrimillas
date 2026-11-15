@@ -738,6 +738,7 @@ class TaskServiceTest {
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(taskRepository).saveAll(captor.capture());
         assertEquals(2, captor.getValue().size());
+        assertNotNull(((Task) captor.getValue().getFirst()).getDueDate());
     }
 
     @Test
@@ -1370,18 +1371,20 @@ class TaskServiceTest {
     }
 
     private Task createTask(String title, Date dueDate) {
-        return new Task(
+        Task task = new Task(
                 group,
                 category,
                 creator,
                 title,
                 1,
                 1,
-                dueDate,
+                new Date(System.currentTimeMillis() + 86_400_000),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
                 INITIAL_VALUATION);
+        ReflectionTestUtils.setField(task, "dueDate", dueDate);
+        return task;
     }
 
     /** Runs the given action with the clock frozen at the given instant. */

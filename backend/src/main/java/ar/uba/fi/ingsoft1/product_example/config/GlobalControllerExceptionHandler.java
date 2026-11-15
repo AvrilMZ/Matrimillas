@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.*;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
+import ar.uba.fi.ingsoft1.product_example.model.task.DueDateInvalidException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
 import ar.uba.fi.ingsoft1.product_example.schemas.problems.*;
@@ -188,6 +189,21 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
         var problem = new ValidationProblemDetail();
         problem.setDetail(ex.getMessage());
         problem.setErrors(List.of(new ValidationError("rangeEnd", ex.getMessage())));
+        return problem;
+    }
+
+    @ApiResponse(
+            responseCode = "400",
+            description = "The due date must be in the future",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ValidationProblemDetail.class)))
+    @ExceptionHandler(DueDateInvalidException.class)
+    public ProblemDetail handleDueDateInvalid(DueDateInvalidException ex) {
+        var problem = new ValidationProblemDetail();
+        problem.setDetail(ex.getMessage());
+        problem.setErrors(List.of(new ValidationError("dueDate", ex.getMessage())));
         return problem;
     }
 

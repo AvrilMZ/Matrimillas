@@ -83,18 +83,20 @@ class GroupCategoryDeletionServiceTest {
 
     private Task taskIn(GroupCategory category, long daysUntilDue) {
         Date dueDate = Date.from(Instant.now().plus(daysUntilDue, ChronoUnit.DAYS));
-        return new Task(
+        Task task = new Task(
                 group,
                 category,
                 admin,
                 "Barrer",
                 1,
                 1,
-                dueDate,
+                Date.from(Instant.now().plus(1, ChronoUnit.DAYS)),
                 ApprovalMethod.NO_APPROVAL_NEEDED,
                 TaskPriority.MEDIUM,
                 null,
                 5L);
+        ReflectionTestUtils.setField(task, "dueDate", dueDate);
+        return task;
     }
 
     private Task activeTaskIn(GroupCategory category) {
