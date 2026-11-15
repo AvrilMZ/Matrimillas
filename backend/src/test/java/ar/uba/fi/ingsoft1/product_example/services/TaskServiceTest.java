@@ -41,6 +41,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -774,6 +775,7 @@ class TaskServiceTest {
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(taskRepository).saveAll(captor.capture());
         assertEquals(2, captor.getValue().size());
+        assertNotNull(((Task) captor.getValue().getFirst()).getDueDate());
     }
 
     @Test
