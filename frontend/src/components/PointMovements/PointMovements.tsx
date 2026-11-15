@@ -5,8 +5,6 @@ import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./PointMovements.module.css";
 
-const formatDate = (date: string) => new Date(date).toLocaleString();
-
 export const PointMovements = ({ groupId }: { groupId: number }) => {
   const movementsQuery = useGetMovements(groupId, { fetcher: orvalFetcher });
   const balanceQuery = useGetBalance(groupId, { fetcher: orvalFetcher });
@@ -37,7 +35,7 @@ export const PointMovements = ({ groupId }: { groupId: number }) => {
             {balance.expiringSoonPoints ? (
               <p className={styles.expiringSoon}>
                 <strong>{balance.expiringSoonPoints} pts</strong> expire soon
-                {balance.nextExpirationDate ? `, starting on ${formatDate(balance.nextExpirationDate)}` : ""}.
+                {balance.nextExpirationDate ? `, starting on ${formatDateTime(balance.nextExpirationDate)}` : ""}.
               </p>
             ) : (
               <p className={styles.empty}>No points are expiring soon.</p>
@@ -49,7 +47,7 @@ export const PointMovements = ({ groupId }: { groupId: number }) => {
                 <ul className={styles.expirationList}>
                   {upcomingExpirations.map((expiration) => (
                     <li className={styles.expirationRow} key={expiration.expiresAt}>
-                      <span>{expiration.expiresAt ? formatDate(expiration.expiresAt) : ""}</span>
+                      <span>{expiration.expiresAt ? formatDateTime(expiration.expiresAt) : ""}</span>
                       <span className={styles.expirationAmount}>{expiration.amount ?? 0} pts</span>
                     </li>
                   ))}
@@ -79,13 +77,13 @@ export const PointMovements = ({ groupId }: { groupId: number }) => {
                 <span className={styles.reason}>{item.reason ?? "Movement"}</span>
                 <span className={styles.description}>
                   {item.description ?? ""}
-                  {item.amount! >= 0 && item.expiresAt ? ` · Expires ${formatDate(item.expiresAt)}` : ""}
+                  {item.amount! >= 0 && item.expiresAt ? ` · Expires ${formatDateTime(item.expiresAt)}` : ""}
                 </span>
                 <span className={styles.amount} data-direction={item.amount! >= 0 ? "in" : "out"}>
                   {item.amount! >= 0 ? "+" : "−"}
                   {Math.abs(item.amount!)} pts
                 </span>
-                <span className={styles.date}>{item.createdAt ? formatDate(item.createdAt) : ""}</span>
+                <span className={styles.date}>{item.createdAt ? formatDateTime(item.createdAt) : ""}</span>
               </li>
             ))}
           </ul>

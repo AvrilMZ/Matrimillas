@@ -23,6 +23,8 @@ import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
@@ -69,8 +71,14 @@ class GroupKickIntegrationTest {
         target.user().credit(50);
         userRepository.save(target.user());
         GroupMember groupMember = groupMemberRepository.save(new GroupMember(group, target.user(), GroupRole.MEMBER));
-        pointMovementRepository.save(
-                new PointMovement(groupMember, PointMovementType.TASK, "Task approved", "Task approved", 30));
+        pointMovementRepository.save(new PointMovement(
+                groupMember,
+                PointMovementType.TASK,
+                "Task approved",
+                "Task approved",
+                30,
+                LocalDateTime.now(),
+                Duration.ofDays(30)));
 
         mockMvc.perform(delete("/groups/{groupId}/members/{username}", groupId, target.username())
                         .header("Authorization", bearer(admin.accessToken())))
@@ -111,8 +119,14 @@ class GroupKickIntegrationTest {
         userRepository.save(target.user());
 
         GroupMember targetMember = groupMemberRepository.save(new GroupMember(group, target.user(), GroupRole.MEMBER));
-        pointMovementRepository.save(
-                new PointMovement(targetMember, PointMovementType.TASK, "Task approved", "Task approved", -10));
+        pointMovementRepository.save(new PointMovement(
+                targetMember,
+                PointMovementType.TASK,
+                "Task approved",
+                "Task approved",
+                -10,
+                LocalDateTime.now(),
+                null));
 
         mockMvc.perform(delete("/groups/{groupId}/members/{username}", groupId, target.username())
                         .header("Authorization", bearer(admin.accessToken())))

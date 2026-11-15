@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
+import { formatDateTime } from "@/config/date";
+
 import { PointMovements } from "./PointMovements";
 
 const mocks = vi.hoisted(() => ({
@@ -60,8 +62,8 @@ describe("PointMovements", () => {
     expect(screen.getByText(/Your balance in this group is/)).toHaveTextContent("30 pts");
     expect(screen.getByText(/expire soon/)).toHaveTextContent("10 pts");
     expect(screen.getByRole("heading", { name: "Upcoming expirations" })).toBeVisible();
-    expect(screen.getAllByText(new Date(nextExpiration).toLocaleString()).length).toBeGreaterThan(0);
-    expect(screen.getByText(new Date(laterExpiration).toLocaleString())).toBeVisible();
+    expect(screen.getAllByText(formatDateTime(nextExpiration)).length).toBeGreaterThan(0);
+    expect(screen.getByText(formatDateTime(laterExpiration))).toBeVisible();
     expect(screen.getByText("Task approved")).toBeVisible();
     expect(screen.getByText(/Expires/)).toBeVisible();
   });

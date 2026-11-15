@@ -24,6 +24,8 @@ import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
@@ -70,8 +72,14 @@ class GroupLeaveIntegrationTest {
         member.user().credit(50);
         userRepository.save(member.user());
         GroupMember groupMember = groupMemberRepository.save(new GroupMember(group, member.user(), GroupRole.MEMBER));
-        pointMovementRepository.save(
-                new PointMovement(groupMember, PointMovementType.TASK, "Task approved", "Task approved", 30));
+        pointMovementRepository.save(new PointMovement(
+                groupMember,
+                PointMovementType.TASK,
+                "Task approved",
+                "Task approved",
+                30,
+                LocalDateTime.now(),
+                Duration.ofDays(30)));
 
         mockMvc.perform(get("/groups/{groupId}/leave-preview", groupId)
                         .header("Authorization", bearer(member.accessToken())))
@@ -113,8 +121,14 @@ class GroupLeaveIntegrationTest {
         member.user().credit(50);
         userRepository.save(member.user());
         GroupMember groupMember = groupMemberRepository.save(new GroupMember(group, member.user(), GroupRole.MEMBER));
-        pointMovementRepository.save(
-                new PointMovement(groupMember, PointMovementType.TASK, "Task approved", "Task approved", 30));
+        pointMovementRepository.save(new PointMovement(
+                groupMember,
+                PointMovementType.TASK,
+                "Task approved",
+                "Task approved",
+                30,
+                LocalDateTime.now(),
+                Duration.ofDays(30)));
 
         mockMvc.perform(delete("/groups/{groupId}/members/me", groupId)
                         .header("Authorization", bearer(member.accessToken())))

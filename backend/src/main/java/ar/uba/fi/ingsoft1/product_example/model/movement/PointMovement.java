@@ -4,6 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import jakarta.persistence.*;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -17,8 +18,6 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 public class PointMovement {
-
-    public static final Duration DEFAULT_VALIDITY = Duration.ofDays(30);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,13 +52,6 @@ public class PointMovement {
     @Column(name = "remaining_amount", nullable = false)
     private double remainingAmount;
 
-    public PointMovement(GroupMember member, PointMovementType type, String reason, String description, double amount) {
-        this(member, type, reason, description, amount, LocalDateTime.now(), null);
-        if (amount > 0) {
-            this.expiresAt = this.obtainedAt.plus(DEFAULT_VALIDITY);
-        }
-    }
-
     public PointMovement(
             GroupMember member,
             PointMovementType type,
@@ -67,7 +59,7 @@ public class PointMovement {
             String description,
             double amount,
             LocalDateTime obtainedAt,
-            LocalDateTime expiresAt) {
+            Duration validity) {
         this.member = member;
         this.type = type;
         this.reason = reason;
@@ -75,7 +67,9 @@ public class PointMovement {
         this.amount = amount;
         this.createdAt = LocalDateTime.now();
         this.obtainedAt = obtainedAt;
-        this.expiresAt = expiresAt;
+        this.expiresAt = amount > 0
+                ? obtainedAt.plus(Objects.requireNonNull(validity, "A validity is required for positive movements"))
+                : null;
         this.remainingAmount = Math.max(amount, 0);
     }
 }

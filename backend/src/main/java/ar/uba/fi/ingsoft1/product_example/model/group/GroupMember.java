@@ -6,6 +6,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -88,8 +90,10 @@ public class GroupMember {
         this.role = role;
     }
 
-    public PointMovement addPointMovement(PointMovementType type, String reason, String description, double amount) {
-        PointMovement pointMovement = new PointMovement(this, type, reason, description, amount);
+    public PointMovement addPointMovement(
+            PointMovementType type, String reason, String description, double amount, Duration validity) {
+        PointMovement pointMovement =
+                new PointMovement(this, type, reason, description, amount, LocalDateTime.now(), validity);
         pointMovements.add(pointMovement);
         return pointMovement;
     }

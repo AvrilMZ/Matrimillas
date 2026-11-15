@@ -23,6 +23,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.movement.PointExpirationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.movement.PointMovementDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -42,6 +43,7 @@ class PointMovementServiceTest {
     private static final Long USER_ID = 10L;
     private static final Long MEMBER_ID = 100L;
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 1, 1, 10, 0);
+    private static final Duration VALIDITY = Duration.ofDays(30);
 
     private PointMovementRepository pointMovementRepository;
     private GroupMemberRepository groupMemberRepository;
@@ -55,6 +57,7 @@ class PointMovementServiceTest {
         pointMovementRepository = mock(PointMovementRepository.class);
         groupMemberRepository = mock(GroupMemberRepository.class);
         pointMovementService = new PointMovementServiceImpl(pointMovementRepository, groupMemberRepository);
+        ReflectionTestUtils.setField(pointMovementService, "pointsValidity", VALIDITY);
 
         user = new User(USERNAME, "Ana", "ana@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", USER_ID);
@@ -66,10 +69,10 @@ class PointMovementServiceTest {
 
     @Test
     void getMovementsReturnsUserMovementsOrderedByCreatedAtDesc() {
-        PointMovement older = new PointMovement(member, PointMovementType.TRANSFER, "r", "d", 5.0);
+        PointMovement older = new PointMovement(member, PointMovementType.TRANSFER, "r", "d", 5.0, NOW, VALIDITY);
         older.setId(1L);
         older.setCreatedAt(NOW.minusDays(2));
-        PointMovement newer = new PointMovement(member, PointMovementType.TASK, "r2", "d2", -3.0);
+        PointMovement newer = new PointMovement(member, PointMovementType.TASK, "r2", "d2", -3.0, NOW, null);
         newer.setId(2L);
         newer.setCreatedAt(NOW);
 
@@ -117,7 +120,7 @@ class PointMovementServiceTest {
             assertEquals(10.0, m.getAmount());
             assertNotNull(m.getObtainedAt());
             assertNotNull(m.getExpiresAt());
-            assertEquals(m.getObtainedAt().plus(PointMovement.DEFAULT_VALIDITY), m.getExpiresAt());
+            assertEquals(m.getObtainedAt().plus(VALIDITY), m.getExpiresAt());
             assertEquals(10.0, m.getRemainingAmount());
             return true;
         }));
@@ -274,7 +277,7 @@ class PointMovementServiceTest {
 
     private PointMovement lot(double amount, LocalDateTime expiresAt) {
         PointMovement lot = new PointMovement(
-                member, PointMovementType.TASK, "Task", "Task approved", amount, expiresAt.minusDays(30), expiresAt);
+                member, PointMovementType.TASK, "Task", "Task approved", amount, expiresAt.minusDays(30), VALIDITY);
         lot.setId((long) (Math.random() * 100000));
         return lot;
     }

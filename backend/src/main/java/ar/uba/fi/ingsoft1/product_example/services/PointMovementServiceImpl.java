@@ -34,7 +34,7 @@ public class PointMovementServiceImpl implements PointMovementService {
     private GroupMemberSettlementRepository settlementRepository;
 
     @Value("${app.points.validity:PT720H}")
-    private Duration pointsValidity = PointMovement.DEFAULT_VALIDITY;
+    private Duration pointsValidity;
 
     @Transactional
     @Override
@@ -145,8 +145,7 @@ public class PointMovementServiceImpl implements PointMovementService {
         LocalDateTime now = LocalDateTime.now();
 
         if (amount > 0) {
-            PointMovement movement =
-                    new PointMovement(member, type, reason, description, amount, now, now.plus(pointsValidity));
+            PointMovement movement = new PointMovement(member, type, reason, description, amount, now, pointsValidity);
             return pointMovementRepository.save(movement);
         }
 
