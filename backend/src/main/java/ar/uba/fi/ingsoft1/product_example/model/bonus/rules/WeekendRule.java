@@ -33,7 +33,7 @@ public non-sealed class WeekendRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return isWeekend(submission.getCreatedAt());
+        return isWeekend(submission.getEffectiveCreatedAt());
     }
 
     @Override

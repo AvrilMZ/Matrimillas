@@ -26,7 +26,7 @@ class DateRuleTest {
 
     private TaskSubmission submissionAt(String instant) {
         TaskSubmission submission = mock();
-        when(submission.getCreatedAt()).thenReturn(Instant.parse(instant));
+        when(submission.getEffectiveCreatedAt()).thenReturn(Instant.parse(instant));
         return submission;
     }
 

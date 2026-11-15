@@ -88,7 +88,8 @@ public non-sealed class ComboRule extends BonusRule {
             return false;
         }
 
-        var completedTasksCount = countApprovedSubmissionsInWeek(submission.getSubmitter(), submission.getCreatedAt());
+        var completedTasksCount =
+                countApprovedSubmissionsInWeek(submission.getSubmitter(), submission.getEffectiveCreatedAt());
         return completedTasksCount == requiredTasks;
     }
 
@@ -113,8 +114,8 @@ public non-sealed class ComboRule extends BonusRule {
 
         return submitter.getSubmissions().stream()
                 .filter(s -> s.getTask().getGroupCategory().equals(this.groupCategory))
-                .filter(s -> !s.getCreatedAt().isBefore(currentWeekStart)
-                        && s.getCreatedAt().isBefore(currentWeekEnd))
+                .filter(s -> !s.getEffectiveCreatedAt().isBefore(currentWeekStart)
+                        && s.getEffectiveCreatedAt().isBefore(currentWeekEnd))
                 .filter(s -> s.getStatus() == TaskSubmissionStatus.APPROVED)
                 .count();
     }

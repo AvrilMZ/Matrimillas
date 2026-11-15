@@ -16,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException
 import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
@@ -1098,6 +1099,105 @@ class TaskServiceTest {
                         21L, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
 
         assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    /* ====== COMBO RULES ====== */
+
+    @Test
+    void comboBonusIsCreditedWhenAllRequiredTasksAreApprovedInTheWeek() throws Exception {
+        var rule = new ComboRule(group, "Weekly combo", category, BonusAction.SUM, 5.0, 2);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission first = submissionCreatedAt("2026-05-12T15:00:00Z");
+        TaskSubmission second = submissionCreatedAt("2026-05-16T15:00:00Z");
+        ReflectionTestUtils.setField(creator, "submissions", List.of(first, second));
+
+        taskPointsService.distributePointsIfApproved(second);
+
+        assertEquals(List.of(15.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void comboBonusIsNotCreditedBeforeAllRequiredTasksAreApproved() throws Exception {
+        var rule = new ComboRule(group, "Weekly combo", category, BonusAction.SUM, 5.0, 3);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission first = submissionCreatedAt("2026-05-12T15:00:00Z");
+        TaskSubmission second = submissionCreatedAt("2026-05-14T15:00:00Z");
+        Task pendingTask = createTask("Pending combo task", LocalDate.now().plusDays(1));
+        TaskSubmission pending = new TaskSubmission(pendingTask, creator, null, "Done");
+        ReflectionTestUtils.setField(pending, "createdAt", Instant.parse("2026-05-16T15:00:00Z"));
+        ReflectionTestUtils.setField(creator, "submissions", List.of(first, second, pending));
+
+        taskPointsService.distributePointsIfApproved(second);
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void comboBonusUsesTheSubmissionWeekWhenApprovalIsDelayed() throws Exception {
+        var rule = new ComboRule(group, "Weekly combo", category, BonusAction.SUM, 5.0, 2);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission first = submissionCreatedAt("2026-05-12T15:00:00Z");
+        TaskSubmission second = submissionCreatedAt("2026-05-16T15:00:00Z");
+        ReflectionTestUtils.setField(creator, "submissions", List.of(first, second));
+
+        // La aprobación ocurre semanas después, pero el combo corresponde a la semana de las entregas.
+        atInstant(Instant.parse("2026-06-10T15:00:00Z"), () -> taskPointsService.distributePointsIfApproved(second));
+
+        assertEquals(List.of(15.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void appliesAllMatchingBonusRulesAccumulatingTheirEffects() throws Exception {
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        var sumRule = new DateRule(group, "May +2", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        var productRule =
+                new DateRule(group, "May x2", BonusAction.PRODUCT, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(sumRule, productRule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-17T15:00:00Z");
+
+        taskPointsService.distributePointsIfApproved(submission);
+
+        assertEquals(List.of(24.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void previewUsesTheCurrentMomentForDateRules() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskFilterDTO filter = new TaskFilterDTO(
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+        var previews = new TaskBonusPreviewDTO[2];
+
+        atInstant(
+                Instant.parse("2026-05-17T15:00:00Z"),
+                () -> previews[0] = taskService
+                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR)
+                        .getFirst()
+                        .bonusPreview());
+        atInstant(
+                Instant.parse("2026-06-17T15:00:00Z"),
+                () -> previews[1] = taskService
+                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR)
+                        .getFirst()
+                        .bonusPreview());
+
+        assertEquals(INITIAL_VALUATION + 2.0, previews[0].finalValue());
+        assertEquals(List.of("May"), previews[0].appliedRuleNames());
+        assertEquals((double) INITIAL_VALUATION, previews[1].finalValue());
+        assertTrue(previews[1].appliedRuleNames().isEmpty());
     }
 
     @Test
