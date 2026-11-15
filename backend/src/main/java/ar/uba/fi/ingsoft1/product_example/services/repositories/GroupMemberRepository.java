@@ -24,6 +24,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     List<GroupMember> findByUserIdAndActiveTrue(Long userId);
 
+    List<GroupMember> findByActiveTrue();
+
     @Query(
             """
     SELECT gm

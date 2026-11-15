@@ -52,6 +52,8 @@ public class TransferServiceImpl implements TransferService {
             throw new MemberNotFoundException(groupId, toUsername);
         }
 
+        pointMovementService.expirePoints(groupId, fromUsername);
+
         sender.debit(data.amount(), group.getDebtLimit());
         receiver.credit(data.amount());
 

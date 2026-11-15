@@ -30,6 +30,7 @@ public class RewardServiceImpl implements RewardService {
     private final GroupRepository groupRepository;
     private final GroupService groupService;
     private final GroupMemberSettlementService settlementService;
+    private final PointMovementService pointMovementService;
 
     @Override
     public RewardDTO createReward(Long groupId, RewardCreateDTO dto, Long userId)
@@ -80,7 +81,9 @@ public class RewardServiceImpl implements RewardService {
         }
 
         member.getUser().losePoints(reward.getCost());
-        member.addPointMovement(
+        pointMovementService.recordMovement(
+                groupId,
+                member.getUser().getUsername(),
                 PointMovementType.REWARD,
                 "Reward redeemed",
                 "Reward \"" + reward.getName() + "\" was redeemed and you spent " + reward.getCost() + " points.",

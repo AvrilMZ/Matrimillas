@@ -4,5 +4,6 @@ public enum PointMovementType {
     TRANSFER,
     TASK,
     BONUS,
-    REWARD
+    REWARD,
+    EXPIRATION
 }

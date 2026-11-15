@@ -16,6 +16,53 @@
   font-size: 1.15rem;
 }
 
+.balanceSummary {
+  margin: 1rem 0 0;
+  color: var(--color-text-primary);
+}
+
+.expiringSoon {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  background: var(--color-accent-alpha-10);
+}
+
+.subheading {
+  margin: 1.25rem 0 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
+}
+
+.expirationList {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expirationRow {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.expirationRow:last-child {
+  border-bottom: 0;
+}
+
+.expirationAmount {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
 .list {
   display: grid;
   gap: 0.5rem;

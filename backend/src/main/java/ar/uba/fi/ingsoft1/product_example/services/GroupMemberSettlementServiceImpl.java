@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMemberSettlement;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberSettlementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,8 +18,15 @@ public class GroupMemberSettlementServiceImpl implements GroupMemberSettlementSe
     private final PointMovementRepository pointMovementRepository;
     private final GroupMemberSettlementRepository settlementRepository;
 
+    @Autowired(required = false)
+    private PointMovementService pointMovementService;
+
     @Override
     public double calculateCurrentPoints(GroupMember member) {
+        if (pointMovementService != null) {
+            pointMovementService.expirePoints(member);
+        }
+
         double movements = pointMovementRepository.sumAmountByGroupIdAndMemberUserId(
                 member.getGroup().getId(), member.getUser().getId());
         double settled = settlementRepository.sumPointsDeductedByMemberId(member.getId());
@@ -36,6 +44,7 @@ public class GroupMemberSettlementServiceImpl implements GroupMemberSettlementSe
             member.getUser().losePoints(points);
         }
 
+        pointMovementRepository.clearRemainingPointsByMemberId(member.getId());
         settlementRepository.save(new GroupMemberSettlement(member, points, reason));
     }
 }
