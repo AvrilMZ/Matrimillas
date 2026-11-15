@@ -32,6 +32,18 @@ public interface PointMovementRepository extends JpaRepository<PointMovement, Lo
 
     @Query(
             """
+            SELECT coalesce(sum(m.amount), 0)
+            FROM PointMovement m
+            WHERE m.member.id = :memberId
+              AND m.createdAt < :before
+            """)
+    double sumAmountByMemberIdBefore(@Param("memberId") Long memberId, @Param("before") LocalDateTime before);
+
+    List<PointMovement> findByMember_IdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            @Param("memberId") Long memberId, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    @Query(
+            """
             SELECT m
             FROM PointMovement m
             WHERE m.member.id = :memberId
