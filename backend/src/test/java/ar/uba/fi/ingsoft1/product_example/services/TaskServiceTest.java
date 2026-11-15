@@ -15,7 +15,9 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
@@ -951,6 +953,153 @@ class TaskServiceTest {
                         .toList());
     }
 
+    /* ====== SPECIAL-DATE BONUSES USE THE SUBMISSION DATE, NOT THE APPROVAL DATE ====== */
+
+    @Test
+    void dateRangeBonusUsesSubmissionDateWhenApprovedAfterTheRange() throws Exception {
+        var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-17T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre fuera del rango de la regla.
+        atInstant(
+                Instant.parse("2026-06-10T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void dateRangeBonusDoesNotUseApprovalDateWhenSubmissionWasOutsideTheRange() throws Exception {
+        var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-04-10T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre dentro del rango, pero la entrega fue fuera del rango.
+        atInstant(
+                Instant.parse("2026-05-17T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void birthdayBonusUsesSubmissionDateWhenApprovedOnAnotherDay() throws Exception {
+        ReflectionTestUtils.setField(creator.getUser(), "birthDate", LocalDate.of(2000, 5, 17));
+        var rule = new BirthdayRule(group, "Birthday", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-17T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre un día que no es el cumpleaños del miembro.
+        atInstant(
+                Instant.parse("2026-06-10T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void birthdayBonusDoesNotUseApprovalDateWhenSubmissionWasOnAnotherDay() throws Exception {
+        ReflectionTestUtils.setField(creator.getUser(), "birthDate", LocalDate.of(2000, 5, 17));
+        var rule = new BirthdayRule(group, "Birthday", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-06-01T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre el día del cumpleaños, pero la entrega fue otro día.
+        atInstant(
+                Instant.parse("2026-05-17T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void weekendBonusUsesSubmissionDateWhenApprovedOnAWeekday() throws Exception {
+        var rule = new WeekendRule(group, "Weekend", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-16T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre un miércoles.
+        atInstant(
+                Instant.parse("2026-05-20T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void weekendBonusDoesNotUseApprovalDateWhenSubmissionWasOnAWeekday() throws Exception {
+        var rule = new WeekendRule(group, "Weekend", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-20T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre un sábado, pero la entrega fue un miércoles.
+        atInstant(
+                Instant.parse("2026-05-23T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void birthdayBonusOfAnAppealKeepsTheOriginalSubmissionDate() throws Exception {
+        ReflectionTestUtils.setField(creator.getUser(), "birthDate", LocalDate.of(2000, 5, 17));
+        var rule = new BirthdayRule(group, "Birthday", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission original = rejectedSubmissionCreatedAt("2026-05-17T15:00:00Z");
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        mockAppealSave("2026-06-01T15:00:00Z");
+
+        taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("It is clean", null), CREATOR);
+        TaskSubmission appeal = original.getAppealedBy();
+        mockApprovalOf(appeal, 21L);
+
+        // Se aprueba la apelación mucho después del cumpleaños.
+        atInstant(
+                Instant.parse("2026-06-10T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        21L, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void weekendBonusOfAnAppealDoesNotUseTheAppealDate() throws Exception {
+        var rule = new WeekendRule(group, "Weekend", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission original = rejectedSubmissionCreatedAt("2026-05-20T15:00:00Z");
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        // La apelación se crea un sábado, pero la entrega original fue un miércoles.
+        mockAppealSave("2026-05-23T15:00:00Z");
+
+        taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("It is clean", null), CREATOR);
+        TaskSubmission appeal = original.getAppealedBy();
+        mockApprovalOf(appeal, 21L);
+
+        atInstant(
+                Instant.parse("2026-05-27T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        21L, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
     @Test
     void distributesRemainderInAssignmentOrder() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 3);
@@ -1416,6 +1565,49 @@ class TaskServiceTest {
 
         assertEquals(1, result.size());
         assertEquals((double) INITIAL_VALUATION, result.getFirst().averageValuation());
+    }
+
+    private TaskSubmission submissionCreatedAt(String instant) {
+        TaskSubmission submission = new TaskSubmission(task, creator, null, "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        ReflectionTestUtils.setField(submission, "createdAt", Instant.parse(instant));
+        return submission;
+    }
+
+    private TaskSubmission rejectedSubmissionCreatedAt(String instant) {
+        TaskSubmission submission = submissionCreatedAt(instant);
+        submission.addReview(new TaskReview(submission, reviewer, TaskReviewResult.REJECTED, "Not clean"));
+        return submission;
+    }
+
+    /** Simula el guardado de una apelación, asignándole id y createdAt como haría la base. */
+    private void mockAppealSave(String createdAt) {
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission saved = invocation.getArgument(0);
+            if (saved.getId() == null) {
+                ReflectionTestUtils.setField(saved, "id", 21L);
+                if (saved.getCreatedAt() == null) {
+                    ReflectionTestUtils.setField(saved, "createdAt", Instant.parse(createdAt));
+                }
+            }
+            return saved;
+        });
+    }
+
+    private void mockApprovalOf(TaskSubmission submission, Long submissionId) throws Exception {
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(submission));
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(submissionId, REVIEWER))
+                .thenReturn(false);
+        when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(submission)).thenReturn(submission);
+        when(taskRepository.save(task)).thenReturn(task);
+    }
+
+    private List<Double> pointsAwardedToParticipants() {
+        return task.getParticipantAssignments().stream()
+                .map(TaskParticipant::getPointsAwarded)
+                .toList();
     }
 
     private Task createTask(String title, LocalDate dueDate) {
