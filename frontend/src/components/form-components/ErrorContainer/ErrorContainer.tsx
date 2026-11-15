@@ -8,14 +8,20 @@ type Props = {
 
 export const ErrorContainer = ({ errors }: Props) => {
   if (errors.length === 0) {
-    return null;
+    return (
+      <p className={styles.placeholder} aria-hidden="true">
+        err
+      </p>
+    );
   }
 
   return (
-    <ul className={styles.errorContainer}>
+    <>
       {errors.map((error, index) => (
-        <li key={index}>{error.message}</li>
+        <p key={index} className={styles.errorContainer} role="alert">
+          {error.message}
+        </p>
       ))}
-    </ul>
+    </>
   );
 };

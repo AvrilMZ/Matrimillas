@@ -63,7 +63,7 @@ export const FileField = ({ label, accept }: { label: string; accept?: string })
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(e.target.files?.[0])}
         />
-        {showErrors && <ErrorContainer errors={errors} />}
+        <ErrorContainer errors={showErrors ? errors : []} />
       </div>
     </>
   );
@@ -117,7 +117,7 @@ export const CheckboxGroupField = ({
             </label>
           ))}
         </div>
-        {showErrors && <ErrorContainer errors={errors} />}
+        <ErrorContainer errors={showErrors ? errors : []} />
       </div>
     </>
   );
@@ -158,7 +158,7 @@ export const SelectField = ({
             </option>
           ))}
         </select>
-        {showErrors && <ErrorContainer errors={errors} />}
+        <ErrorContainer errors={showErrors ? errors : []} />
       </div>
     </>
   );
@@ -212,7 +212,7 @@ const FieldWithType = ({
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(formatValue ? formatValue(e.target.value) : e.target.value)}
         />
-        {showErrors && <ErrorContainer errors={errors} />}
+        <ErrorContainer errors={showErrors ? errors : []} />
       </div>
     </>
   );

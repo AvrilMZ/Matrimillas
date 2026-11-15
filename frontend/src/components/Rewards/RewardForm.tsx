@@ -1,3 +1,4 @@
+import { revalidateLogic } from "@tanstack/react-form";
 import { z } from "zod";
 
 import { useCreateReward } from "@/api/model";
@@ -41,7 +42,8 @@ export const RewardForm = ({ groupId, onCancel, onCreated }: RewardFormProps) =>
       name: "",
       cost: "",
     },
-    validators: { onChange: rewardFormSchema },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: rewardFormSchema },
     onSubmit: async ({ value }) => {
       const payload = {
         name: value.name.trim(),
@@ -66,7 +68,7 @@ export const RewardForm = ({ groupId, onCancel, onCreated }: RewardFormProps) =>
                 .flatMap((meta) => meta.errors.flatMap(toErrorMessages))
             }
           >
-            {(messages) => messages.length > 0 && <ErrorContainer errors={messages.map((message) => ({ message }))} />}
+            {(messages) => <ErrorContainer errors={messages.map((message) => ({ message }))} />}
           </formData.Subscribe>
         </formData.FormContainer>
         <button className={styles.cancelButton} type="button" onClick={onCancel}>

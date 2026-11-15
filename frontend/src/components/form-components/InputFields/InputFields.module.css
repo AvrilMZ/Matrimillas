@@ -1,13 +1,31 @@
 .input {
-  margin-left: 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+  font: inherit;
+  width: 100%;
+  height: 2.75rem;
+  box-sizing: border-box;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-accent-border);
+  outline-offset: 2px;
 }
 
 .label {
+  color: var(--color-text-muted-2);
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .dataContainer {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
 }
 
 .description {
