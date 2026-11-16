@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotLeaveGroupException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupExitReason;
@@ -23,13 +24,15 @@ public class GroupLeaveServiceImpl implements GroupLeaveService {
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final GroupMemberSettlementService settlementService;
+    private final GroupDissolutionService groupDissolutionService;
 
     @Override
     public void leaveGroup(long groupId, Long userId, String newOwnerUsername)
             throws GroupNotFoundException, MissingPermissionsException, CannotLeaveGroupException,
-                    MemberNotFoundException {
-        if (!groupRepository.existsById(groupId)) {
-            throw new GroupNotFoundException(groupId);
+                    MemberNotFoundException, ConflictException {
+        var group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        if (group.isDissolved()) {
+            throw new ConflictException("The group is dissolved");
         }
 
         GroupMember member = groupMemberRepository
@@ -37,7 +40,8 @@ public class GroupLeaveServiceImpl implements GroupLeaveService {
                 .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
 
         if (groupMemberRepository.countByGroupIdAndActiveTrue(groupId) <= 1) {
-            throw new CannotLeaveGroupException("You are the only member of this group and cannot leave it");
+            groupDissolutionService.dissolveGroup(groupId);
+            return;
         }
 
         double groupBalance = settlementService.calculateCurrentPoints(member);
@@ -55,14 +59,17 @@ public class GroupLeaveServiceImpl implements GroupLeaveService {
         settlementService.settle(member, groupBalance, GroupExitReason.VOLUNTARY_LEAVE);
         member.leave();
         groupMemberRepository.save(member);
+
+        groupDissolutionService.dissolveIfNoActiveMembers(groupId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public GroupLeavePreviewDTO getLeavePreview(long groupId, Long userId)
-            throws GroupNotFoundException, MissingPermissionsException {
-        if (!groupRepository.existsById(groupId)) {
-            throw new GroupNotFoundException(groupId);
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
+        var group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        if (group.isDissolved()) {
+            throw new ConflictException("The group is dissolved");
         }
 
         GroupMember member = groupMemberRepository

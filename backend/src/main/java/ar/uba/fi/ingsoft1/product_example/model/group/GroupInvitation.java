@@ -68,6 +68,10 @@ public class GroupInvitation {
         this.acceptedAt = acceptedAt;
     }
 
+    public void expireNow(Instant now) {
+        this.expiresAt = now;
+    }
+
     public Group getGroup() {
         return inviterUser.getGroup();
     }

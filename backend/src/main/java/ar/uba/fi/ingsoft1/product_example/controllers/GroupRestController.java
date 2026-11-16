@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
@@ -150,7 +151,7 @@ class GroupRestController {
                     long groupId,
             @Valid @RequestBody InvitationRequestDTO data,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException, ConflictException {
         groupService.inviteMember(groupId, user.userId(), userService.getUserIdByIdentifier(data.recipientName()));
     }
 
@@ -233,7 +234,7 @@ class GroupRestController {
                     String newOwnerUsername,
             @AuthenticationPrincipal JwtUserDetails user)
             throws GroupNotFoundException, MissingPermissionsException, CannotLeaveGroupException,
-                    MemberNotFoundException {
+                    MemberNotFoundException, ConflictException {
         groupLeaveService.leaveGroup(groupId, user.userId(), newOwnerUsername);
     }
 
@@ -252,7 +253,7 @@ class GroupRestController {
                     String username,
             @AuthenticationPrincipal JwtUserDetails user)
             throws GroupNotFoundException, MissingPermissionsException, CannotKickSelfException,
-                    MemberNotFoundException {
+                    MemberNotFoundException, ConflictException {
         groupKickService.kickMember(groupId, user.userId(), username);
     }
 
@@ -271,7 +272,7 @@ class GroupRestController {
             @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
                     long groupId,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws GroupNotFoundException, MissingPermissionsException {
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
         return groupLeaveService.getLeavePreview(groupId, user.userId());
     }
 
@@ -287,7 +288,7 @@ class GroupRestController {
                     long groupId,
             @Valid @NotNull @RequestBody DebtLimitUpdateDTO data,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws GroupNotFoundException, MissingPermissionsException {
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
         groupService.changeDebtLimit(groupId, user.userId(), data.debtLimit());
     }
 }

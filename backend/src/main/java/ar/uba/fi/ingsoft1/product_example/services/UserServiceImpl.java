@@ -47,6 +47,8 @@ class UserServiceImpl implements UserService {
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
 
+    private final GroupDissolutionService groupDissolutionService;
+
     @Autowired
     UserServiceImpl(
             JwtService jwtService,
@@ -54,13 +56,15 @@ class UserServiceImpl implements UserService {
             UserRepository userRepository,
             GroupMemberRepository groupMemberRepository,
             RefreshTokenService refreshTokenService,
-            PasswordResetMailService passwordResetMailService) {
+            PasswordResetMailService passwordResetMailService,
+            GroupDissolutionService groupDissolutionService) {
         this.passwordResetMailService = passwordResetMailService;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.refreshTokenService = refreshTokenService;
+        this.groupDissolutionService = groupDissolutionService;
     }
 
     @Override
@@ -184,12 +188,32 @@ class UserServiceImpl implements UserService {
         User user = findById(userId);
 
         List<GroupMember> activeMemberships = groupMemberRepository.findByUserIdAndActiveTrue(userId);
-        if (activeMemberships.stream().anyMatch(GroupMember::isAdmin)) {
-            throw new ConflictException(
-                    "You must transfer ownership or dissolve the groups you administer before deleting your account");
+        for (GroupMember membership : activeMemberships) {
+            if (membership.getGroup().isDissolved()) {
+                continue;
+            }
+            if (membership.isAdmin()
+                    && groupMemberRepository.countByGroupIdAndActiveTrue(
+                                    membership.getGroup().getId())
+                            > 1) {
+                throw new ConflictException(
+                        "You must transfer ownership or dissolve the groups you administer before deleting your account");
+            }
         }
 
-        activeMemberships.forEach(GroupMember::leave);
+        for (GroupMember membership : activeMemberships) {
+            if (membership.getGroup().isDissolved()) {
+                membership.leave();
+                continue;
+            }
+            if (groupMemberRepository.countByGroupIdAndActiveTrue(
+                            membership.getGroup().getId())
+                    <= 1) {
+                groupDissolutionService.dissolveGroup(membership.getGroup().getId());
+            } else {
+                membership.leave();
+            }
+        }
         if (!activeMemberships.isEmpty()) {
             groupMemberRepository.saveAll(activeMemberships);
         }
