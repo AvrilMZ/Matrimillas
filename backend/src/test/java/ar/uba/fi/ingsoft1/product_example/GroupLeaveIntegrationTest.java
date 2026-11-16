@@ -15,6 +15,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupExitReason;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMemberSettlement;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupStatus;
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
@@ -182,15 +183,22 @@ class GroupLeaveIntegrationTest {
     }
 
     @Test
-    void soleMemberCannotLeave() throws Exception {
+    void soleMemberLeavingDissolvesGroup() throws Exception {
         UserWithToken admin = createUser();
         long groupId = createGroup(admin.accessToken());
 
         mockMvc.perform(delete("/groups/{groupId}/members/me", groupId)
                         .header("Authorization", bearer(admin.accessToken())))
-                .andExpectAll(
-                        status().isConflict(),
-                        jsonPath("$.detail").value("You are the only member of this group and cannot leave it"));
+                .andExpect(status().isNoContent());
+
+        Group group = groupRepository.findById(groupId).orElseThrow();
+        assertEquals(GroupStatus.DISSOLVED, group.getStatus());
+        assertTrue(group.isDissolved());
+
+        GroupMember formerMember = groupMemberRepository
+                .findByGroupIdAndUserId(groupId, admin.user().getId())
+                .orElseThrow();
+        assertFalse(formerMember.isActive());
     }
 
     private UserWithToken createUser() throws Exception {
