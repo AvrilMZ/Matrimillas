@@ -239,6 +239,18 @@ class BonusRuleServiceTest {
     }
 
     @Test
+    void createComboBonusRuleWithUnknownCategoryThrowsNotFound() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        CreateComboRuleDTO request =
+                new CreateComboRuleDTO(ComboRule.RULE_NAME, 3L, "Unknown", 5.0, "Weekly Combo", BonusAction.SUM);
+
+        assertThrows(NoSuchEntityException.class, () -> bonusRuleService.createBonusRule(GROUP_ID, request, ADMIN_ID));
+
+        verify(bonusRuleRepository, never()).save(any(BonusRule.class));
+    }
+
+    @Test
     void createDateBonusRulePersistsAndReturnsDto() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         mockSaveAssignsId();

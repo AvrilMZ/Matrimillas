@@ -56,6 +56,19 @@ public class TaskSubmission {
 
     private Instant completedAt;
 
+    /**
+     * Date used to evaluate date-based bonus rules. For an appeal, the original submission date is
+     * kept so that appealing does not change special-date bonuses (birthday, weekend, date range,
+     * combo week).
+     */
+    public Instant getEffectiveCreatedAt() {
+        TaskSubmission original = this;
+        while (original.appealOf != null) {
+            original = original.appealOf;
+        }
+        return original.createdAt;
+    }
+
     // Relación bidireccional con TaskReview
     @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TaskReview> reviews = new ArrayList<>();

@@ -47,7 +47,7 @@ public non-sealed class DateRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return isWithinRange(submission.getCreatedAt());
+        return isWithinRange(submission.getEffectiveCreatedAt());
     }
 
     @Override

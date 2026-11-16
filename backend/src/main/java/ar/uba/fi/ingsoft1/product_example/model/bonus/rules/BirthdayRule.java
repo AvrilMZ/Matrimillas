@@ -33,7 +33,7 @@ public non-sealed class BirthdayRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return isBirthdayOf(submission.getSubmitter(), submission.getCreatedAt());
+        return isBirthdayOf(submission.getSubmitter(), submission.getEffectiveCreatedAt());
     }
 
     @Override

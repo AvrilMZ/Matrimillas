@@ -260,6 +260,26 @@ class GroupBonusRuleRestControllerTest {
         verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
     }
 
+    @ParameterizedTest
+    @ValueSource(doubles = {0.0, -2.5})
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void createComboBonusRuleWithNonPositiveValueReturnsValidationProblem(double value) throws Exception {
+        mockMvc.perform(post(RULES_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"type\":\"combo\",\"taskCategory\":\"Chores\",\"name\":\"Combo\",\"action\":\"SUM\",\"value\":"
+                                        + value
+                                        + ",\"requiredTasks\":3}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
+                        jsonPath("$.type").value(ProblemType.VALIDATION_ERROR),
+                        jsonPath("$.errors[0].field").value("value"),
+                        jsonPath("$.errors[0].reason").value("Value must be positive"));
+
+        verify(bonusRuleService, never()).createBonusRule(anyLong(), any(), any());
+    }
+
     @Test
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void createWeekendBonusRuleReturnsCreated() throws Exception {
