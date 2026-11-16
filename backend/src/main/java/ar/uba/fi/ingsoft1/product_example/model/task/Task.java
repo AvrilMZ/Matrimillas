@@ -211,7 +211,7 @@ public class Task {
             throw new IllegalArgumentException("maxParticipants must be at least 1");
         }
         this.maxParticipants = maxParticipants;
-        this.dueDate = dueDate;
+        setDueDate(dueDate);
         this.approvalMethod = approvalMethod;
         this.priority = priority;
         setEvidenceTypes(evidenceTypes);
@@ -246,6 +246,16 @@ public class Task {
                 evidenceType == null ? Set.of() : Set.of(evidenceType),
                 evidenceType != null,
                 initialValuation);
+    }
+
+    public void setDueDate(Date dueDate) {
+        if (dueDate == null) {
+            throw new DueDateInvalidException("Due date is required");
+        }
+        if (dueDate.toInstant().isBefore(Instant.now())) {
+            throw new DueDateInvalidException("Due date must be in the future");
+        }
+        this.dueDate = dueDate;
     }
 
     private boolean idsMismatch(Long id1, Long id2) {
