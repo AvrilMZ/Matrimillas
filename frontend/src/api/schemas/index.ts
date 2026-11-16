@@ -7,6 +7,7 @@
 
 export * from './AdminUserDTO.zod';
 export * from './AssignTaskParticipantDTO.zod';
+export * from './AuditLogEntryDTO.zod';
 export * from './BirthdayRuleDTO.zod';
 export * from './BonusRuleDTO.zod';
 export * from './CategoryDeletionPreviewDTO.zod';
