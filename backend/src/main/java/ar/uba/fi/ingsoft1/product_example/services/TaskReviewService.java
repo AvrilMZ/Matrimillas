@@ -38,7 +38,7 @@ public class TaskReviewService {
         Long groupId = submission.getTask().getGroup().getId();
         TaskSubmissionStatus statusSubmission = submission.getStatus();
         GroupMember reviewerMember = groupService.requireReviewer(groupId, reviewerId);
-        GroupMember submitterTask =  submission.getSubmitter();
+        GroupMember submitterTask = submission.getSubmitter();
 
         if (submitterTask.equals(reviewerMember)) {
             throw new InsufficientGroupPermissionsException(

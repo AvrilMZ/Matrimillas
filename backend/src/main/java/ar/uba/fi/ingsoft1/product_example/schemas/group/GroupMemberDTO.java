@@ -7,11 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record GroupMemberDTO(
         @Schema(description = "Username of the group member", example = "johndoe123") String username,
         @Schema(description = "Role assigned to the member in this group", example = "MEMBER") GroupRole role,
-        @Schema(
-                        description = "Whether the member is under review in this group",
-                        example = "false")
+        @Schema(description = "Whether the member is under review in this group", example = "false")
                 boolean underReview,
-        @Schema(
-                        description = "Approved deliveries still needed to leave the under review state",
-                        example = "2")
+        @Schema(description = "Approved deliveries still needed to leave the under review state", example = "2")
                 int approvalsMissingToExitReview) {}
