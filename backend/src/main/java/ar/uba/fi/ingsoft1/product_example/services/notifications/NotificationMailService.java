@@ -1,4 +1,4 @@
-package ar.uba.fi.ingsoft1.product_example.services;
+package ar.uba.fi.ingsoft1.product_example.services.notifications;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

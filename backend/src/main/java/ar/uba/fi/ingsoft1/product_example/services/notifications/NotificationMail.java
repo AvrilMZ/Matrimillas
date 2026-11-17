@@ -1,4 +1,4 @@
-package ar.uba.fi.ingsoft1.product_example.services;
+package ar.uba.fi.ingsoft1.product_example.services.notifications;
 
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 
