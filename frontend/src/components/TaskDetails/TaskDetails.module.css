@@ -310,3 +310,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Selector para asignar un miembro (MemberPicker) */
+.assignField {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.4rem;
+  max-width: 24rem;
+}
+
+.assignLabel {
+  color: var(--color-text-tertiary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}

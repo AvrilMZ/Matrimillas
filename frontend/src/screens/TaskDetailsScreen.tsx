@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 
 import {
   assignParticipant,
   getGetTasksForGroupQueryKey,
+  useGetLeaderboard,
   useGetMembers,
   useGetTasksForGroup,
   useGetUser,
@@ -25,16 +25,16 @@ export const TaskDetailsScreen = () => {
   const groupId = Number(id);
   const selectedTaskId = Number(taskId);
   const queryClient = useQueryClient();
-  const [selectedAssignee, setSelectedAssignee] = useState("");
 
   const tasksQuery = useGetTasksForGroup(groupId, {}, { fetcher: orvalFetcher });
   const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
+  // Solo para mostrar display names en el selector; si falla, se usan los usernames.
+  const leaderboardQuery = useGetLeaderboard(groupId, { fetcher: orvalFetcher });
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const assignmentMutation = useMutation({
     mutationFn: (username?: string) =>
       assignParticipant(selectedTaskId, username ? { username } : {}, undefined, orvalFetcher),
     onSuccess: () => {
-      setSelectedAssignee("");
       return queryClient.invalidateQueries({ queryKey: getGetTasksForGroupQueryKey(groupId, {}) });
     },
   });
@@ -82,6 +82,13 @@ export const TaskDetailsScreen = () => {
   }
 
   const currentUsername = userQuery.data.data.username ?? "";
+  const displayNames = new Map(
+    (leaderboardQuery.data?.data ?? []).map((entry) => [entry.username, entry.displayName]),
+  );
+  const members = membersQuery.data.data.map((member) => ({
+    ...member,
+    displayName: member.username ? displayNames.get(member.username) : undefined,
+  }));
 
   return (
     <CommonLayout>
@@ -90,13 +97,11 @@ export const TaskDetailsScreen = () => {
           task={task}
           titleAction={task.status !== "DELETED" && <FavoriteButton groupId={groupId} taskId={task.taskId} />}
           currentUsername={currentUsername}
-          members={membersQuery.data.data}
+          members={members}
           canAssignOthers={task.creatorUsername === currentUsername}
-          selectedAssignee={selectedAssignee}
           assignmentPending={assignmentMutation.isPending}
           onJoin={() => assignmentMutation.mutate()}
-          onSelectAssignee={setSelectedAssignee}
-          onAssignSelected={() => assignmentMutation.mutate(selectedAssignee)}
+          onAssign={(username) => assignmentMutation.mutate(username)}
           onBack={() => navigate(`/groups/${groupId}`)}
           onSubmit={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submit`)}
           onViewSubmissions={() => navigate(`/groups/${groupId}/tasks/${selectedTaskId}/submissions`)}
