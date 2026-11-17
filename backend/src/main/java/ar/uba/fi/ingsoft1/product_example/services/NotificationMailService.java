@@ -1,10 +1,13 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 class NotificationMailService {
     private final JavaMailSender mailSender;
@@ -26,6 +29,10 @@ class NotificationMailService {
         message.setTo(mail.recipient().getEmail());
         message.setSubject(mail.subject());
         message.setText(mail.body());
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (MailException e) {
+            log.warn("Could not send notification to {}", mail.recipient().getEmail(), e);
+        }
     }
 }
