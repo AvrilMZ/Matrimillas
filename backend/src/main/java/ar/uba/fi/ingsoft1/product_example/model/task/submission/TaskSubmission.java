@@ -112,13 +112,26 @@ public class TaskSubmission {
         for (TaskReview review : reviews)
             if (review.getResult() == TaskReviewResult.REJECTED) return TaskSubmissionStatus.REJECTED;
 
-        if (getTask().getApprovalMethod().meetsConditionsForApproval(this)) return TaskSubmissionStatus.APPROVED;
+        if (getTask().getApprovalMethod().meetsConditionsForApproval(this) && hasEnoughApprovals()) {
+            return TaskSubmissionStatus.APPROVED;
+        }
 
         if (task.getGroup().isDissolved()) {
             return TaskSubmissionStatus.REJECTED;
         }
 
         return TaskSubmissionStatus.PENDING;
+    }
+
+    private boolean hasEnoughApprovals() {
+        if (!submitter.isUnderReview()) {
+            return true;
+        }
+        return reviews.stream()
+                .filter(review -> review.getResult() == TaskReviewResult.APPROVED)
+                .map(review -> review.getReviewer().getUser().getUsername())
+                .distinct()
+                .count() >= 2;
     }
 
     public boolean canBeAppealed() {
