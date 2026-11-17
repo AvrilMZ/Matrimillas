@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionReviewRequestedEvent;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,6 +36,7 @@ public class TaskSubmissionService {
     private final GroupService groupService;
     private final TaskEvidenceService taskEvidenceService;
     private final TaskPointsService taskPointsService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TaskSubmissionDTO submitTaskWithUser(Long taskId, TaskSubmissionCreateDTO dto, Long submitterId)
@@ -127,6 +130,11 @@ public class TaskSubmissionService {
         }
 
         taskPointsService.distributePointsIfApproved(submission);
+
+        if (submission.getStatus() == TaskSubmissionStatus.PENDING) {
+            eventPublisher.publishEvent(new SubmissionReviewRequestedEvent(submission));
+        }
+
         return TaskSubmissionDTO.fromEntity(submission);
     }
 

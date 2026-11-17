@@ -137,9 +137,14 @@ class TaskServiceTest {
         TaskParticipationService taskParticipationService = new TaskParticipationService(
                 taskRepository, groupService, groupMemberRepository, taskParticipantRepository, taskDtoAssembler);
         TaskSubmissionService taskSubmissionService = new TaskSubmissionService(
-                taskRepository, submissionRepository, groupService, taskEvidenceService, taskPointsService);
+                taskRepository,
+                submissionRepository,
+                groupService,
+                taskEvidenceService,
+                taskPointsService,
+                eventPublisher);
         TaskAppealService taskAppealService =
-                new TaskAppealService(submissionRepository, groupService, taskEvidenceService);
+                new TaskAppealService(submissionRepository, groupService, taskEvidenceService, eventPublisher);
         TaskReviewService taskReviewService = new TaskReviewService(
                 submissionRepository, reviewRepository, groupService, taskPointsService, eventPublisher);
         taskManagementService = new TaskManagementService(
