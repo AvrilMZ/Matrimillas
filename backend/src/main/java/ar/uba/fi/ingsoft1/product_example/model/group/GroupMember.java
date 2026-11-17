@@ -4,12 +4,15 @@ import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
+import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -25,6 +28,8 @@ import lombok.NoArgsConstructor;
                         columnNames = {"group_id", "user_id"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GroupMember {
+
+    private static final Duration CONSECUTIVE_REJECTION_WINDOW = Duration.ofDays(5);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,6 +59,8 @@ public class GroupMember {
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
     private List<PointMovement> pointMovements = new ArrayList<>();
+
+    private Instant underReviewSince;
 
     public List<PointMovement> getPointMovements() {
         return Collections.unmodifiableList(pointMovements);
@@ -96,5 +103,59 @@ public class GroupMember {
                 new PointMovement(this, type, reason, description, amount, LocalDateTime.now(), validity);
         pointMovements.add(pointMovement);
         return pointMovement;
+    }
+
+    public boolean isUnderReview() {
+        return underReviewSince != null;
+    }
+
+    public void markUnderReview(Instant at) {
+        this.underReviewSince = at;
+    }
+
+    public void clearUnderReview() {
+        this.underReviewSince = null;
+    }
+
+    public int consecutiveRejections(Instant now) {
+        Instant windowStart = now.minus(CONSECUTIVE_REJECTION_WINDOW);
+
+        List<TaskSubmission> deliveries = submissions.stream()
+                .filter(submission -> submission.getAppealOf() == null)
+                .filter(submission -> submission.getCreatedAt() != null)
+                .sorted(Comparator.comparing(TaskSubmission::getCreatedAt).reversed())
+                .toList();
+
+        int consecutive = 0;
+        for (TaskSubmission delivery : deliveries) {
+            if (delivery.getCreatedAt().isBefore(windowStart)) {
+                break;
+            }
+            TaskSubmissionStatus outcome = effectiveOutcome(delivery);
+            if (outcome == TaskSubmissionStatus.APPROVED) {
+                break;
+            }
+            if (outcome == TaskSubmissionStatus.REJECTED) {
+                consecutive++;
+            }
+        }
+        return consecutive;
+    }
+
+    private TaskSubmissionStatus effectiveOutcome(TaskSubmission delivery) {
+        TaskSubmission latest = delivery;
+        while (latest.getAppealedBy() != null) {
+            latest = latest.getAppealedBy();
+        }
+
+        TaskSubmission current = latest;
+        while (current != null) {
+            TaskSubmissionStatus status = current.getStatus();
+            if (status == TaskSubmissionStatus.APPROVED || status == TaskSubmissionStatus.REJECTED) {
+                return status;
+            }
+            current = current.getAppealOf();
+        }
+        return TaskSubmissionStatus.PENDING;
     }
 }
