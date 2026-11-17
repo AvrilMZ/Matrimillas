@@ -124,14 +124,24 @@ public class TaskSubmission {
     }
 
     private boolean hasEnoughApprovals() {
-        if (!submitter.isUnderReview()) {
-            return true;
-        }
+        return getCurrentApprovals() >= getRequiredApprovals();
+    }
+
+    public long getCurrentApprovals() {
         return reviews.stream()
                 .filter(review -> review.getResult() == TaskReviewResult.APPROVED)
                 .map(review -> review.getReviewer().getUser().getUsername())
                 .distinct()
-                .count() >= 2;
+                .count();
+    }
+
+    public int getRequiredApprovals() {
+        int requiredByMethod = getTask().getApprovalMethod().requiredApprovals(this);
+        return isSubmitterUnderReview() ? Math.max(requiredByMethod, 2) : requiredByMethod;
+    }
+
+    public boolean isSubmitterUnderReview() {
+        return submitter.isUnderReview();
     }
 
     public boolean canBeAppealed() {
