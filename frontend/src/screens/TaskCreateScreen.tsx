@@ -17,7 +17,7 @@ import styles from "./TaskCreateScreen.module.css";
 const TaskFormSchema = z
   .object({
     title: z.string().min(3, "Title must be at least 3 characters"),
-    maxMembersPerSubmission: z.string().regex(/^[1-9]\d*$/, "At least one member is required"),
+    maxMembersPerSubmission: z.string().regex(/^[1-9]\d*$/, "At least one submission is required"),
     maxParticipants: z.string().regex(/^[1-9]\d*$/, "At least one participant is required"),
     dueDate: z.iso.date("Due date is required"),
     approvalMethod: z.enum(["NO_APPROVAL_NEEDED", "ONE_REVIEWER_APPROVED", "ALL_REVIEWERS_APPROVED"]),
@@ -234,7 +234,7 @@ export const TaskCreateScreen = () => {
                 <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
                 <formData.AppField
                   name="maxMembersPerSubmission"
-                  children={(field) => <field.NumberField label="Maximum members per submission:" min={1} />}
+                  children={(field) => <field.NumberField label="Maximum submissions:" min={1} />}
                 />
                 <formData.AppField
                   name="maxParticipants"

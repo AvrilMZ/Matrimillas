@@ -167,7 +167,7 @@ export const TaskDetails = ({
         </div>
 
         <div className={styles.tile}>
-          <dt>Members per submission</dt>
+          <dt>Maximum submissions</dt>
           <dd>{task.maxMembersPerSubmission ?? 1}</dd>
         </div>
 
