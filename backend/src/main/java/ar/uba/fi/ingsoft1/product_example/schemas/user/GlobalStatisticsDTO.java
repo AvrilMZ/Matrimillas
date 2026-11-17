@@ -4,6 +4,7 @@ public record GlobalStatisticsDTO(
         long totalUsers,
         long suspendedUsers,
         long activeGroups,
+        long dissolvedGroups,
         double pointsInCirculation,
         double positivePointsFlow,
         double negativePointsFlow,

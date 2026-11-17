@@ -5,6 +5,7 @@ import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -30,6 +31,13 @@ public class Group {
 
     @Column(name = "debt_limit", nullable = false)
     private int debtLimit = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private GroupStatus status = GroupStatus.ACTIVE;
+
+    @Column(name = "dissolved_at")
+    private Instant dissolvedAt;
 
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
@@ -66,6 +74,18 @@ public class Group {
     public Group(String name, User creator) {
         this.name = name;
         this.creator = creator;
+    }
+
+    public boolean isDissolved() {
+        return status == GroupStatus.DISSOLVED;
+    }
+
+    public void dissolve(Instant dissolvedAt) {
+        if (isDissolved()) {
+            return;
+        }
+        this.status = GroupStatus.DISSOLVED;
+        this.dissolvedAt = dissolvedAt;
     }
 
     public void changeDebtLimit(int debtLimit) {

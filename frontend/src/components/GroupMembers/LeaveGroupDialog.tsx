@@ -59,11 +59,10 @@ export const LeaveGroupDialog = ({
 
   const isSoleMember = members.length <= 1;
   const otherMembers = members.filter((member) => member.username !== undefined && member.username !== currentUsername);
-  const requiresNewOwner = isAdmin && otherMembers.length > 0;
-  const hasNegativeBalance = currentUserBalance < 0 || groupBalance < 0;
+  const requiresNewOwner = isAdmin && !isSoleMember && otherMembers.length > 0;
+  const hasNegativeBalance = !isSoleMember && (currentUserBalance < 0 || groupBalance < 0);
   const canConfirm =
     !previewQuery.isLoading &&
-    !isSoleMember &&
     !hasNegativeBalance &&
     !leaveMutation.isPending &&
     (!requiresNewOwner || newOwnerUsername !== "");
@@ -103,7 +102,7 @@ export const LeaveGroupDialog = ({
 
           {isSoleMember ? (
             <p className={styles.leaveMessage}>
-              You are the only member of this group. Invite another member before leaving.
+              You are the only member of this group. Leaving will dissolve the group. Group balances will be settled and debts will be canceled.
             </p>
           ) : (
             <p className={styles.leaveMessage}>

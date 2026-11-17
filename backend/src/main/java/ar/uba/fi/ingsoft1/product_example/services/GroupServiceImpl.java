@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -38,19 +39,31 @@ public class GroupServiceImpl implements GroupService {
 
     List<Group> getGroups(GroupSearchDTO filter) {
         return groupRepository.findByNameContainingIgnoreCase(filter.name().orElse("")).stream()
+                .filter(group -> !group.isDissolved())
                 .toList();
+    }
+
+    private void requireNotDissolved(Group group) {
+        if (group.isDissolved()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The group is dissolved");
+        }
     }
 
     @Override
     public GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException {
-        return groupMemberRepository
+        GroupMember member = groupMemberRepository
                 .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
                 .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+        requireNotDissolved(member.getGroup());
+        return member;
     }
 
     @Override
     public GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, userId);
+        GroupMember member = groupMemberRepository
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
+                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+        requireNotDissolved(member.getGroup());
         if (!member.canManageGroup()) {
             throw new InsufficientGroupPermissionsException(
                     "Insufficient Permissions: Only the admin of the group can do this action");
@@ -60,7 +73,10 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public GroupMember requireReviewer(long groupId, Long userId) throws MissingPermissionsException {
-        GroupMember member = requireMember(groupId, userId);
+        GroupMember member = groupMemberRepository
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
+                .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
+        requireNotDissolved(member.getGroup());
         if (!member.canReview()) {
             throw new InsufficientGroupPermissionsException(
                     "Insufficient Permissions: Admin or Reviewer role is required.");
@@ -88,6 +104,7 @@ public class GroupServiceImpl implements GroupService {
                         userId, filter.name().orElse(""))
                 .stream()
                 .map(GroupMember::getGroup)
+                .filter(group -> !group.isDissolved())
                 .map(GroupMapper::toGroupDTO)
                 .toList();
     }
@@ -167,8 +184,9 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public void changeDebtLimit(long groupId, long userId, int debtLimit)
-            throws GroupNotFoundException, MissingPermissionsException {
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        requireNotDissolved(group);
         requireAdmin(groupId, userId);
         group.changeDebtLimit(debtLimit);
     }
@@ -276,8 +294,10 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public void inviteMember(long groupId, Long inviterId, Long invitedId)
-            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException {
-        groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException,
+                    ConflictException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        requireNotDissolved(group);
         GroupMember inviter = groupMemberRepository
                 .findByGroupIdAndUserIdAndActiveTrue(groupId, inviterId)
                 .orElseThrow(() ->
