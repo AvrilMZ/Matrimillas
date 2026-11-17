@@ -48,7 +48,7 @@ class GroupInvitationServiceTest {
     private GroupInvitationRepository invitationRepository;
     private GroupMemberRepository groupMemberRepository;
     private InvitationMailService mailService;
-    private UserServiceImpl userService;
+    private UserService userService;
 
     private GroupInvitationService invitationService;
 
