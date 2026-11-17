@@ -91,10 +91,10 @@
   --color-rose-soft: #3a2430;
 
   /* ---------- Danger / errores ---------- */
-  --color-danger: #8b3c4a;
-  --color-danger-border: #efb8c2;
-  --color-danger-soft: #fff0f2;
-  --color-danger-on-soft: #efb8c2;
+  --color-danger: #ef9aa7;
+  --color-danger-border: #b85c6a;
+  --color-danger-soft: rgb(239 125 142 / 10%);
+  --color-danger-on-soft: #ef9aa7;
   --color-danger-muted: #ef9aa7;
   --color-danger-muted-hover: #ffc1ca;
   --color-danger-border-muted: #b85c6a;
