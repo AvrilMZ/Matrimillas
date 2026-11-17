@@ -34,5 +34,7 @@ public final class ArgentinaTime {
         return instant.atZone(ZONE).toLocalDate();
     }
 
-    public static String formatDateTime(Instant instant) { return instant.atZone(ZONE).format(DATE_TIME_FORMAT); }
+    public static String formatDateTime(Instant instant) {
+        return instant.atZone(ZONE).format(DATE_TIME_FORMAT);
+    }
 }

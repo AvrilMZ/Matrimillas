@@ -50,6 +50,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -103,6 +104,7 @@ class TaskServiceTest {
         historicalTaskValuationRepository = mock();
         taskParticipantRepository = mock();
         bonusRuleRepository = mock();
+        ApplicationEventPublisher eventPublisher = mock();
         when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(anyLong())).thenReturn(List.of());
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
@@ -135,8 +137,8 @@ class TaskServiceTest {
                 taskRepository, submissionRepository, groupService, taskEvidenceService, taskPointsService);
         TaskAppealService taskAppealService =
                 new TaskAppealService(submissionRepository, groupService, taskEvidenceService);
-        TaskReviewService taskReviewService =
-                new TaskReviewService(submissionRepository, reviewRepository, groupService, taskPointsService);
+        TaskReviewService taskReviewService = new TaskReviewService(
+                submissionRepository, reviewRepository, groupService, taskPointsService, eventPublisher);
         taskManagementService = new TaskManagementService(
                 taskRepository,
                 groupRepository,

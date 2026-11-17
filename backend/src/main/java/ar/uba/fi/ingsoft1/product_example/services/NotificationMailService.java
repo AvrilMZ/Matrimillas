@@ -13,9 +13,7 @@ class NotificationMailService {
     private final JavaMailSender mailSender;
     private final String fromAddress;
 
-    NotificationMailService(
-            JavaMailSender mailSender,
-            @Value("${app.mail.from}") String fromAddress) {
+    NotificationMailService(JavaMailSender mailSender, @Value("${app.mail.from}") String fromAddress) {
         this.mailSender = mailSender;
         this.fromAddress = fromAddress;
     }

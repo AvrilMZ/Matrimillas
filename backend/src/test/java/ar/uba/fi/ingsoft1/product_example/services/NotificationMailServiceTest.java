@@ -1,18 +1,17 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-
-import java.time.LocalDate;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 class NotificationMailServiceTest {
 
@@ -60,7 +59,7 @@ class NotificationMailServiceTest {
     @Test
     void doesNotThrowWhenMailFails() {
         doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
-        assertDoesNotThrow(()-> service.sendNotification(new NotificationMail(user, "Subject", "Body")));
+        assertDoesNotThrow(() -> service.sendNotification(new NotificationMail(user, "Subject", "Body")));
 
         verify(mailSender).send(any(SimpleMailMessage.class));
     }
