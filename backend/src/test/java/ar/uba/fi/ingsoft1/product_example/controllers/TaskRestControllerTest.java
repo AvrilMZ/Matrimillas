@@ -116,7 +116,10 @@ class TaskRestControllerTest {
                 Instant.now(),
                 null,
                 null,
-                false);
+                false,
+                false,
+                0,
+                1);
     }
 
     private TaskReviewDTO reviewDTO() {
