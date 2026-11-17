@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -26,6 +27,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
+import ar.uba.fi.ingsoft1.product_example.schemas.common.PagedResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.HistoricalTaskValuationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskBonusPreviewDTO;
@@ -127,15 +129,44 @@ class TaskRestControllerTest {
     @Test
     @WithMockUser(username = CREATOR)
     void listTasksReturnsOk() throws Exception {
-        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(1L))).thenReturn(List.of(taskDTO()));
+        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(1L), eq(0), eq(20)))
+                .thenReturn(new PagedResponse<>(List.of(taskDTO()), 0, 20, 1, 1, true));
 
         mockMvc.perform(get("/groups/1/tasks"))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$.length()").value(1),
-                        jsonPath("$[0].taskId").value(TASK_ID),
-                        jsonPath("$[0].status").value("ACTIVE"),
-                        jsonPath("$[0].title").value("Cook dinner"));
+                        jsonPath("$.content.length()").value(1),
+                        jsonPath("$.content[0].taskId").value(TASK_ID),
+                        jsonPath("$.content[0].status").value("ACTIVE"),
+                        jsonPath("$.content[0].title").value("Cook dinner"),
+                        jsonPath("$.page").value(0),
+                        jsonPath("$.size").value(20),
+                        jsonPath("$.totalElements").value(1),
+                        jsonPath("$.totalPages").value(1),
+                        jsonPath("$.last").value(true));
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void listTasksForwardsPaginationParams() throws Exception {
+        when(taskService.getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(1L), anyInt(), anyInt()))
+                .thenReturn(new PagedResponse<>(List.of(), 3, 5, 0, 0, true));
+
+        mockMvc.perform(get("/groups/1/tasks").param("page", "3").param("size", "5"))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.page").value(3),
+                        jsonPath("$.size").value(5));
+
+        verify(taskService).getTasksForGroupWithUser(eq(GROUP_ID), any(), eq(1L), eq(3), eq(5));
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR)
+    void listTasksRejectsInvalidPaginationParams() throws Exception {
+        mockMvc.perform(get("/groups/1/tasks").param("page", "-1")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/groups/1/tasks").param("size", "0")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/groups/1/tasks").param("size", "101")).andExpect(status().isBadRequest());
     }
 
     @Test

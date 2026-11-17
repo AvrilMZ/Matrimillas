@@ -5,6 +5,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
+import ar.uba.fi.ingsoft1.product_example.schemas.common.PagedResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
@@ -22,10 +23,10 @@ public interface TaskService {
 
     Long getGroupIdForTask(Long taskId) throws NoSuchEntityException;
 
-    List<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
+    PagedResponse<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException;
 
-    List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId)
+    PagedResponse<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId, int page, int size)
             throws NoSuchEntityException, MissingPermissionsException;
 
     TaskDTO createTaskWithUser(Long groupId, Long creatorId, CreateTaskDTO createTaskDTO)

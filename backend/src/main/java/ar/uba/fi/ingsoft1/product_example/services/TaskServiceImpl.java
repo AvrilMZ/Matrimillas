@@ -5,6 +5,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsExc
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
+import ar.uba.fi.ingsoft1.product_example.schemas.common.PagedResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.HistoricalTaskValuationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
@@ -41,15 +42,16 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public List<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
+    public PagedResponse<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
         return taskManagementService.getTasksForGroupWithUser(groupId, userId);
     }
 
     @Override
-    public List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId)
+    public PagedResponse<TaskDTO> getTasksForGroupWithUser(
+            Long groupId, TaskFilterDTO filter, Long userId, int page, int size)
             throws NoSuchEntityException, MissingPermissionsException {
-        return taskManagementService.getTasksForGroupWithUser(groupId, filter, userId);
+        return taskManagementService.getTasksForGroupWithUser(groupId, filter, userId, page, size);
     }
 
     @Override

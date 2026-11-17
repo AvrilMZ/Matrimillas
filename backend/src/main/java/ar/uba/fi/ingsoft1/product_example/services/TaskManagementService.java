@@ -13,6 +13,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
+import ar.uba.fi.ingsoft1.product_example.schemas.common.PagedResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskDTO;
@@ -25,9 +26,12 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +41,9 @@ public class TaskManagementService {
 
     private static final String HOUSEHOLD_TASKS_CATEGORY = "Tareas del hogar";
     private static final List<String> PREDEFINED_TASKS = List.of("Cocinar", "Lavar la ropa");
+    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final Sort MOST_RECENT_FIRST =
+            Sort.by(Sort.Direction.DESC, "postedDate").and(Sort.by(Sort.Direction.DESC, "id"));
 
     private final TaskRepository taskRepository;
     private final GroupRepository groupRepository;
@@ -78,50 +85,53 @@ public class TaskManagementService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
+    public PagedResponse<TaskDTO> getTasksForGroupWithUser(Long groupId, Long userId)
             throws NoSuchEntityException, MissingPermissionsException {
         return getTasksForGroupWithUser(
-                groupId, new TaskFilterDTO(null, null, null, null, null, null, null, null), userId);
+                groupId,
+                new TaskFilterDTO(null, null, null, null, null, null, null, null),
+                userId,
+                0,
+                DEFAULT_PAGE_SIZE);
     }
 
     @Transactional(readOnly = true)
-    public List<TaskDTO> getTasksForGroupWithUser(Long groupId, TaskFilterDTO filter, Long userId)
+    public PagedResponse<TaskDTO> getTasksForGroupWithUser(
+            Long groupId, TaskFilterDTO filter, Long userId, int page, int size)
             throws NoSuchEntityException, MissingPermissionsException {
         GroupMember requester = groupService.requireMember(groupId, userId);
-        Optional<GroupMember> creator = filter.creatorUsername()
-                .flatMap(username -> groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(groupId, username));
+        groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
+
+        Long creatorMemberId = filter.creatorUsername()
+                .map(username -> groupMemberRepository
+                        .findByGroupIdAndUsernameAndActiveTrue(groupId, username)
+                        .map(GroupMember::getId)
+                        .orElse(-1L)) // a username that is not an active member yields an empty page
+                .orElse(null);
+
+        Pageable pageable = PageRequest.of(page, size, MOST_RECENT_FIRST);
         List<BonusRule> activeBonusRules = taskBonusService.getActiveRulesForGroup(groupId);
         Instant now = Instant.now();
-        return getTasksForGroup(groupId).stream()
-                .filter(task -> filter.title()
-                        .map(title -> task.getTitle().toLowerCase().contains(title.toLowerCase()))
-                        .orElse(true))
-                .filter(task -> filter.categoryName()
-                        .map(category -> task.getGroupCategory().getName().equalsIgnoreCase(category))
-                        .orElse(true))
-                .filter(task -> creator.map(m -> task.getCreator().equals(m)).orElse(true))
-                .filter(task -> filter.priority()
-                        .map(priority -> task.getPriority() == priority)
-                        .orElse(true))
-                .filter(task -> filter.approvalMethod()
-                        .map(method -> task.getApprovalMethod() == method)
-                        .orElse(true))
-                .filter(task -> filter.evidenceType()
-                        .map(type -> task.getEvidenceTypes().contains(type))
-                        .orElse(true))
-                .filter(task -> filter.dueDateFrom()
-                        .map(date -> !task.getDueDate().toInstant().isBefore(ArgentinaTime.startOfDay(date)))
-                        .orElse(true))
-                .filter(task -> filter.dueDateTo()
-                        .map(date -> !task.getDueDate().toInstant().isAfter(ArgentinaTime.endOfDay(date)))
-                        .orElse(true))
-                .map(task -> taskDtoAssembler.toDto(task, requester, activeBonusRules, now))
-                .toList();
-    }
 
-    private List<Task> getTasksForGroup(Long groupId) throws NoSuchEntityException {
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new NoSuchEntityException(groupId));
-        return taskRepository.findAllByGroupAndDeletedAtIsNull(group);
+        Page<TaskDTO> tasks = taskRepository
+                .findTasksForGroup(
+                        groupId,
+                        filter.title().orElse(null),
+                        filter.categoryName().orElse(null),
+                        creatorMemberId,
+                        filter.priority().orElse(null),
+                        filter.approvalMethod().orElse(null),
+                        filter.evidenceType().orElse(null),
+                        filter.dueDateFrom()
+                                .map(date -> Date.from(ArgentinaTime.startOfDay(date)))
+                                .orElse(null),
+                        filter.dueDateTo()
+                                .map(date -> Date.from(ArgentinaTime.endOfDay(date)))
+                                .orElse(null),
+                        pageable)
+                .map(task -> taskDtoAssembler.toDto(task, requester, activeBonusRules, now));
+
+        return PagedResponse.from(tasks);
     }
 
     @Transactional

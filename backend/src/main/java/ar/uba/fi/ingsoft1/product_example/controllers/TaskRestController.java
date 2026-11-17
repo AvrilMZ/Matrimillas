@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.SubmissionCooldownException;
+import ar.uba.fi.ingsoft1.product_example.schemas.common.PagedResponse;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.CreateTaskDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.ModifyTaskDTO;
@@ -17,10 +18,13 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionAppealDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskSubmissionDTO;
 import ar.uba.fi.ingsoft1.product_example.services.TaskService;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
@@ -44,16 +48,24 @@ public class TaskRestController {
     @GetMapping(produces = "application/json", path = "/groups/{groupId}/tasks")
     @ApiResponses(
             value = {
-                @ApiResponse(responseCode = "200", description = "Tasks retrieved"),
+                @ApiResponse(responseCode = "200", description = "Tasks retrieved, most recent first"),
+                @ApiResponse(responseCode = "400", description = "Invalid page or size parameter"),
                 @ApiResponse(responseCode = "404", description = "Group not found"),
                 @ApiResponse(responseCode = "403", description = "User is not a member of the group")
             })
-    public ResponseEntity<List<TaskDTO>> getTasksForGroup(
+    public ResponseEntity<PagedResponse<TaskDTO>> getTasksForGroup(
             @PathVariable Long groupId,
             @ParameterObject @ModelAttribute TaskFilterDTO filter,
+            @Parameter(description = "Zero-based page index", example = "0") @RequestParam(defaultValue = "0") @Min(0)
+                    int page,
+            @Parameter(description = "Number of items per page (1-100)", example = "20")
+                    @RequestParam(defaultValue = "20")
+                    @Min(1)
+                    @Max(100)
+                    int size,
             @AuthenticationPrincipal JwtUserDetails user)
             throws NoSuchEntityException, MissingPermissionsException {
-        var tasks = taskService.getTasksForGroupWithUser(groupId, filter, user.userId());
+        var tasks = taskService.getTasksForGroupWithUser(groupId, filter, user.userId(), page, size);
         return ResponseEntity.ok(tasks);
     }
 
