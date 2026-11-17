@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.InvalidPasswordException;
@@ -19,6 +20,10 @@ import java.util.Optional;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
 public interface UserService extends UserDetailsService {
+
+    User findById(Long id) throws UserNotFoundException;
+
+    Optional<User> findByUsername(String username);
 
     Long getUserIdByUsername(String username) throws UserNotFoundException;
 

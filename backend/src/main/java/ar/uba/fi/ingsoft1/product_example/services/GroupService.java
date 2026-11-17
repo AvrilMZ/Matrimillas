@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface GroupService {
+    Optional<Group> findById(long groupId);
+
     GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException;
 
     GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException;

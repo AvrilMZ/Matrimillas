@@ -64,7 +64,7 @@ class GroupInvitationServiceTest {
         userService = mock();
 
         invitationService =
-                new GroupInvitationService(invitationRepository, groupMemberRepository, mailService, userService);
+                new GroupInvitationServiceImpl(invitationRepository, groupMemberRepository, mailService, userService);
         ReflectionTestUtils.setField(invitationService, "invitationExpiration", Duration.ofHours(168));
 
         User inviterUser = new User("inviter", "inviter", "inviter@example.com", "password", UserRole.USER, null);
