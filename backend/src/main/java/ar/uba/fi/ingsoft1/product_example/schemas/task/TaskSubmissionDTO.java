@@ -15,7 +15,10 @@ public record TaskSubmissionDTO(
         Instant createdAt,
         Instant completedAt,
         Long appealOfId,
-        boolean canBeAppealed) {
+        boolean canBeAppealed,
+        boolean submitterUnderReview,
+        int approvalsDone,
+        int approvalsNeeded) {
     public static TaskSubmissionDTO fromEntity(TaskSubmission submission) {
         return new TaskSubmissionDTO(
                 submission.getId(),
@@ -31,6 +34,9 @@ public record TaskSubmissionDTO(
                 submission.getAppealOf() == null
                         ? null
                         : submission.getAppealOf().getId(),
-                submission.canBeAppealed());
+                submission.canBeAppealed(),
+                submission.isSubmitterUnderReview(),
+                (int) submission.getCurrentApprovals(),
+                submission.getRequiredApprovals());
     }
 }
