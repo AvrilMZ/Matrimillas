@@ -84,7 +84,7 @@ class PointBalanceServiceTest {
     @Test
     void getBalanceForGroupRequiresMembership() throws Exception {
         when(groupService.getGroupByIdForUser(GROUP_ID, USER_ID))
-                .thenReturn(Optional.of(new GroupDTO(GROUP_ID, "Family", 0)));
+                .thenReturn(Optional.of(new GroupDTO(GROUP_ID, "Family", 0, null)));
         when(groupService.requireMember(GROUP_ID, USER_ID)).thenReturn(member);
         when(pointMovementService.getUpcomingExpirations(member)).thenReturn(List.of());
         when(settlementService.calculateCurrentPoints(member)).thenReturn(12.0);

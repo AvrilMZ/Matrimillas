@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -830,5 +831,64 @@ class GroupServiceTest {
 
         assertThrows(
                 GroupNotFoundException.class, () -> groupService.changeDebtLimit(MISSING_GROUP_ID, GROUP_ADMIN, 50));
+    }
+
+    /* ====== POINTS VALIDITY TESTS - SCRUM-154 ====== */
+
+    @Test
+    void newGroupHasNoPointsValidity() {
+        assertNull(group.getPointsValidityDays());
+    }
+
+    @Test
+    void adminCanChangePointsValidity() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+
+        groupService.changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+
+        assertEquals(30, group.getPointsValidityDays());
+    }
+
+    @Test
+    void adminCanRemovePointsValidity() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+
+        groupService.changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+        groupService.changePointsValidity(GROUP_ID, GROUP_ADMIN, null);
+
+        assertNull(group.getPointsValidityDays());
+    }
+
+    @Test
+    void memberCannotChangePointsValidity() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> groupService.changePointsValidity(GROUP_ID, GROUP_MEMBER, 30));
+
+        assertNull(group.getPointsValidityDays());
+    }
+
+    @Test
+    void changingPointsValidityOfMissingGroupFailsWithNotFound() {
+        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(
+                GroupNotFoundException.class,
+                () -> groupService.changePointsValidity(MISSING_GROUP_ID, GROUP_ADMIN, 30));
+    }
+
+    @Test
+    void groupRejectsNonPositivePointsValidity() {
+        assertThrows(IllegalArgumentException.class, () -> group.changePointsValidity(0));
+        assertThrows(IllegalArgumentException.class, () -> group.changePointsValidity(-1));
+        assertNull(group.getPointsValidityDays());
     }
 }

@@ -61,7 +61,7 @@ class PointMovementRestControllerTest {
 
     @Test
     void getMovementsReturnsCurrentUserMovementsOrderedRecentFirst() throws Exception {
-        GroupDTO groupDTO = new GroupDTO(GROUP_ID, "Family", 50);
+        GroupDTO groupDTO = new GroupDTO(GROUP_ID, "Family", 50, null);
         PointMovementDTO movement =
                 new PointMovementDTO(1L, null, "Tarea aprobada", "Tarea \"Comprar leche\"", 10.0, LocalDateTime.now());
         when(groupService.getGroupByIdForUser(GROUP_ID, USER_ID)).thenReturn(Optional.of(groupDTO));
@@ -76,7 +76,7 @@ class PointMovementRestControllerTest {
 
     @Test
     void getMovementsReturnsEmptyListWhenNoMovements() throws Exception {
-        GroupDTO groupDTO = new GroupDTO(GROUP_ID, "Family", 50);
+        GroupDTO groupDTO = new GroupDTO(GROUP_ID, "Family", 50, null);
         when(groupService.getGroupByIdForUser(GROUP_ID, USER_ID)).thenReturn(Optional.of(groupDTO));
         when(pointMovementService.getMovements(GROUP_ID, USERNAME)).thenReturn(List.of());
 

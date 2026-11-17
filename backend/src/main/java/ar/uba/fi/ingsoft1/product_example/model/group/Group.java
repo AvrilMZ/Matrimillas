@@ -32,6 +32,10 @@ public class Group {
     @Column(name = "debt_limit", nullable = false)
     private int debtLimit = 0;
 
+    /** Number of days earned points remain valid. {@code null} means the application's default validity ({@code app.points.validity}) applies. */
+    @Column(name = "points_validity_days")
+    private Integer pointsValidityDays;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private GroupStatus status = GroupStatus.ACTIVE;
@@ -90,6 +94,13 @@ public class Group {
 
     public void changeDebtLimit(int debtLimit) {
         this.debtLimit = debtLimit;
+    }
+
+    public void changePointsValidity(Integer days) {
+        if (days != null && days < 1) {
+            throw new IllegalArgumentException("Points validity must be at least 1 day");
+        }
+        this.pointsValidityDays = days;
     }
 
     public GroupCategory addCategory(String categoryName) {
