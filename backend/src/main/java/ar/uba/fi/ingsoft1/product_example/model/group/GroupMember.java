@@ -30,6 +30,7 @@ import lombok.NoArgsConstructor;
 public class GroupMember {
 
     private static final Duration CONSECUTIVE_REJECTION_WINDOW = Duration.ofDays(5);
+    private static final int APPROVALS_TO_EXIT_REVIEW = 2;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -120,14 +121,8 @@ public class GroupMember {
     public int consecutiveRejections(Instant now) {
         Instant windowStart = now.minus(CONSECUTIVE_REJECTION_WINDOW);
 
-        List<TaskSubmission> deliveries = submissions.stream()
-                .filter(submission -> submission.getAppealOf() == null)
-                .filter(submission -> submission.getCreatedAt() != null)
-                .sorted(Comparator.comparing(TaskSubmission::getCreatedAt).reversed())
-                .toList();
-
         int consecutive = 0;
-        for (TaskSubmission delivery : deliveries) {
+        for (TaskSubmission delivery : resolvedDeliveriesNewestFirst()) {
             if (delivery.getCreatedAt().isBefore(windowStart)) {
                 break;
             }
@@ -140,6 +135,41 @@ public class GroupMember {
             }
         }
         return consecutive;
+    }
+
+    public int consecutiveApprovalsSinceUnderReview() {
+        if (!isUnderReview()) {
+            return 0;
+        }
+        int consecutive = 0;
+        for (TaskSubmission delivery : resolvedDeliveriesNewestFirst()) {
+            if (delivery.getCreatedAt().isBefore(underReviewSince)) {
+                break;
+            }
+            TaskSubmissionStatus outcome = effectiveOutcome(delivery);
+            if (outcome == TaskSubmissionStatus.REJECTED) {
+                break;
+            }
+            if (outcome == TaskSubmissionStatus.APPROVED) {
+                consecutive++;
+            }
+        }
+        return consecutive;
+    }
+
+    public int approvalsMissingToExitUnderReview() {
+        if (!isUnderReview()) {
+            return 0;
+        }
+        return Math.max(0, APPROVALS_TO_EXIT_REVIEW - consecutiveApprovalsSinceUnderReview());
+    }
+
+    private List<TaskSubmission> resolvedDeliveriesNewestFirst() {
+        return submissions.stream()
+                .filter(submission -> submission.getAppealOf() == null)
+                .filter(submission -> submission.getCreatedAt() != null)
+                .sorted(Comparator.comparing(TaskSubmission::getCreatedAt).reversed())
+                .toList();
     }
 
     private TaskSubmissionStatus effectiveOutcome(TaskSubmission delivery) {
