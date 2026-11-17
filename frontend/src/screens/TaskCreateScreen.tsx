@@ -29,7 +29,8 @@ const TaskFormSchema = z
     participantUsernames: z.array(z.string()),
   })
   .superRefine((value, ctx) => {
-    if (value.participantUsernames.length > Number(value.maxParticipants)) {
+    const maxParticipantsIsValid = /^[1-9]\d*$/.test(value.maxParticipants);
+    if (maxParticipantsIsValid && value.participantUsernames.length > Number(value.maxParticipants)) {
       ctx.addIssue({
         code: "custom",
         path: ["maxParticipants"],
@@ -233,11 +234,11 @@ export const TaskCreateScreen = () => {
                 <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
                 <formData.AppField
                   name="maxMembersPerSubmission"
-                  children={(field) => <field.NumberField label="Maximum members per submission:" />}
+                  children={(field) => <field.NumberField label="Maximum members per submission:" min={1} />}
                 />
                 <formData.AppField
                   name="maxParticipants"
-                  children={(field) => <field.NumberField label="Maximum participants:" />}
+                  children={(field) => <field.NumberField label="Maximum participants:" min={1} />}
                 />
                 <formData.AppField
                   name="participantUsernames"
@@ -317,7 +318,7 @@ export const TaskCreateScreen = () => {
                 />
                 <formData.AppField
                   name="initialValue"
-                  children={(field) => <field.NumberField label="Initial value:" />}
+                  children={(field) => <field.NumberField label="Initial value:" min={1} />}
                 />
                 <formData.AppField
                   name="categoryName"

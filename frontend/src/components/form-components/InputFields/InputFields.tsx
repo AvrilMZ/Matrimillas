@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type KeyboardEvent, useId } from "react";
 
 import { ErrorContainer } from "@/components/form-components/ErrorContainer/ErrorContainer";
 import { useFieldContext } from "@/config/form-context";
@@ -37,8 +37,25 @@ export const MonthDayField = ({ label }: { label: string }) => {
   );
 };
 
+const NON_NEGATIVE_BLOCKED_KEYS = ["-", "+", "e", "E", "."];
+
+const blockNonNegativeKeys = (event: KeyboardEvent<HTMLInputElement>) => {
+  if (NON_NEGATIVE_BLOCKED_KEYS.includes(event.key)) {
+    event.preventDefault();
+  }
+};
+
 export const NumberField = ({ label, min }: { label: string; min?: number }) => {
-  return <FieldWithType type="number" label={label} min={min} />;
+  const nonNegative = min !== undefined && min >= 0;
+  return (
+    <FieldWithType
+      type="number"
+      label={label}
+      min={min}
+      step={nonNegative ? 1 : undefined}
+      onKeyDown={nonNegative ? blockNonNegativeKeys : undefined}
+    />
+  );
 };
 
 export const FileField = ({ label, accept, multiple = false }: { label: string; accept?: string; multiple?: boolean }) => {
@@ -217,9 +234,11 @@ type FieldWithTypeProps = {
   pattern?: string;
   maxLength?: number;
   min?: number;
+  step?: number;
   inputMode?: "numeric";
   autoComplete?: string;
   formatValue?: (value: string) => string;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 };
 
 const FieldWithType = ({
@@ -229,9 +248,11 @@ const FieldWithType = ({
   pattern,
   maxLength,
   min,
+  step,
   inputMode,
   autoComplete,
   formatValue,
+  onKeyDown,
 }: FieldWithTypeProps) => {
   const id = useId();
   const field = useFieldContext<string>();
@@ -253,8 +274,10 @@ const FieldWithType = ({
           pattern={pattern}
           maxLength={maxLength}
           min={min}
+          step={step}
           inputMode={inputMode}
           autoComplete={autoComplete}
+          onKeyDown={onKeyDown}
           onBlur={field.handleBlur}
           onChange={(e) => field.handleChange(formatValue ? formatValue(e.target.value) : e.target.value)}
         />
