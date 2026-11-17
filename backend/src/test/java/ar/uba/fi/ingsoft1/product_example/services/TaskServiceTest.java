@@ -16,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException
 import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.events.SubmissionApprovedEvent;
 import ar.uba.fi.ingsoft1.product_example.events.SubmissionRejectedEvent;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionReviewRequestedEvent;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
@@ -887,6 +888,7 @@ class TaskServiceTest {
         assertEquals(TASK_ID, result.taskId());
         assertEquals("user_1", result.submittedByUsername());
         verify(submissionRepository, times(2)).save(any(TaskSubmission.class));
+        verify(eventPublisher).publishEvent(any(SubmissionReviewRequestedEvent.class));
     }
 
     @Test
@@ -927,6 +929,7 @@ class TaskServiceTest {
                         .toList());
         assertTrue(task.isPointsDistributed());
         verify(taskRepository).save(task);
+        verify(eventPublisher, never()).publishEvent(any(SubmissionReviewRequestedEvent.class));
     }
 
     @Test
@@ -1435,6 +1438,7 @@ class TaskServiceTest {
         assertEquals("It is clean", result.comment());
         verify(submissionRepository).save(argThat(saved -> saved.getAppealOf() == original));
         verify(fileService, never()).storeFile(any(), any(), any());
+        verify(eventPublisher).publishEvent(any(SubmissionReviewRequestedEvent.class));
     }
 
     @Test
