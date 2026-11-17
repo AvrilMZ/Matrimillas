@@ -14,6 +14,8 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionApprovedEvent;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionRejectedEvent;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
@@ -88,6 +90,7 @@ class TaskServiceTest {
     private TaskManagementService taskManagementService;
     private TaskPointsService taskPointsService;
     private TaskValuationService taskValuationService;
+    private ApplicationEventPublisher eventPublisher;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -104,7 +107,7 @@ class TaskServiceTest {
         historicalTaskValuationRepository = mock();
         taskParticipantRepository = mock();
         bonusRuleRepository = mock();
-        ApplicationEventPublisher eventPublisher = mock();
+        eventPublisher = mock();
         when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(anyLong())).thenReturn(List.of());
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
@@ -1349,6 +1352,45 @@ class TaskServiceTest {
                         .toList());
         verify(reviewRepository).save(any());
         verify(taskRepository).save(task);
+        verify(eventPublisher).publishEvent(any(SubmissionApprovedEvent.class));
+    }
+
+    @Test
+    void rejectingSubmissionPublishesRejectedEvent() throws Exception {
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))
+                .thenReturn(false);
+        when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(submission)).thenReturn(submission);
+
+        taskService.reviewSubmission(
+                SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.REJECTED, "Not clean"), REVIEWER);
+
+        verify(eventPublisher).publishEvent(any(SubmissionRejectedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(SubmissionApprovedEvent.class));
+    }
+
+    @Test
+    void partialApprovalDoesNotPublishAnyEvent() throws Exception {
+        var secondReviewerUser = new User("user_4", "Second", "second@example.com", "password", UserRole.USER, null);
+        group.addMember(secondReviewerUser, GroupRole.REVIEWER);
+        ReflectionTestUtils.setField(task, "approvalMethod", ApprovalMethod.ALL_REVIEWERS_APPROVED);
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))
+                .thenReturn(false);
+        when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(submission)).thenReturn(submission);
+
+        taskService.reviewSubmission(
+                SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER);
+
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     /* ====== RE-REVIEW OF REJECTED SUBMISSIONS TESTS - SCRUM-23 ====== */
