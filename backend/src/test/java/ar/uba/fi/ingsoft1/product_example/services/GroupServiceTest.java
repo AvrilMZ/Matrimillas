@@ -55,7 +55,7 @@ class GroupServiceTest {
 
     private GroupRepository groupRepository;
     private GroupMemberRepository groupMemberRepository;
-    private UserServiceImpl userService;
+    private UserService userService;
     private GroupInvitationService groupInvitationService;
 
     private GroupServiceImpl groupService;

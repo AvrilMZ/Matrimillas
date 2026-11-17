@@ -97,7 +97,7 @@ class TaskServiceTest {
         reviewRepository = mock();
         groupMemberRepository = mock();
         fileService = mock();
-        UserServiceImpl userService = mock();
+        UserService userService = mock();
         PointMovementService pointMovementService = mock();
         taskValuationRepository = mock();
         historicalTaskValuationRepository = mock();
