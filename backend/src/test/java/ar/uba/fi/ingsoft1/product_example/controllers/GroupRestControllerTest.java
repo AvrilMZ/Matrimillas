@@ -12,7 +12,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
@@ -35,7 +37,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -411,14 +412,17 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void inviteMemberWithoutPermissionReturnsForbidden() throws Exception {
-        doThrow(new AccessDeniedException("Only a group administrator can invite members"))
+        doThrow(new InsufficientGroupPermissionsException("Only a group administrator can invite members"))
                 .when(groupService)
                 .inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER);
 
         MockHttpServletRequestBuilder request =
                 postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER_USERNAME + "\"}");
 
-        mockMvc.perform(request).andExpect(status().isForbidden());
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.detail").value("Only a group administrator can invite members"));
     }
 
     /**
@@ -451,6 +455,120 @@ class GroupRestControllerTest {
         mockMvc.perform(get("/groups/invitations/some-token")).andExpect(status().isOk());
 
         verify(groupInvitationService).getInvitationDetails("some-token");
+    }
+
+    /* ====== INVITATION ERROR MAPPING TESTS - SCRUM-67 ====== */
+
+    private static final String INVITATION_TOKEN = "some-token";
+    private static final String INVITATION_DETAILS_URL = "/groups/invitations/" + INVITATION_TOKEN;
+    private static final String ACCEPT_INVITATION_URL = INVITATION_DETAILS_URL + "/accept";
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void inviteExistingMemberReturnsConflict() throws Exception {
+        doThrow(new ConflictException("The user already belongs to the group"))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        mockMvc.perform(postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER_USERNAME + "\"}"))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.status").value(409),
+                        jsonPath("$.detail").value("The user already belongs to the group"));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void inviteUserWithPendingInvitationReturnsConflict() throws Exception {
+        doThrow(new ConflictException("There is already an active invitation for the user"))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        mockMvc.perform(postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER_USERNAME + "\"}"))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.status").value(409),
+                        jsonPath("$.detail").value("There is already an active invitation for the user"));
+    }
+
+    @Test
+    void getUnknownInvitationDetailsReturnsNotFound() throws Exception {
+        when(groupInvitationService.getInvitationDetails(INVITATION_TOKEN))
+                .thenThrow(new NoSuchEntityException("hash", "Invitation not found"));
+
+        mockMvc.perform(get(INVITATION_DETAILS_URL))
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$.status").value(404),
+                        jsonPath("$.detail").value("Invitation not found"));
+    }
+
+    @Test
+    void getExpiredInvitationDetailsReturnsGone() throws Exception {
+        when(groupInvitationService.getInvitationDetails(INVITATION_TOKEN))
+                .thenThrow(new InvitationNoLongerValidException());
+
+        mockMvc.perform(get(INVITATION_DETAILS_URL))
+                .andExpectAll(
+                        status().isGone(),
+                        jsonPath("$.status").value(410),
+                        jsonPath("$.detail").value("The invitation has expired or has already been accepted"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptUnknownInvitationReturnsNotFound() throws Exception {
+        doThrow(new NoSuchEntityException("hash", "Invitation not found"))
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$.status").value(404),
+                        jsonPath("$.detail").value("Invitation not found"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptInvitationForAnotherUserReturnsForbidden() throws Exception {
+        doThrow(new MissingPermissionsException("The invitation does not correspond to the authenticated user"))
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.status").value(403),
+                        jsonPath("$.detail").value("The invitation does not correspond to the authenticated user"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptInvitationWhenAlreadyAMemberReturnsConflict() throws Exception {
+        doThrow(new ConflictException("The user already belongs to the group"))
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.status").value(409),
+                        jsonPath("$.detail").value("The user already belongs to the group"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptExpiredInvitationReturnsGone() throws Exception {
+        doThrow(new InvitationNoLongerValidException())
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isGone(),
+                        jsonPath("$.status").value(410),
+                        jsonPath("$.detail").value("The invitation has expired or has already been accepted"));
     }
 
     /* ====== MEMBER ROLE TESTS ====== */

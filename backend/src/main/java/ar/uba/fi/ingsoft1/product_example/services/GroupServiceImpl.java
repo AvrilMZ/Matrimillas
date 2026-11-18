@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -19,10 +20,8 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -277,7 +276,8 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public void inviteMember(long groupId, Long inviterId, Long invitedId)
-            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException {
+            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException,
+                    ConflictException {
         groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         GroupMember inviter = groupMemberRepository
                 .findByGroupIdAndUserIdAndActiveTrue(groupId, inviterId)
@@ -290,8 +290,7 @@ public class GroupServiceImpl implements GroupService {
 
         User invitedUser = userService.findById(invitedId);
         if (groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(groupId, invitedId)) {
-            // FIXME use a domain exception
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
+            throw new ConflictException("The user already belongs to the group");
         }
 
         groupInvitationService.createInvite(inviter, invitedUser);

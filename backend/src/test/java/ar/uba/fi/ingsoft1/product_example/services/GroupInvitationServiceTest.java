@@ -11,10 +11,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupInvitation;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
+import ar.uba.fi.ingsoft1.product_example.model.group.InvitationNoLongerValidException;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
@@ -25,9 +29,7 @@ import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Unit Tests
@@ -152,10 +154,10 @@ class GroupInvitationServiceTest {
         when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(aPendingInvitation()));
         when(groupMemberRepository.findByGroupIdAndUserId(GROUP_ID, INVITED)).thenReturn(Optional.of(alreadyMember));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));
+        ConflictException exception =
+                assertThrows(ConflictException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals("The user already belongs to the group", exception.getMessage());
         verify(groupMemberRepository, never()).save(any(GroupMember.class));
     }
 
@@ -171,5 +173,76 @@ class GroupInvitationServiceTest {
         assertTrue(formerMember.isActive());
         assertEquals(GroupRole.MEMBER, formerMember.getRole());
         verify(groupMemberRepository).save(formerMember);
+    }
+
+    /* ====== DOMAIN ERROR TESTS - SCRUM-67 ====== */
+
+    @Test
+    void createInviteWhenThereIsAPendingInvitationIsRejected() {
+        when(invitationRepository.existsPendingInvitation(eq(GROUP_ID), eq(INVITED), any(Instant.class)))
+                .thenReturn(true);
+
+        ConflictException exception =
+                assertThrows(ConflictException.class, () -> invitationService.createInvite(inviter, invitedUser));
+
+        assertEquals("There is already an active invitation for the user", exception.getMessage());
+        verify(invitationRepository, never()).save(any(GroupInvitation.class));
+        verify(mailService, never()).sendInvitation(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void getInvitationDetailsWithUnknownTokenIsNotFound() {
+        when(invitationRepository.findByTokenHash(anyString())).thenReturn(Optional.empty());
+
+        NoSuchEntityException exception =
+                assertThrows(NoSuchEntityException.class, () -> invitationService.getInvitationDetails(RAW_TOKEN));
+
+        assertEquals("Invitation not found", exception.getMessage());
+    }
+
+    @Test
+    void getInvitationDetailsOfExpiredInvitationIsNoLongerValid() {
+        GroupInvitation expired = new GroupInvitation(
+                inviter, invitedUser, "token-hash", Instant.now().minus(Duration.ofDays(1)));
+        when(invitationRepository.findByTokenHash(anyString())).thenReturn(Optional.of(expired));
+
+        InvitationNoLongerValidException exception = assertThrows(
+                InvitationNoLongerValidException.class, () -> invitationService.getInvitationDetails(RAW_TOKEN));
+
+        assertEquals("The invitation has expired or has already been accepted", exception.getMessage());
+    }
+
+    @Test
+    void acceptInvitationWithUnknownTokenIsNotFound() {
+        when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.empty());
+
+        NoSuchEntityException exception =
+                assertThrows(NoSuchEntityException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));
+
+        assertEquals("Invitation not found", exception.getMessage());
+    }
+
+    @Test
+    void acceptAlreadyAcceptedInvitationIsNoLongerValid() {
+        GroupInvitation accepted = aPendingInvitation();
+        accepted.accept(Instant.now());
+        when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(accepted));
+
+        InvitationNoLongerValidException exception = assertThrows(
+                InvitationNoLongerValidException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITED));
+
+        assertEquals("The invitation has expired or has already been accepted", exception.getMessage());
+        verify(groupMemberRepository, never()).save(any(GroupMember.class));
+    }
+
+    @Test
+    void acceptInvitationAddressedToAnotherUserIsForbidden() {
+        when(invitationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(aPendingInvitation()));
+
+        MissingPermissionsException exception = assertThrows(
+                MissingPermissionsException.class, () -> invitationService.acceptInvitation(RAW_TOKEN, INVITER));
+
+        assertEquals("The invitation does not correspond to the authenticated user", exception.getMessage());
+        verify(groupMemberRepository, never()).save(any(GroupMember.class));
     }
 }

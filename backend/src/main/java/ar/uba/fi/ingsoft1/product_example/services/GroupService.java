@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -47,7 +48,8 @@ public interface GroupService {
             throws GroupNotFoundException, MissingPermissionsException;
 
     void inviteMember(long groupId, Long inviterId, Long invitedId)
-            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException;
+            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException,
+                    ConflictException;
 
     GroupCategoryDTO createGroupCategoryAsDTO(long groupId, CreateGroupCategoryDTO groupCategoryDTO, Long creatorId)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException;

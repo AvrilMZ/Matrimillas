@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.controllers;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
@@ -7,6 +8,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotKickSelfException;
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotLeaveGroupException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.group.InvitationNoLongerValidException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
@@ -150,7 +152,7 @@ class GroupRestController {
                     long groupId,
             @Valid @RequestBody InvitationRequestDTO data,
             @AuthenticationPrincipal JwtUserDetails user)
-            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException {
+            throws GroupNotFoundException, MissingPermissionsException, UserNotFoundException, ConflictException {
         groupService.inviteMember(groupId, user.userId(), userService.getUserIdByIdentifier(data.recipientName()));
     }
 
@@ -168,7 +170,8 @@ class GroupRestController {
             content = @Content(schema = @Schema(implementation = InvitationDetailsDTO.class)))
     @ApiResponse(responseCode = "404", description = "Invitation not found")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
-    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) throws UserNotFoundException {
+    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token)
+            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException {
         return groupInvitationService.getInvitationDetails(token);
     }
 
@@ -187,7 +190,8 @@ class GroupRestController {
     @ApiResponse(responseCode = "409", description = "User already belongs to the group")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
     public void acceptInvitation(@PathVariable String token, @AuthenticationPrincipal JwtUserDetails user)
-            throws UserNotFoundException {
+            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException,
+                    MissingPermissionsException, ConflictException {
         groupInvitationService.acceptInvitation(token, user.userId());
     }
 

@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.config;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.*;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.InvalidDateRangeException;
+import ar.uba.fi.ingsoft1.product_example.model.group.InvitationNoLongerValidException;
 import ar.uba.fi.ingsoft1.product_example.model.task.DueDateInvalidException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.PasswordReuseException;
@@ -253,6 +254,20 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
                             schema = @Schema(implementation = MissingPermissionsProblemDetail.class)))
     public ProblemDetail handleMissingPermissions(MissingPermissionsException e) {
         var problem = new MissingPermissionsProblemDetail();
+        problem.setDetail(e.getMessage());
+        return problem;
+    }
+
+    @ExceptionHandler(InvitationNoLongerValidException.class)
+    @ApiResponse(
+            responseCode = "410",
+            description = "The invitation has expired or has already been accepted",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = InvitationNoLongerValidProblemDetail.class)))
+    public ProblemDetail handleInvitationNoLongerValid(InvitationNoLongerValidException e) {
+        var problem = new InvitationNoLongerValidProblemDetail();
         problem.setDetail(e.getMessage());
         return problem;
     }
