@@ -3,19 +3,11 @@ export type MemberOption = {
   displayName?: string;
 };
 
-/**
- * Combina los miembros del grupo (que solo traen username) con los display names
- * que expone el leaderboard. Si el leaderboard no cargó, se muestran sin display name.
- */
-export const toMemberOptions = (
-  members: Array<{ username?: string }>,
-  profiles: Array<{ username?: string; displayName?: string }> = [],
-): MemberOption[] => {
-  const displayNames = new Map(profiles.map((profile) => [profile.username, profile.displayName]));
-  return members.flatMap((member) =>
-    member.username ? [{ username: member.username, displayName: displayNames.get(member.username) }] : [],
+/** Convierte los miembros del grupo en opciones del selector, sin combinar otras fuentes. */
+export const toMemberOptions = (members: Array<{ username?: string; displayName?: string }>): MemberOption[] =>
+  members.flatMap((member) =>
+    member.username ? [{ username: member.username, displayName: member.displayName }] : [],
   );
-};
 
 export const matchesMember = (member: MemberOption, query: string) => {
   const needle = query.trim().toLowerCase();

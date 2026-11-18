@@ -72,7 +72,7 @@ describe("TaskDetails participants", () => {
   test("participants can submit the task", () => {
     renderDetails({
       task: createTask({
-        participants: [{ username: "bob", pointsAwarded: 0 }],
+        participants: [{ username: "bob", displayName: "Bob Builder", pointsAwarded: 0 }],
       }),
     });
 
@@ -81,11 +81,21 @@ describe("TaskDetails participants", () => {
     expect(screen.getByRole("button", { name: "Submit task" })).toBeEnabled();
   });
 
+  test("shows participant display names returned by the tasks endpoint", () => {
+    renderDetails({
+      task: createTask({
+        participants: [{ username: "bob", displayName: "Bob Builder", pointsAwarded: 3 }],
+      }),
+    });
+
+    expect(screen.getByText("Bob Builder (3 points)")).toBeVisible();
+  });
+
   test("non-participants cannot join or submit a full task", () => {
     renderDetails({
       task: createTask({
         maxParticipants: 1,
-        participants: [{ username: "alice", pointsAwarded: 0 }],
+        participants: [{ username: "alice", displayName: "Alice Liddell", pointsAwarded: 0 }],
       }),
     });
 
@@ -109,7 +119,10 @@ describe("TaskDetails participants", () => {
 
   test("the assign picker only offers members that are not participants yet", () => {
     renderDetails({
-      task: createTask({ maxParticipants: 3, participants: [{ username: "bob", pointsAwarded: 0 }] }),
+      task: createTask({
+        maxParticipants: 3,
+        participants: [{ username: "bob", displayName: "Bob Builder", pointsAwarded: 0 }],
+      }),
       currentUsername: "alice",
       canAssignOthers: true,
     });

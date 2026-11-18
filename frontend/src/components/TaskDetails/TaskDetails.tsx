@@ -11,7 +11,7 @@ type TaskDetailsProps = {
   task: TaskDTO;
   titleAction?: ReactNode;
   currentUsername: string;
-  members: { username?: string; displayName?: string; role?: "ADMIN" | "REVIEWER" | "MEMBER" }[];
+  members: { username?: string; role?: "ADMIN" | "REVIEWER" | "MEMBER" }[];
   canAssignOthers: boolean;
   assignmentPending: boolean;
   onJoin: () => void;
@@ -91,7 +91,6 @@ export const TaskDetails = ({
   const hasAppliedBonus = appliedRuleNames.length > 0 && finalValue !== baseValue;
   const assignableMembers = toMemberOptions(
     members.filter((member) => !task.participants.some((participant) => participant.username === member.username)),
-    members,
   );
   const freeSpots = Math.max(0, task.maxParticipants - task.participants.length);
 
@@ -181,7 +180,7 @@ export const TaskDetails = ({
           <span>
             {hasParticipants
               ? task.participants
-                  .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
+                  .map((participant) => `${participant.displayName} (${participant.pointsAwarded} points)`)
                   .join(", ")
               : "No participants yet. Group members can join."}
           </span>

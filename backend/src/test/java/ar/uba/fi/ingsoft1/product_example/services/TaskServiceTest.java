@@ -439,6 +439,11 @@ class TaskServiceTest {
         assertEquals(
                 List.of(creator.getUser().getUsername(), reviewer.getUser().getUsername()),
                 result.participants().stream().map(TaskParticipantDTO::username).toList());
+        assertEquals(
+                List.of("Creator", "Reviewer"),
+                result.participants().stream()
+                        .map(TaskParticipantDTO::displayName)
+                        .toList());
         assertEquals(2, result.maxParticipants());
     }
 

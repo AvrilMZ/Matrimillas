@@ -4,7 +4,6 @@ import { useLocation, useParams } from "wouter";
 import {
   assignParticipant,
   getGetTasksForGroupQueryKey,
-  useGetLeaderboard,
   useGetMembers,
   useGetTasksForGroup,
   useGetUser,
@@ -28,8 +27,6 @@ export const TaskDetailsScreen = () => {
 
   const tasksQuery = useGetTasksForGroup(groupId, {}, { fetcher: orvalFetcher });
   const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
-  // Solo para mostrar display names en el selector; si falla, se usan los usernames.
-  const leaderboardQuery = useGetLeaderboard(groupId, { fetcher: orvalFetcher });
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const assignmentMutation = useMutation({
     mutationFn: (username?: string) =>
@@ -82,13 +79,6 @@ export const TaskDetailsScreen = () => {
   }
 
   const currentUsername = userQuery.data.data.username ?? "";
-  const displayNames = new Map(
-    (leaderboardQuery.data?.data ?? []).map((entry) => [entry.username, entry.displayName]),
-  );
-  const members = membersQuery.data.data.map((member) => ({
-    ...member,
-    displayName: member.username ? displayNames.get(member.username) : undefined,
-  }));
 
   return (
     <CommonLayout>
@@ -97,7 +87,7 @@ export const TaskDetailsScreen = () => {
           task={task}
           titleAction={task.status !== "DELETED" && <FavoriteButton groupId={groupId} taskId={task.taskId} />}
           currentUsername={currentUsername}
-          members={members}
+          members={membersQuery.data.data}
           canAssignOthers={task.creatorUsername === currentUsername}
           assignmentPending={assignmentMutation.isPending}
           onJoin={() => assignmentMutation.mutate()}

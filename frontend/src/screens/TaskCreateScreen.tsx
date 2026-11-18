@@ -2,14 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
-import {
-  useCreateTask,
-  useGetCategories,
-  useGetFavorites,
-  useGetLeaderboard,
-  useGetMembers,
-  useGetUser,
-} from "@/api/model";
+import { useCreateTask, useGetCategories, useGetFavorites, useGetMembers, useGetUser } from "@/api/model";
 import { FavoriteTaskDTO, TaskDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { MemberPicker } from "@/components/MemberPicker/MemberPicker";
@@ -73,9 +66,7 @@ export const TaskCreateScreen = () => {
   const membersQuery = useGetMembers(Number(id), { fetcher: orvalFetcher });
   const favoritesQuery = useGetFavorites(Number(id), { fetcher: orvalFetcher });
   const favorites = favoritesQuery.data?.data ?? [];
-  // El leaderboard trae el display name de cada miembro; si falla, se muestran solo los usernames.
-  const leaderboardQuery = useGetLeaderboard(Number(id), { fetcher: orvalFetcher });
-  const memberOptions = toMemberOptions(membersQuery.data?.data ?? [], leaderboardQuery.data?.data);
+  const memberOptions = toMemberOptions(membersQuery.data?.data ?? []);
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const currentUsername = userQuery.data?.data.username;
   const isAdmin =
