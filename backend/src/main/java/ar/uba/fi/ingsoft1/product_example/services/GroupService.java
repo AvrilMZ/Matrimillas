@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface GroupService {
+    Optional<Group> findById(long groupId);
+
     GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException;
 
     GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException;
@@ -57,5 +59,8 @@ public interface GroupService {
                     AdminRoleConflictException;
 
     void changeDebtLimit(long groupId, long userId, int debtLimit)
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException;
+
+    void changePointsValidity(long groupId, long userId, Integer days)
             throws GroupNotFoundException, MissingPermissionsException, ConflictException;
 }

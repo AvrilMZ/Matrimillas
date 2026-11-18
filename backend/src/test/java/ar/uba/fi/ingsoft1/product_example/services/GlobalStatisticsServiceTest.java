@@ -37,7 +37,7 @@ class GlobalStatisticsServiceTest {
     private PointMovementRepository pointMovementRepository;
 
     @InjectMocks
-    private GlobalStatisticsService globalStatisticsService;
+    private GlobalStatisticsServiceImpl globalStatisticsService;
 
     @Test
     void returnsOnlyAggregatedPlatformStatistics() {

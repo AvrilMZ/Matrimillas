@@ -48,11 +48,11 @@ class TransferServiceTest {
     private static final Long ANA_ID = 10L;
     private static final Long BOB_ID = 11L;
 
-    private GroupServiceImpl groupService;
+    private GroupService groupService;
     private GroupMemberRepository groupMemberRepository;
     private UserRepository userRepository;
     private PointTransferRepository transferRepository;
-    private UserServiceImpl userService;
+    private UserService userService;
     private PointMovementService pointMovementService;
     private GroupMemberSettlementService settlementService;
     private DebtAlertService debtAlertService;

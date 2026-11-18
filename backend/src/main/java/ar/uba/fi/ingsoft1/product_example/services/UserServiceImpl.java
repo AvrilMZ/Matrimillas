@@ -80,7 +80,8 @@ class UserServiceImpl implements UserService {
         return findByIdentifier(identifier).map(User::getId).orElseThrow(() -> new UserNotFoundException(identifier));
     }
 
-    User findById(Long id) throws UserNotFoundException {
+    @Override
+    public User findById(Long id) throws UserNotFoundException {
         return userRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(() -> new UserNotFoundException(id));
     }
 
@@ -100,7 +101,8 @@ class UserServiceImpl implements UserService {
         return userRepository.findByIdAndDeletedAtIsNull(userId).map(UserDTO::new);
     }
 
-    Optional<User> findByUsername(String username) {
+    @Override
+    public Optional<User> findByUsername(String username) {
         return userRepository.findByUsernameAndDeletedAtIsNull(username);
     }
 

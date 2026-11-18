@@ -8,6 +8,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.AdminRoleConflictException
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotKickSelfException;
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotLeaveGroupException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
+import ar.uba.fi.ingsoft1.product_example.model.group.InvitationNoLongerValidException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.UserNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.schemas.group.*;
@@ -168,8 +169,10 @@ class GroupRestController {
             description = "Invitation details returned",
             content = @Content(schema = @Schema(implementation = InvitationDetailsDTO.class)))
     @ApiResponse(responseCode = "404", description = "Invitation not found")
+    @ApiResponse(responseCode = "409", description = "The group is dissolved")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
-    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token) throws UserNotFoundException {
+    public InvitationDetailsDTO getInvitationDetails(@PathVariable String token)
+            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException, ConflictException {
         return groupInvitationService.getInvitationDetails(token);
     }
 
@@ -188,7 +191,8 @@ class GroupRestController {
     @ApiResponse(responseCode = "409", description = "User already belongs to the group")
     @ApiResponse(responseCode = "410", description = "Invitation expired or already accepted")
     public void acceptInvitation(@PathVariable String token, @AuthenticationPrincipal JwtUserDetails user)
-            throws UserNotFoundException {
+            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException,
+                    MissingPermissionsException, ConflictException {
         groupInvitationService.acceptInvitation(token, user.userId());
     }
 
@@ -290,5 +294,24 @@ class GroupRestController {
             @AuthenticationPrincipal JwtUserDetails user)
             throws GroupNotFoundException, MissingPermissionsException, ConflictException {
         groupService.changeDebtLimit(groupId, user.userId(), data.debtLimit());
+    }
+
+    @PatchMapping("/{groupId}/points-validity")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Set how many days the group's points remain valid",
+            description = "Send a positive number of days, or null to use the application's default points validity"
+                    + " (app.points.validity)")
+    @ApiResponse(responseCode = "204", description = "Points validity updated")
+    @ApiResponse(responseCode = "400", description = "The request body is invalid")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not the group administrator")
+    @ApiResponse(responseCode = "404", description = "Group not found")
+    public void changePointsValidity(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    long groupId,
+            @Valid @NotNull @RequestBody PointsValidityUpdateDTO data,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
+        groupService.changePointsValidity(groupId, user.userId(), data.pointsValidityDays());
     }
 }

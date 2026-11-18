@@ -21,6 +21,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DuplicateEntityProblemDetail,
   EntityNotFoundProblemDetail,
   GroupLeavePreviewDTO,
   InvalidCredentialsProblemDetail,
@@ -55,10 +56,15 @@ export type getLeavePreviewResponse404 = {
   status: 404
 }
 
+export type getLeavePreviewResponse409 = {
+  data: DuplicateEntityProblemDetail
+  status: 409
+}
+
 export type getLeavePreviewResponseSuccess = (getLeavePreviewResponse200) & {
   headers: Headers;
 };
-export type getLeavePreviewResponseError = (getLeavePreviewResponse400 | getLeavePreviewResponse401 | getLeavePreviewResponse403 | getLeavePreviewResponse404) & {
+export type getLeavePreviewResponseError = (getLeavePreviewResponse400 | getLeavePreviewResponse401 | getLeavePreviewResponse403 | getLeavePreviewResponse404 | getLeavePreviewResponse409) & {
   headers: Headers;
 };
 
@@ -109,7 +115,7 @@ export const getGetLeavePreviewQueryKey = (groupId: number,) => {
     }
 
 
-export const getGetLeavePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetLeavePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }>(groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -128,10 +134,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetLeavePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getLeavePreview>>>
-export type GetLeavePreviewQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+export type GetLeavePreviewQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
 
 
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getLeavePreview>>,
@@ -141,7 +147,7 @@ export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePre
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getLeavePreview>>,
@@ -151,7 +157,7 @@ export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePre
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -159,7 +165,7 @@ export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePre
  * @summary Get the points the current user would lose when leaving
  */
 
-export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }>(
+export function useGetLeavePreview<TData = Awaited<ReturnType<typeof getLeavePreview>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeavePreview>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

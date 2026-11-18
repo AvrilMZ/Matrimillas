@@ -11,6 +11,9 @@
   ],
   "tags": [
     {
+      "name": "Admin Audit Log"
+    },
+    {
       "name": "Admin Statistics"
     },
     {
@@ -99,7 +102,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -457,16 +460,16 @@
             }
           },
           "409": {
-            "description": "The request conflicts with the current state of the resource",
+            "description": "Entity already exists",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             },
             "x-exception-class": [
-              "ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
             ]
           },
           "201": {
@@ -702,7 +705,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -807,7 +810,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -899,16 +902,16 @@
             }
           },
           "409": {
-            "description": "The request conflicts with the current state of the resource",
+            "description": "Entity already exists",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             },
             "x-exception-class": [
-              "ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
             ]
           },
           "404": {
@@ -1004,7 +1007,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -1617,7 +1620,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -1798,7 +1801,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -1899,7 +1902,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -1986,6 +1989,16 @@
               }
             }
           },
+          "409": {
+            "description": "User already belongs to the group or has a pending invitation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Group or user not found",
             "content": {
@@ -2008,9 +2021,6 @@
           },
           "202": {
             "description": "Invitation accepted"
-          },
-          "409": {
-            "description": "User already belongs to the group or has a pending invitation"
           },
           "401": {
             "description": "Authentication is required",
@@ -2146,16 +2156,16 @@
             }
           },
           "409": {
-            "description": "The request conflicts with the current state of the resource",
+            "description": "Entity already exists",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             },
             "x-exception-class": [
-              "ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
             ]
           },
           "404": {
@@ -2330,16 +2340,16 @@
             }
           },
           "409": {
-            "description": "The request conflicts with the current state of the resource",
+            "description": "Entity already exists",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             },
             "x-exception-class": [
-              "ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
             ]
           },
           "404": {
@@ -2565,6 +2575,16 @@
               }
             }
           },
+          "409": {
+            "description": "The user administers a group and must transfer ownership or dissolve it first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
+                }
+              }
+            }
+          },
           "404": {
             "description": "User no longer exists",
             "content": {
@@ -2637,7 +2657,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -2836,6 +2856,102 @@
         ]
       }
     },
+    "/groups/{groupId}/points-validity": {
+      "patch": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Set how many days the group's points remain valid",
+        "description": "Send a positive number of days, or null to use the application's default points validity (app.points.validity)",
+        "operationId": "changePointsValidity",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "Unique identifier of the group",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointsValidityUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "The request body is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Entity already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
+                }
+              }
+            },
+            "x-exception-class": [
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
+            ]
+          },
+          "404": {
+            "description": "Group not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityNotFoundProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have permission",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Points validity updated"
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuthentication": []
+          }
+        ]
+      }
+    },
     "/groups/{groupId}/members/{username}": {
       "delete": {
         "tags": [
@@ -2882,7 +2998,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -3076,6 +3192,19 @@
               }
             }
           },
+          "409": {
+            "description": "Entity already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
+                }
+              }
+            },
+            "x-exception-class": [
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
+            ]
+          },
           "404": {
             "description": "Group not found",
             "content": {
@@ -3240,7 +3369,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -3331,16 +3460,16 @@
             }
           },
           "409": {
-            "description": "The request conflicts with the current state of the resource",
+            "description": "Entity already exists",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             },
             "x-exception-class": [
-              "ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException"
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
             ]
           },
           "404": {
@@ -3434,7 +3563,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -4006,6 +4135,19 @@
               }
             }
           },
+          "409": {
+            "description": "Entity already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
+                }
+              }
+            },
+            "x-exception-class": [
+              "ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException"
+            ]
+          },
           "404": {
             "description": "Group not found",
             "content": {
@@ -4561,6 +4703,65 @@
         ]
       }
     },
+    "/admin/audit-log": {
+      "get": {
+        "tags": [
+          "Admin Audit Log"
+        ],
+        "summary": "Get platform audit log (superadmin only)",
+        "operationId": "getAuditLog",
+        "responses": {
+          "400": {
+            "description": "The request is invalid or malformed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Audit log entries returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogEntryDTO"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have permission",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCredentialsProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuthentication": []
+          }
+        ]
+      }
+    },
     "/groups/{groupId}/members/me": {
       "delete": {
         "tags": [
@@ -4607,7 +4808,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictProblemDetail"
+                  "$ref": "#/components/schemas/DuplicateEntityProblemDetail"
                 }
               }
             }
@@ -4735,40 +4936,6 @@
           }
         ]
       }
-    },
-    "/admin/audit-log": {
-      "get": {
-        "tags": [
-          "Admin Audit Log"
-        ],
-        "summary": "Get platform audit log (superadmin only)",
-        "operationId": "getAuditLog",
-        "responses": {
-          "200": {
-            "description": "Audit log entries returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AuditLogEntryDTO"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Superadmin permission required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissingPermissionsProblemDetail"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -4887,6 +5054,39 @@
             "description": "Validation errors grouped by request field",
             "items": {
               "$ref": "#/components/schemas/ValidationError"
+            }
+          }
+        }
+      },
+      "DuplicateEntityProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "enum": [
+              "urn:product-example:problem:duplicate-entity"
+            ],
+            "example": "urn:product-example:problem:duplicate-entity"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
             }
           }
         }
@@ -5472,6 +5672,10 @@
             "type": "string",
             "description": "Username of the assigned group member"
           },
+          "displayName": {
+            "type": "string",
+            "description": "Display name of the assigned group member"
+          },
           "pointsAwarded": {
             "type": "number",
             "format": "double",
@@ -5479,6 +5683,7 @@
           }
         },
         "required": [
+          "displayName",
           "pointsAwarded",
           "username"
         ]
@@ -5608,6 +5813,13 @@
             "description": "Maximum points a member of the group can owe",
             "example": 50,
             "minimum": 0
+          },
+          "pointsValidityDays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of days earned points remain valid; null means the application's default points validity (app.points.validity) applies",
+            "example": 30,
+            "minimum": 1
           }
         }
       },
@@ -6460,6 +6672,19 @@
           }
         }
       },
+      "PointsValidityUpdateDTO": {
+        "type": "object",
+        "description": "Number of days earned points remain valid in a group",
+        "properties": {
+          "pointsValidityDays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Days earned points remain valid; null means the application's default points validity (app.points.validity) applies",
+            "example": 30,
+            "minimum": 1
+          }
+        }
+      },
       "UpdateMemberRoleDTO": {
         "type": "object",
         "description": "Role to assign to a group member",
@@ -6595,7 +6820,8 @@
             "type": "string",
             "enum": [
               "ACTIVE",
-              "SUSPENDED"
+              "SUSPENDED",
+              "DELETED"
             ]
           },
           "birthDate": {
@@ -6910,7 +7136,8 @@
             "type": "string",
             "enum": [
               "ACTIVE",
-              "SUSPENDED"
+              "SUSPENDED",
+              "DELETED"
             ]
           }
         }

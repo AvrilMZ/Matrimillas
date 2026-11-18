@@ -27,11 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TransferServiceImpl implements TransferService {
 
-    private final GroupServiceImpl groupService;
+    private final GroupService groupService;
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final PointTransferRepository transferRepository;
-    private final UserServiceImpl userService;
+    private final UserService userService;
     private final PointMovementService pointMovementService;
     private final GroupMemberSettlementService settlementService;
     private final DebtAlertService debtAlertService;

@@ -12,7 +12,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
+import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.SecurityConfig;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
@@ -35,7 +37,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -71,6 +72,7 @@ class GroupRestControllerTest {
     private static final String INVITATIONS_URL = "/groups/1/invitations";
     private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER_USERNAME;
     private static final String DEBT_LIMIT_URL = "/groups/1/debt-limit";
+    private static final String POINTS_VALIDITY_URL = "/groups/1/points-validity";
 
     @Autowired
     private MockMvc mockMvc;
@@ -115,7 +117,7 @@ class GroupRestControllerTest {
      * Builds the DTO the service would return.
      */
     private GroupDTO createGroupDTO() {
-        return new GroupDTO(GROUP_ID, GROUP_NAME, 0);
+        return new GroupDTO(GROUP_ID, GROUP_NAME, 0, null);
     }
 
     /**
@@ -131,6 +133,10 @@ class GroupRestControllerTest {
 
     private MockHttpServletRequestBuilder patchDebtLimitRequest(String body) {
         return patch(DEBT_LIMIT_URL).content(body).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private MockHttpServletRequestBuilder patchPointsValidityRequest(String body) {
+        return patch(POINTS_VALIDITY_URL).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
     /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
@@ -196,7 +202,7 @@ class GroupRestControllerTest {
     @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
         when(groupService.createGroupAsGroupDTO(any(), eq(GROUP_MEMBER)))
-                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0));
+                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0, null));
 
         MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
@@ -411,14 +417,17 @@ class GroupRestControllerTest {
     @Test
     @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void inviteMemberWithoutPermissionReturnsForbidden() throws Exception {
-        doThrow(new AccessDeniedException("Only a group administrator can invite members"))
+        doThrow(new InsufficientGroupPermissionsException("Only a group administrator can invite members"))
                 .when(groupService)
                 .inviteMember(GROUP_ID, GROUP_MEMBER, INVITED_USER);
 
         MockHttpServletRequestBuilder request =
                 postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER_USERNAME + "\"}");
 
-        mockMvc.perform(request).andExpect(status().isForbidden());
+        mockMvc.perform(request)
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.detail").value("Only a group administrator can invite members"));
     }
 
     /**
@@ -451,6 +460,120 @@ class GroupRestControllerTest {
         mockMvc.perform(get("/groups/invitations/some-token")).andExpect(status().isOk());
 
         verify(groupInvitationService).getInvitationDetails("some-token");
+    }
+
+    /* ====== INVITATION ERROR MAPPING TESTS - SCRUM-67 ====== */
+
+    private static final String INVITATION_TOKEN = "some-token";
+    private static final String INVITATION_DETAILS_URL = "/groups/invitations/" + INVITATION_TOKEN;
+    private static final String ACCEPT_INVITATION_URL = INVITATION_DETAILS_URL + "/accept";
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void inviteExistingMemberReturnsConflict() throws Exception {
+        doThrow(new ConflictException("The user already belongs to the group"))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        mockMvc.perform(postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER_USERNAME + "\"}"))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.status").value(409),
+                        jsonPath("$.detail").value("The user already belongs to the group"));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void inviteUserWithPendingInvitationReturnsConflict() throws Exception {
+        doThrow(new ConflictException("There is already an active invitation for the user"))
+                .when(groupService)
+                .inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER);
+
+        mockMvc.perform(postRequest(INVITATIONS_URL, "{\"recipientName\":\"" + INVITED_USER_USERNAME + "\"}"))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.status").value(409),
+                        jsonPath("$.detail").value("There is already an active invitation for the user"));
+    }
+
+    @Test
+    void getUnknownInvitationDetailsReturnsNotFound() throws Exception {
+        when(groupInvitationService.getInvitationDetails(INVITATION_TOKEN))
+                .thenThrow(new NoSuchEntityException("hash", "Invitation not found"));
+
+        mockMvc.perform(get(INVITATION_DETAILS_URL))
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$.status").value(404),
+                        jsonPath("$.detail").value("Invitation not found"));
+    }
+
+    @Test
+    void getExpiredInvitationDetailsReturnsGone() throws Exception {
+        when(groupInvitationService.getInvitationDetails(INVITATION_TOKEN))
+                .thenThrow(new InvitationNoLongerValidException());
+
+        mockMvc.perform(get(INVITATION_DETAILS_URL))
+                .andExpectAll(
+                        status().isGone(),
+                        jsonPath("$.status").value(410),
+                        jsonPath("$.detail").value("The invitation has expired or has already been accepted"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptUnknownInvitationReturnsNotFound() throws Exception {
+        doThrow(new NoSuchEntityException("hash", "Invitation not found"))
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$.status").value(404),
+                        jsonPath("$.detail").value("Invitation not found"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptInvitationForAnotherUserReturnsForbidden() throws Exception {
+        doThrow(new MissingPermissionsException("The invitation does not correspond to the authenticated user"))
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.status").value(403),
+                        jsonPath("$.detail").value("The invitation does not correspond to the authenticated user"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptInvitationWhenAlreadyAMemberReturnsConflict() throws Exception {
+        doThrow(new ConflictException("The user already belongs to the group"))
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$.status").value(409),
+                        jsonPath("$.detail").value("The user already belongs to the group"));
+    }
+
+    @Test
+    @WithMockUser(username = INVITED_USER_USERNAME)
+    void acceptExpiredInvitationReturnsGone() throws Exception {
+        doThrow(new InvitationNoLongerValidException())
+                .when(groupInvitationService)
+                .acceptInvitation(INVITATION_TOKEN, INVITED_USER);
+
+        mockMvc.perform(post(ACCEPT_INVITATION_URL))
+                .andExpectAll(
+                        status().isGone(),
+                        jsonPath("$.status").value(410),
+                        jsonPath("$.detail").value("The invitation has expired or has already been accepted"));
     }
 
     /* ====== MEMBER ROLE TESTS ====== */
@@ -568,6 +691,78 @@ class GroupRestControllerTest {
         doThrow(new GroupNotFoundException(GROUP_ID)).when(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
 
         mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNotFound());
+    }
+
+    /* ====== POINTS VALIDITY TESTS - SCRUM-154 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityReturnsNoContent() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":30}"))
+                .andExpect(status().isNoContent());
+
+        verify(groupService).changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityWithNullRemovesValidity() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":null}"))
+                .andExpect(status().isNoContent());
+
+        verify(groupService).changePointsValidity(GROUP_ID, GROUP_ADMIN, null);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityWithZeroReturnsBadRequest() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":0}"))
+                .andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changePointsValidity(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityWithNegativeValueReturnsBadRequest() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":-5}"))
+                .andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changePointsValidity(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void updatePointsValidityWithoutPermissionReturnsForbidden() throws Exception {
+        String message = "Insufficient Permissions: Only the admin of the group can do this action";
+        doThrow(new MissingPermissionsException(message))
+                .when(groupService)
+                .changePointsValidity(GROUP_ID, GROUP_MEMBER, 30);
+
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":30}"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityForMissingGroupReturnsNotFound() throws Exception {
+        doThrow(new GroupNotFoundException(GROUP_ID))
+                .when(groupService)
+                .changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":30}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void groupDtoExposesPointsValidityDays() throws Exception {
+        when(groupService.createGroupAsGroupDTO(any(), eq(GROUP_ADMIN)))
+                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0, 30));
+
+        mockMvc.perform(postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}"))
+                .andExpectAll(
+                        status().isCreated(), jsonPath("$.pointsValidityDays").value(30));
     }
 
     /* ====== LEAVE GROUP TESTS - SCRUM-137 ====== */

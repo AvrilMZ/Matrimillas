@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
 import ar.uba.fi.ingsoft1.product_example.model.group.*;
@@ -34,7 +36,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Unit Tests
@@ -55,7 +56,7 @@ class GroupServiceTest {
 
     private GroupRepository groupRepository;
     private GroupMemberRepository groupMemberRepository;
-    private UserServiceImpl userService;
+    private UserService userService;
     private GroupInvitationService groupInvitationService;
 
     private GroupServiceImpl groupService;
@@ -521,7 +522,7 @@ class GroupServiceTest {
      * Test: A member without the ADMIN role cannot invite, and no invitation is created.
      */
     @Test
-    void regularMemberCannotInvite() {
+    void regularMemberCannotInvite() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_MEMBER))
                 .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
@@ -539,7 +540,7 @@ class GroupServiceTest {
      * Test: A user that does not belong to the group cannot invite anyone.
      */
     @Test
-    void userOutsideTheGroupCannotInvite() {
+    void userOutsideTheGroupCannotInvite() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, OUTSIDER))
                 .thenReturn(Optional.empty());
@@ -583,10 +584,10 @@ class GroupServiceTest {
         when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, INVITED_USER))
                 .thenReturn(true);
 
-        ResponseStatusException error = assertThrows(
-                ResponseStatusException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER));
+        ConflictException error = assertThrows(
+                ConflictException.class, () -> groupService.inviteMember(GROUP_ID, GROUP_ADMIN, INVITED_USER));
 
-        assertEquals(409, error.getStatusCode().value());
+        assertEquals("The user already belongs to the group", error.getMessage());
         verify(groupInvitationService, never()).createInvite(any(), any());
     }
 
@@ -597,7 +598,7 @@ class GroupServiceTest {
      * check takes place.
      */
     @Test
-    void invitingIntoMissingGroupFailsWithNotFound() {
+    void invitingIntoMissingGroupFailsWithNotFound() throws Exception {
         when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
 
         assertThrows(
@@ -830,5 +831,64 @@ class GroupServiceTest {
 
         assertThrows(
                 GroupNotFoundException.class, () -> groupService.changeDebtLimit(MISSING_GROUP_ID, GROUP_ADMIN, 50));
+    }
+
+    /* ====== POINTS VALIDITY TESTS - SCRUM-154 ====== */
+
+    @Test
+    void newGroupHasNoPointsValidity() {
+        assertNull(group.getPointsValidityDays());
+    }
+
+    @Test
+    void adminCanChangePointsValidity() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+
+        groupService.changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+
+        assertEquals(30, group.getPointsValidityDays());
+    }
+
+    @Test
+    void adminCanRemovePointsValidity() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_ADMIN))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_ADMIN, GroupRole.ADMIN)));
+
+        groupService.changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+        groupService.changePointsValidity(GROUP_ID, GROUP_ADMIN, null);
+
+        assertNull(group.getPointsValidityDays());
+    }
+
+    @Test
+    void memberCannotChangePointsValidity() {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, GROUP_MEMBER))
+                .thenReturn(Optional.of(aMemberWithRole(GROUP_MEMBER, GroupRole.MEMBER)));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> groupService.changePointsValidity(GROUP_ID, GROUP_MEMBER, 30));
+
+        assertNull(group.getPointsValidityDays());
+    }
+
+    @Test
+    void changingPointsValidityOfMissingGroupFailsWithNotFound() {
+        when(groupRepository.findById(MISSING_GROUP_ID)).thenReturn(Optional.empty());
+
+        assertThrows(
+                GroupNotFoundException.class,
+                () -> groupService.changePointsValidity(MISSING_GROUP_ID, GROUP_ADMIN, 30));
+    }
+
+    @Test
+    void groupRejectsNonPositivePointsValidity() {
+        assertThrows(IllegalArgumentException.class, () -> group.changePointsValidity(0));
+        assertThrows(IllegalArgumentException.class, () -> group.changePointsValidity(-1));
+        assertNull(group.getPointsValidityDays());
     }
 }

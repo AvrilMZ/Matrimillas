@@ -10,7 +10,7 @@ export const AdminUserDTO = zod.object({
   "username": zod.string().optional(),
   "displayName": zod.string().optional(),
   "email": zod.string().optional(),
-  "status": zod.enum(['ACTIVE', 'SUSPENDED']).optional()
+  "status": zod.enum(['ACTIVE', 'SUSPENDED', 'DELETED']).optional()
 });
 
 export type AdminUserDTO = zod.input<typeof AdminUserDTO>;

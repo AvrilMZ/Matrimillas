@@ -22,6 +22,8 @@ import type {
 
 import type {
   AuditLogEntryDTO,
+  InvalidCredentialsProblemDetail,
+  InvalidRequestResponse,
   MissingPermissionsProblemDetail
 } from '../../schemas';
 
@@ -32,6 +34,16 @@ export type getAuditLogResponse200 = {
   status: 200
 }
 
+export type getAuditLogResponse400 = {
+  data: InvalidRequestResponse
+  status: 400
+}
+
+export type getAuditLogResponse401 = {
+  data: InvalidCredentialsProblemDetail
+  status: 401
+}
+
 export type getAuditLogResponse403 = {
   data: MissingPermissionsProblemDetail
   status: 403
@@ -40,7 +52,7 @@ export type getAuditLogResponse403 = {
 export type getAuditLogResponseSuccess = (getAuditLogResponse200) & {
   headers: Headers;
 };
-export type getAuditLogResponseError = (getAuditLogResponse403) & {
+export type getAuditLogResponseError = (getAuditLogResponse400 | getAuditLogResponse401 | getAuditLogResponse403) & {
   headers: Headers;
 };
 
@@ -91,7 +103,7 @@ export const getGetAuditLogQueryKey = () => {
     }
 
 
-export const getGetAuditLogQueryOptions = <TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: MissingPermissionsProblemDetail; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
+export const getGetAuditLogQueryOptions = <TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?? {};
@@ -110,10 +122,10 @@ const {query: queryOptions, fetch: fetchOptions, fetcher: fetcherFn} = options ?
 }
 
 export type GetAuditLogQueryResult = NonNullable<Awaited<ReturnType<typeof getAuditLog>>>
-export type GetAuditLogQueryError = globalThis.Error & { info?: MissingPermissionsProblemDetail; status?: number }
+export type GetAuditLogQueryError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }
 
 
-export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: MissingPermissionsProblemDetail; status?: number }>(
+export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAuditLog>>,
@@ -123,7 +135,7 @@ export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, 
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: MissingPermissionsProblemDetail; status?: number }>(
+export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAuditLog>>,
@@ -133,7 +145,7 @@ export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, 
       >, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: MissingPermissionsProblemDetail; status?: number }>(
+export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -141,7 +153,7 @@ export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, 
  * @summary Get platform audit log (superadmin only)
  */
 
-export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: MissingPermissionsProblemDetail; status?: number }>(
+export function useGetAuditLog<TData = Awaited<ReturnType<typeof getAuditLog>>, TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail; status?: number }>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuditLog>>, TError, TData>>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

@@ -15,8 +15,15 @@ public record GroupDTO(
                         pattern = ValidationPatterns.ALPHANUMERIC)
                 String name,
         @Schema(description = "Maximum points a member of the group can owe", example = "50", minimum = "0")
-                int debtLimit) {
+                int debtLimit,
+        @Schema(
+                        description =
+                                "Number of days earned points remain valid; null means the application's default points validity (app.points.validity) applies",
+                        example = "30",
+                        minimum = "1",
+                        nullable = true)
+                Integer pointsValidityDays) {
     public GroupDTO(Group group) {
-        this(group.getId(), group.getName(), group.getDebtLimit());
+        this(group.getId(), group.getName(), group.getDebtLimit(), group.getPointsValidityDays());
     }
 }
