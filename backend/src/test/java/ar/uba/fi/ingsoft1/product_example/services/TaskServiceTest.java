@@ -1687,7 +1687,7 @@ class TaskServiceTest {
 
     @Test
     void savesHistoricalValuationOfActiveTasksWhenVotingCloses() throws Exception {
-        var expiredTask = createTask("Expired task", LocalDate.now().minusDays(1));
+        var expiredTask = createTask("Expired task", ArgentinaTime.today().minusDays(1));
         when(taskRepository.findAll()).thenReturn(List.of(task, expiredTask));
         when(historicalTaskValuationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
