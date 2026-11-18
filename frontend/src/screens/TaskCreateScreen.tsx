@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { z } from "zod";
 
 import { useCreateTask, useGetCategories, useGetFavorites, useGetMembers, useGetUser } from "@/api/model";
 import { FavoriteTaskDTO, TaskDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { MemberPicker } from "@/components/MemberPicker/MemberPicker";
+import { toMemberOptions } from "@/components/MemberPicker/memberOptions";
 import { FavoriteCatalog } from "@/components/TaskCatalog/FavoriteCatalog";
 import { Catalog } from "@/components/TaskCatalog/TaskCatalog";
 import { getApiError } from "@/config/api-error";
@@ -17,7 +19,7 @@ import styles from "./TaskCreateScreen.module.css";
 const TaskFormSchema = z
   .object({
     title: z.string().min(3, "Title must be at least 3 characters"),
-    maxMembersPerSubmission: z.string().regex(/^[1-9]\d*$/, "At least one member is required"),
+    maxMembersPerSubmission: z.string().regex(/^[1-9]\d*$/, "At least one submission is required"),
     maxParticipants: z.string().regex(/^[1-9]\d*$/, "At least one participant is required"),
     dueDate: z.iso.date("Due date is required"),
     approvalMethod: z.enum(["NO_APPROVAL_NEEDED", "ONE_REVIEWER_APPROVED", "ALL_REVIEWERS_APPROVED"]),
@@ -29,7 +31,8 @@ const TaskFormSchema = z
     participantUsernames: z.array(z.string()),
   })
   .superRefine((value, ctx) => {
-    if (value.participantUsernames.length > Number(value.maxParticipants)) {
+    const maxParticipantsIsValid = /^[1-9]\d*$/.test(value.maxParticipants);
+    if (maxParticipantsIsValid && value.participantUsernames.length > Number(value.maxParticipants)) {
       ctx.addIssue({
         code: "custom",
         path: ["maxParticipants"],
@@ -42,6 +45,7 @@ export const TaskCreateScreen = () => {
   const [, navigate] = useLocation();
   const { id } = useParams();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const participantsFieldId = useId();
 
   const close = () => navigate(`/groups/${id}`);
 
@@ -62,9 +66,7 @@ export const TaskCreateScreen = () => {
   const membersQuery = useGetMembers(Number(id), { fetcher: orvalFetcher });
   const favoritesQuery = useGetFavorites(Number(id), { fetcher: orvalFetcher });
   const favorites = favoritesQuery.data?.data ?? [];
-  const memberOptions = (membersQuery.data?.data ?? []).flatMap((member) =>
-    member.username ? [{ value: member.username, label: member.username }] : [],
-  );
+  const memberOptions = toMemberOptions(membersQuery.data?.data ?? []);
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const currentUsername = userQuery.data?.data.username;
   const isAdmin =
@@ -233,31 +235,48 @@ export const TaskCreateScreen = () => {
                 <formData.AppField name="title" children={(field) => <field.TextField label="Title:" />} />
                 <formData.AppField
                   name="maxMembersPerSubmission"
-                  children={(field) => <field.NumberField label="Maximum members per submission:" />}
+                  children={(field) => <field.NumberField label="Maximum submissions:" min={1} />}
                 />
                 <formData.AppField
                   name="maxParticipants"
-                  children={(field) => <field.NumberField label="Maximum participants:" />}
+                  children={(field) => <field.NumberField label="Maximum participants:" min={1} />}
                 />
-                <formData.AppField
-                  name="participantUsernames"
-                  children={(field) => (
-                    <field.CheckboxGroupField
-                      label="Participants:"
-                      description={
-                        membersQuery.isPending
-                          ? "Loading group members..."
-                          : membersQuery.isError
-                            ? "Could not load group members."
-                            : "Select members to add now. Leave all unchecked to let group members join later."
-                      }
-                      options={memberOptions}
-                      disabled={membersQuery.isPending}
-                      onChange={(usernames) => {
-                        if (usernames.length > Number(formData.state.values.maxParticipants)) {
-                          formData.setFieldValue("maxParticipants", String(usernames.length));
-                        }
-                      }}
+                <formData.Subscribe
+                  selector={(state) => Number(state.values.maxParticipants) || 0}
+                  children={(maxParticipants) => (
+                    <formData.AppField
+                      name="participantUsernames"
+                      children={(field) => (
+                        <>
+                          <label htmlFor={participantsFieldId}>Participants:</label>
+                          <div className={styles.participantsField}>
+                            <p className={styles.fieldDescription}>
+                              {membersQuery.isPending
+                                ? "Loading group members..."
+                                : membersQuery.isError
+                                  ? "Could not load group members."
+                                  : "Select members to add now. Leave it empty to let group members join later."}
+                            </p>
+                            <MemberPicker
+                              id={participantsFieldId}
+                              members={memberOptions}
+                              selected={field.state.value ?? []}
+                              maxSelected={maxParticipants}
+                              allowExceedingMax
+                              disabled={membersQuery.isPending}
+                              placeholder="No participants selected"
+                              emptyMessage="This group has no members."
+                              onChange={(usernames) => {
+                                if (usernames.length > Number(formData.state.values.maxParticipants)) {
+                                  formData.setFieldValue("maxParticipants", String(usernames.length));
+                                }
+                                field.handleChange(usernames);
+                                field.handleBlur();
+                              }}
+                            />
+                          </div>
+                        </>
+                      )}
                     />
                   )}
                 />
@@ -317,7 +336,7 @@ export const TaskCreateScreen = () => {
                 />
                 <formData.AppField
                   name="initialValue"
-                  children={(field) => <field.NumberField label="Initial value:" />}
+                  children={(field) => <field.NumberField label="Initial value:" min={1} />}
                 />
                 <formData.AppField
                   name="categoryName"

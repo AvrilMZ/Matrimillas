@@ -1,6 +1,6 @@
 import { useLocation, useParams } from "wouter";
 
-import { useGetGroupById } from "@/api/model";
+import { useGetGroupById, useGetMembers, useGetUser } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { TaskList } from "@/components/TaskList/TaskList";
 import { orvalFetcher } from "@/orval-fetcher";
@@ -12,6 +12,13 @@ export const GroupScreen = () => {
   const { id } = useParams();
 
   const groupQuery = useGetGroupById(Number(id), { fetcher: orvalFetcher });
+  const userQuery = useGetUser({ fetcher: orvalFetcher });
+  const membersQuery = useGetMembers(Number(id), { fetcher: orvalFetcher });
+
+  const currentUsername = userQuery.data?.data.username;
+  const currentMember = membersQuery.data?.data.find((member) => member.username === currentUsername);
+  const missingApprovals = currentMember?.approvalsMissingToExitReview ?? 0;
+
   return (
     <CommonLayout>
       <main className={styles.container}>
@@ -25,6 +32,12 @@ export const GroupScreen = () => {
                 New task
               </button>
             </header>
+            {currentMember?.underReview && (
+              <p className={styles.underReviewBanner} role="status">
+                <strong>Your submissions are under review.</strong> You need {missingApprovals} more approved{" "}
+                {missingApprovals === 1 ? "delivery" : "deliveries"} to return to the normal approval flow.
+              </p>
+            )}
             <TaskList groupId={Number(id)} />
           </>
         )}

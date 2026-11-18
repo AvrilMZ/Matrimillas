@@ -40,8 +40,11 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
 
     @Override
     public InvitationDetailsDTO getInvitationDetails(String token)
-            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException {
+            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException, ConflictException {
         GroupInvitation invitation = findValidInvitation(token);
+        if (invitation.getGroup().isDissolved()) {
+            throw new ConflictException("The group is dissolved");
+        }
         return new InvitationDetailsDTO(
                 invitation.getGroup().getName(),
                 invitation.getInviterUser().getUser().username());
@@ -52,6 +55,9 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
             throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException,
                     MissingPermissionsException, ConflictException {
         GroupInvitation invitation = findValidInvitationForUpdate(token);
+        if (invitation.getGroup().isDissolved()) {
+            throw new ConflictException("The group is dissolved");
+        }
         User authenticatedUser = userService.findById(authenticatedUserId);
 
         var canAccept = invitation.isOpenInvite() || invitation.getInvitedUser().equals(authenticatedUser);

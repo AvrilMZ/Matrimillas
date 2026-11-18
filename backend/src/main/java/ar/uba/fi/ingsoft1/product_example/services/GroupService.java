@@ -59,5 +59,5 @@ public interface GroupService {
                     AdminRoleConflictException;
 
     void changeDebtLimit(long groupId, long userId, int debtLimit)
-            throws GroupNotFoundException, MissingPermissionsException;
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException;
 }

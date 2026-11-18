@@ -11,7 +11,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.group.InvitationDetailsDTO;
 
 public interface GroupInvitationService {
     InvitationDetailsDTO getInvitationDetails(String token)
-            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException;
+            throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException, ConflictException;
 
     void acceptInvitation(String token, Long authenticatedUserId)
             throws UserNotFoundException, NoSuchEntityException, InvitationNoLongerValidException,

@@ -17,7 +17,10 @@ export const TaskSubmissionDTO = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}).optional(),
   "completedAt": zod.iso.datetime({"offset":true}).optional(),
   "appealOfId": zod.int().optional(),
-  "canBeAppealed": zod.boolean().optional()
+  "canBeAppealed": zod.boolean().optional(),
+  "submitterUnderReview": zod.boolean().optional(),
+  "approvalsDone": zod.int().optional(),
+  "approvalsNeeded": zod.int().optional()
 });
 
 export type TaskSubmissionDTO = zod.input<typeof TaskSubmissionDTO>;
