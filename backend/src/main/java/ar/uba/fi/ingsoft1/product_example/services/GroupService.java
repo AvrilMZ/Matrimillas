@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface GroupService {
+    Optional<Group> findById(long groupId);
+
     GroupMember requireMember(long groupId, Long userId) throws MissingPermissionsException;
 
     GroupMember requireAdmin(long groupId, Long userId) throws MissingPermissionsException;
@@ -45,7 +48,8 @@ public interface GroupService {
             throws GroupNotFoundException, MissingPermissionsException;
 
     void inviteMember(long groupId, Long inviterId, Long invitedId)
-            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException;
+            throws UserNotFoundException, GroupNotFoundException, InsufficientGroupPermissionsException,
+                    ConflictException;
 
     GroupCategoryDTO createGroupCategoryAsDTO(long groupId, CreateGroupCategoryDTO groupCategoryDTO, Long creatorId)
             throws NoSuchEntityException, DuplicateEntityException, MissingPermissionsException;
@@ -55,5 +59,8 @@ public interface GroupService {
                     AdminRoleConflictException;
 
     void changeDebtLimit(long groupId, long userId, int debtLimit)
-            throws GroupNotFoundException, MissingPermissionsException;
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException;
+
+    void changePointsValidity(long groupId, long userId, Integer days)
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException;
 }

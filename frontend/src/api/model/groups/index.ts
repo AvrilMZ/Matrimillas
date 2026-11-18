@@ -2,6 +2,7 @@ export * from './get-groups';
 export * from './create-group';
 export * from './invite';
 export * from './accept-invitation';
+export * from './change-points-validity';
 export * from './kick-member';
 export * from './change-member-role';
 export * from './change-debt-limit';

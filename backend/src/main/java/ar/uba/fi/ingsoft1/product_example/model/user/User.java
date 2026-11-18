@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.model.user;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.ArrayList;
@@ -56,6 +57,10 @@ public class User implements UserDetails, UserCredentials {
     @Getter
     private UserStatus status = UserStatus.ACTIVE;
 
+    @Column(name = "deleted_at")
+    @Getter
+    private Instant deletedAt;
+
     @Column(nullable = false)
     @Getter
     private double balance = 0;
@@ -105,7 +110,21 @@ public class User implements UserDetails, UserCredentials {
     }
 
     public void reactivate() {
+        if (isDeleted()) {
+            throw new IllegalStateException("Deleted users cannot be reactivated");
+        }
         this.status = UserStatus.ACTIVE;
+    }
+
+    public void markDeleted(String anonymizedUsername, String anonymizedEmail) {
+        this.username = anonymizedUsername;
+        this.email = anonymizedEmail;
+        this.status = UserStatus.DELETED;
+        this.deletedAt = Instant.now();
+    }
+
+    public boolean isDeleted() {
+        return status == UserStatus.DELETED;
     }
 
     public void debit(double amount, int debtLimit) throws DebtLimitExceededException {

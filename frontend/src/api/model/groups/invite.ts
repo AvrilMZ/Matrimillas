@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DuplicateEntityProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -50,7 +51,7 @@ export type inviteResponse404 = {
 }
 
 export type inviteResponse409 = {
-  data: void
+  data: DuplicateEntityProblemDetail
   status: 409
 }
 
@@ -118,7 +119,7 @@ const res = await (fetchFn ?? fetch)(getInviteUrl(groupId),
 
 export const getInviteMutationKey = () => ['invite'] as const;
 
-export const getInviteMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | void; status?: number },
+export const getInviteMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof invite>>, TError,InviteMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof invite>>, TError,InviteMutationVariables, TContext> => {
 
@@ -147,13 +148,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type InviteMutationResult = NonNullable<Awaited<ReturnType<typeof invite>>>
     export type InviteMutationBody = InvitationRequestDTO
-    export type InviteMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | void; status?: number }
+    export type InviteMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
     export type InviteMutationVariables = {groupId: number;data: InvitationRequestDTO}
 
     /**
  * @summary Invite a user to a group
  */
-export const useInvite = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | void; status?: number },
+export const useInvite = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof invite>>, TError,InviteMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof invite>>,

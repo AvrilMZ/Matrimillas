@@ -13,8 +13,8 @@ export const GetTasksForGroupParams = zod.object({
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).optional().describe('Task priority'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).optional().describe('Approval method'),
   "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Required evidence type'),
-  "dueDateFrom": zod.iso.datetime({"offset":true}).optional().describe('Earliest due date, inclusive'),
-  "dueDateTo": zod.iso.datetime({"offset":true}).optional().describe('Latest due date, inclusive')
+  "dueDateFrom": zod.iso.date().optional().describe('Earliest due date, inclusive'),
+  "dueDateTo": zod.iso.date().optional().describe('Latest due date, inclusive')
 })
 
 export type GetTasksForGroupParams = zod.input<typeof GetTasksForGroupParams>;

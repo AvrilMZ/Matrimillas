@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
+import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
@@ -10,7 +11,6 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -33,7 +33,7 @@ public non-sealed class BirthdayRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return isBirthdayOf(submission.getSubmitter(), submission.getCreatedAt());
+        return isBirthdayOf(submission.getSubmitter(), submission.getEffectiveCreatedAt());
     }
 
     @Override
@@ -42,7 +42,7 @@ public non-sealed class BirthdayRule extends BonusRule {
     }
 
     private boolean isBirthdayOf(GroupMember member, Instant moment) {
-        LocalDate day = moment.atZone(ZoneOffset.UTC).toLocalDate();
+        LocalDate day = ArgentinaTime.toLocalDate(moment);
         return member.getUser().isBirthdayOn(day);
     }
 

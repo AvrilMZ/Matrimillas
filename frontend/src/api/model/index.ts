@@ -1,3 +1,4 @@
+export * from './admin-audit-log/index';
 export * from './admin-statistics/index';
 export * from './bonus-rules/index';
 export * from './evidence/index';

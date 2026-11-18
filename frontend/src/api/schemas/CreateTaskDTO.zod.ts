@@ -19,10 +19,11 @@ export const CreateTaskDTO = zod.object({
   "title": zod.string().min(createTaskDTOTitleMin).max(createTaskDTOTitleMax).describe('Task title between 3 and 64 characters'),
   "maxMembersPerSubmission": zod.int().min(1).optional().describe('Maximum number of members per submission'),
   "maxParticipants": zod.int().min(1).optional().describe('Maximum number of participants. Defaults to 1, or to the number of selected participants if that is greater.'),
-  "dueDate": zod.iso.datetime({"offset":true}).describe('Date by which the task must be completed'),
+  "dueDate": zod.iso.date().describe('Local date by which the task must be completed'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).describe('Method used to approve task submissions. Only group admins can select NO_APPROVAL_NEEDED.'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).describe('Task priority'),
-  "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Type of evidence required for a submission'),
+  "evidenceTypes": zod.array(zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT'])).optional().describe('Evidence types accepted for a submission. Empty means no evidence is accepted.'),
+  "evidenceRequired": zod.boolean().optional().describe('Whether at least one evidence file is required when evidence types are set'),
   "categoryName": zod.string().regex(createTaskDTOCategoryNameRegExp).describe('Category of the task'),
   "initialValue": zod.int().min(1).optional().describe('Value of the task. Defaults to 5.'),
   "participantUsernames": zod.array(zod.string()).optional().describe('Usernames of group members to add as participants. Empty or omitted means the task starts with no participants.')

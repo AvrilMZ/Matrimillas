@@ -1,6 +1,8 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
@@ -10,7 +12,6 @@ import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
-import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.model.reward.Reward;
 import ar.uba.fi.ingsoft1.product_example.model.reward.RewardNotFoundException;
@@ -39,6 +40,8 @@ public class RewardServiceTest {
     private GroupRepository groupRepository;
     private GroupService groupService;
     private GroupMemberSettlementService settlementService;
+    private PointMovementService pointMovementService;
+    private DebtAlertService debtAlertService;
     private RewardService rewardService;
 
     private Group group;
@@ -49,8 +52,16 @@ public class RewardServiceTest {
         groupRepository = mock();
         groupService = mock();
         settlementService = mock();
+        pointMovementService = mock();
+        debtAlertService = mock();
 
-        rewardService = new RewardServiceImpl(rewardRepository, groupRepository, groupService, settlementService);
+        rewardService = new RewardServiceImpl(
+                rewardRepository,
+                groupRepository,
+                groupService,
+                settlementService,
+                pointMovementService,
+                debtAlertService);
 
         group = new Group("group_1", admin());
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -206,11 +217,15 @@ public class RewardServiceTest {
 
         rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
 
-        assertEquals(1, member.getPointMovements().size());
-        PointMovement movement = member.getPointMovements().getFirst();
-        assertEquals(PointMovementType.REWARD, movement.getType());
-        assertEquals(-30, movement.getAmount());
-        assertTrue(movement.getDescription().contains("Cinema"));
+        verify(pointMovementService)
+                .recordMovement(
+                        eq(GROUP_ID),
+                        eq("user_2"),
+                        eq(PointMovementType.REWARD),
+                        eq("Reward redeemed"),
+                        contains("Cinema"),
+                        eq(-30.0));
+        verify(debtAlertService).evaluate(member);
     }
 
     @Test
@@ -220,7 +235,8 @@ public class RewardServiceTest {
         assertThrows(
                 DebtLimitExceededException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
 
-        assertTrue(member.getPointMovements().isEmpty());
+        verifyNoInteractions(pointMovementService);
+        verifyNoInteractions(debtAlertService);
     }
 
     @Test
@@ -241,7 +257,8 @@ public class RewardServiceTest {
         assertThrows(
                 DebtLimitExceededException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
 
-        assertTrue(member.getPointMovements().isEmpty());
+        verifyNoInteractions(pointMovementService);
+        verifyNoInteractions(debtAlertService);
     }
 
     @Test
@@ -251,11 +268,14 @@ public class RewardServiceTest {
 
         rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
 
-        assertEquals(1, member.getPointMovements().size());
-        PointMovement movement = member.getPointMovements().getFirst();
-        assertEquals(PointMovementType.REWARD, movement.getType());
-        assertEquals(-50, movement.getAmount());
-        assertTrue(movement.getDescription().contains("Cinema"));
+        verify(pointMovementService)
+                .recordMovement(
+                        eq(GROUP_ID),
+                        eq("user_2"),
+                        eq(PointMovementType.REWARD),
+                        eq("Reward redeemed"),
+                        contains("Cinema"),
+                        eq(-50.0));
     }
 
     @Test
@@ -265,9 +285,14 @@ public class RewardServiceTest {
         rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
         rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
 
-        assertEquals(2, member.getPointMovements().size());
-        assertEquals(-50, member.getPointMovements().getFirst().getAmount());
-        assertEquals(-50, member.getPointMovements().getLast().getAmount());
+        verify(pointMovementService, times(2))
+                .recordMovement(
+                        eq(GROUP_ID),
+                        eq("user_2"),
+                        eq(PointMovementType.REWARD),
+                        eq("Reward redeemed"),
+                        contains("Cinema"),
+                        eq(-50.0));
     }
 
     @Test

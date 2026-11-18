@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.services.repositories;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupInvitation;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -31,4 +32,13 @@ public interface GroupInvitationRepository extends JpaRepository<GroupInvitation
             """)
     boolean existsPendingInvitation(
             @Param("groupId") Long groupId, @Param("invitedId") Long invitedId, @Param("now") Instant now);
+
+    @Query(
+            """
+            select i from GroupInvitation i
+            where i.inviterUser.group.id = :groupId
+              and i.acceptedAt is null
+              and i.expiresAt > :now
+            """)
+    List<GroupInvitation> findPendingByGroupId(@Param("groupId") Long groupId, @Param("now") Instant now);
 }

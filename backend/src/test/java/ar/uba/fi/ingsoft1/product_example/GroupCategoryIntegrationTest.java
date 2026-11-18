@@ -236,7 +236,7 @@ class GroupCategoryIntegrationTest {
                                 {
                                   "title": "Barrer la cocina",
                                   "maxMembersPerSubmission": 1,
-                                  "dueDate": "2030-01-01T12:00:00.000Z",
+                                  "dueDate": "2030-01-01",
                                   "approvalMethod": "NO_APPROVAL_NEEDED",
                                   "priority": "MEDIUM",
                                   "categoryName": "%s"

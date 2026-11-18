@@ -14,7 +14,8 @@ export const FavoriteTaskDTO = zod.object({
   "maxParticipants": zod.int().optional().describe('Maximum number of participants'),
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).optional().describe('Approval method'),
   "priority": zod.enum(['LOW', 'MEDIUM', 'HIGH']).optional().describe('Task priority'),
-  "evidenceType": zod.union([zod.literal('IMAGE'),zod.literal('VIDEO'),zod.literal('DOCUMENT'),zod.literal(null)]).nullish().describe('Type of evidence required. null means no evidence is required.'),
+  "evidenceTypes": zod.array(zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT'])).optional().describe('Evidence types accepted for a submission. Empty means no evidence is accepted.'),
+  "evidenceRequired": zod.boolean().optional().describe('Whether at least one evidence file is required'),
   "averageValuation": zod.number().optional().describe('Current value of the task')
 }).describe('A task marked as favorite by the member, with the data needed to create a new task from it');
 

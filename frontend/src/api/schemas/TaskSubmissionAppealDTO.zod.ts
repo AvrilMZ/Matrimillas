@@ -13,7 +13,7 @@ export const taskSubmissionAppealDTOCommentMax = 1000;
 
 export const TaskSubmissionAppealDTO = zod.object({
   "comment": zod.string().min(taskSubmissionAppealDTOCommentMin).max(taskSubmissionAppealDTOCommentMax).optional(),
-  "file": zod.instanceof(Blob).optional().describe('Evidence file')
+  "files": zod.array(zod.instanceof(Blob)).optional().describe('Evidence files')
 });
 
 export type TaskSubmissionAppealDTO = zod.input<typeof TaskSubmissionAppealDTO>;

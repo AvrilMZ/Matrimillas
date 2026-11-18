@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 
 import { useToken } from "@/TokenContext";
@@ -69,6 +69,12 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 export const DashboardShell = ({ children }: React.PropsWithChildren) => {
   const [location] = useLocation();
   const [, setTokenState] = useToken();
+  const [groupMenuOpen, setGroupMenuOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState<number | null>(null);
+  const tabsRef = useRef<HTMLElement | null>(null);
+  const titleRef = useRef<HTMLSpanElement | null>(null);
+  const measureRef = useRef<HTMLDivElement | null>(null);
+  const moreButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // El grupo activo sale de la URL: /groups/:id, /groups/:id/members, /groups/:id/tasks/...
   const match = location.match(/^\/groups\/(\d+)(?:\/|$)/);
@@ -117,6 +123,70 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
       );
     }
   }
+
+  useEffect(() => {
+    setGroupMenuOpen(false);
+  }, [location]);
+
+  const updateVisibleTabs = useCallback(() => {
+    const container = tabsRef.current;
+    const measure = measureRef.current;
+    if (!container || !measure || tabs.length === 0) {
+      setVisibleCount(tabs.length);
+      return;
+    }
+
+    const containerStyle = window.getComputedStyle(container);
+    const padding = parseFloat(containerStyle.paddingLeft) + parseFloat(containerStyle.paddingRight);
+    const titleWidth = titleRef.current ? titleRef.current.getBoundingClientRect().width : 0;
+    const gap = parseFloat(window.getComputedStyle(measure).gap || "0");
+    const items = Array.from(measure.children) as HTMLElement[];
+    const widths = items.map((item) => item.getBoundingClientRect().width);
+    const totalNeeded = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
+    const available = container.clientWidth - padding - titleWidth;
+
+    if (totalNeeded <= available) {
+      setVisibleCount(tabs.length);
+      return;
+    }
+
+    const moreWidth = (moreButtonRef.current?.getBoundingClientRect().width ?? 44) + gap;
+    let used = 0;
+    let count = 0;
+    for (let i = 0; i < widths.length; i++) {
+      const next = widths[i] + (count > 0 ? gap : 0);
+      const remaining = widths.length - (i + 1);
+      const reserve = remaining > 0 ? moreWidth : 0;
+      if (used + next + reserve <= available) {
+        used += next;
+        count++;
+      } else {
+        break;
+      }
+    }
+    setVisibleCount(count);
+  }, [tabs]);
+
+  useLayoutEffect(() => {
+    setVisibleCount(null);
+  }, [location, isAdmin, activeGroupId, tabs.length]);
+
+  useLayoutEffect(() => {
+    updateVisibleTabs();
+    const observer = new ResizeObserver(() => updateVisibleTabs());
+    if (tabsRef.current) observer.observe(tabsRef.current);
+    if (titleRef.current) observer.observe(titleRef.current);
+    if (measureRef.current) observer.observe(measureRef.current);
+    window.addEventListener("resize", updateVisibleTabs);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateVisibleTabs);
+    };
+  }, [updateVisibleTabs, visibleCount]);
+
+  const shownCount = visibleCount ?? tabs.length;
+  const visibleTabs = tabs.slice(0, shownCount);
+  const overflowTabs = tabs.slice(shownCount);
 
   const initial = (user?.displayName || user?.username || "?").charAt(0).toUpperCase();
 
@@ -195,19 +265,68 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
       <div className={styles.main}>
         <header className={styles.topBar}>
           {tabs.length > 0 ? (
-            <nav className={styles.tabs} aria-label={`Sections of ${activeGroup?.name ?? "the group"}`}>
-              {activeGroup && <span className={styles.tabsTitle}>{activeGroup.name}</span>}
-              {tabs.map((tab) => (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  className={styles.tab}
-                  data-active={tab.active}
-                  aria-current={tab.active ? "page" : undefined}
-                >
-                  {tab.label}
-                </Link>
-              ))}
+            <nav
+              ref={tabsRef}
+              className={styles.tabs}
+              aria-label={`Sections of ${activeGroup?.name ?? "the group"}`}
+            >
+              {activeGroup && (
+                <span ref={titleRef} className={styles.tabsTitle}>
+                  {activeGroup.name}
+                </span>
+              )}
+              <div className={styles.tabsMeasure} ref={measureRef} aria-hidden="true">
+                {tabs.map((tab) => (
+                  <span key={tab.href} className={styles.tab}>
+                    {tab.label}
+                  </span>
+                ))}
+              </div>
+              <div className={styles.tabsLinks}>
+                {visibleTabs.map((tab) => (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={styles.tab}
+                    data-active={tab.active}
+                    aria-current={tab.active ? "page" : undefined}
+                  >
+                    {tab.label}
+                  </Link>
+                ))}
+              </div>
+              {overflowTabs.length > 0 && (
+                <div className={styles.tabsMenu}>
+                  <button
+                    ref={moreButtonRef}
+                    type="button"
+                    className={styles.tabsMenuButton}
+                    aria-expanded={groupMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label="More sections"
+                    onClick={() => setGroupMenuOpen((open) => !open)}
+                  >
+                    <span className={styles.tabsMenuLabel} aria-hidden="true">⋯</span>
+                  </button>
+                  {groupMenuOpen && (
+                    <div className={styles.tabsMenuList} role="menu">
+                      {overflowTabs.map((tab) => (
+                        <Link
+                          key={tab.href}
+                          href={tab.href}
+                          className={styles.tabsMenuItem}
+                          data-active={tab.active}
+                          aria-current={tab.active ? "page" : undefined}
+                          role="menuitem"
+                          onClick={() => setGroupMenuOpen(false)}
+                        >
+                          {tab.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </nav>
           ) : (
             <span className={styles.pageLabel}>Overview</span>

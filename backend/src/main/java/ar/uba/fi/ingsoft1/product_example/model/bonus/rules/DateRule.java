@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.bonus.rules;
 
+import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
@@ -12,7 +13,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.MonthDay;
-import java.time.ZoneOffset;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -47,7 +47,7 @@ public non-sealed class DateRule extends BonusRule {
 
     @Override
     public boolean meetsConditionForBonus(TaskSubmission submission) {
-        return isWithinRange(submission.getCreatedAt());
+        return isWithinRange(submission.getEffectiveCreatedAt());
     }
 
     @Override
@@ -56,7 +56,7 @@ public non-sealed class DateRule extends BonusRule {
     }
 
     private boolean isWithinRange(Instant moment) {
-        LocalDate date = moment.atZone(ZoneOffset.UTC).toLocalDate();
+        LocalDate date = ArgentinaTime.toLocalDate(moment);
         MonthDay monthDay = MonthDay.from(date);
         return !monthDay.isBefore(rangeStart) && !monthDay.isAfter(rangeEnd);
     }

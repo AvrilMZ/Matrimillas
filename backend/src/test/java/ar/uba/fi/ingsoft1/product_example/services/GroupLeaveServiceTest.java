@@ -37,6 +37,7 @@ class GroupLeaveServiceTest {
     private GroupRepository groupRepository;
     private GroupMemberRepository groupMemberRepository;
     private GroupMemberSettlementService settlementService;
+    private GroupDissolutionService groupDissolutionService;
     private GroupLeaveService leaveService;
 
     private Group group;
@@ -48,7 +49,9 @@ class GroupLeaveServiceTest {
         groupRepository = mock();
         groupMemberRepository = mock();
         settlementService = mock();
-        leaveService = new GroupLeaveServiceImpl(groupRepository, groupMemberRepository, settlementService);
+        groupDissolutionService = mock();
+        leaveService = new GroupLeaveServiceImpl(
+                groupRepository, groupMemberRepository, settlementService, groupDissolutionService);
 
         memberUser = new User("member", "Member", "member@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(memberUser, "id", MEMBER_ID);
@@ -62,7 +65,7 @@ class GroupLeaveServiceTest {
         GroupMember otherMember = group.addMember(otherUser, GroupRole.REVIEWER);
         ReflectionTestUtils.setField(otherMember, "id", 200L);
 
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, MEMBER_ID))
                 .thenReturn(Optional.of(member));
         when(groupMemberRepository.countByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(2L);
@@ -71,7 +74,7 @@ class GroupLeaveServiceTest {
 
     @Test
     void leaveGroupRejectsUnknownGroup() {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(false);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
         assertThrows(GroupNotFoundException.class, () -> leaveService.leaveGroup(GROUP_ID, MEMBER_ID, null));
     }
@@ -86,12 +89,12 @@ class GroupLeaveServiceTest {
     }
 
     @Test
-    void leaveGroupRejectsSoleMember() {
+    void leaveGroupDissolvesGroupWhenSoleMemberLeaves() throws Exception {
         when(groupMemberRepository.countByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(1L);
 
-        assertThrows(CannotLeaveGroupException.class, () -> leaveService.leaveGroup(GROUP_ID, MEMBER_ID, null));
+        leaveService.leaveGroup(GROUP_ID, MEMBER_ID, null);
 
-        assertTrue(member.isActive());
+        verify(groupDissolutionService).dissolveGroup(GROUP_ID);
     }
 
     @Test
@@ -180,7 +183,7 @@ class GroupLeaveServiceTest {
 
     @Test
     void getLeavePreviewRejectsUnknownGroup() {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(false);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
         assertThrows(GroupNotFoundException.class, () -> leaveService.getLeavePreview(GROUP_ID, MEMBER_ID));
     }

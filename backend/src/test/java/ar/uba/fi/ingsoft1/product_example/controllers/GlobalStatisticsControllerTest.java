@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * GlobalStatisticsControllerTest
  * SCRUM-135: Estadisticas Globales
+ * SCRUM-156: Flujos de puntos
  */
 @WebMvcTest(controllers = GlobalStatisticsController.class)
 @Import({SecurityConfig.class, JwtService.class})
@@ -39,7 +40,8 @@ class GlobalStatisticsControllerTest {
     @Test
     @WithMockUser(username = "superadmin", roles = "SUPERADMIN")
     void superadminCanViewAggregatedStatisticsOnly() throws Exception {
-        when(globalStatisticsService.getGlobalStatistics()).thenReturn(new GlobalStatisticsDTO(12, 2, 5, 145.5));
+        when(globalStatisticsService.getGlobalStatistics())
+                .thenReturn(new GlobalStatisticsDTO(12, 2, 5, 1, 145.5, 300.0, 120.0, 180.0));
 
         mockMvc.perform(get("/admin/statistics"))
                 .andExpectAll(
@@ -47,7 +49,11 @@ class GlobalStatisticsControllerTest {
                         jsonPath("$.totalUsers").value(12),
                         jsonPath("$.suspendedUsers").value(2),
                         jsonPath("$.activeGroups").value(5),
+                        jsonPath("$.dissolvedGroups").value(1),
                         jsonPath("$.pointsInCirculation").value(145.5),
+                        jsonPath("$.positivePointsFlow").value(300.0),
+                        jsonPath("$.negativePointsFlow").value(120.0),
+                        jsonPath("$.netPointsFlow").value(180.0),
                         jsonPath("$.users").doesNotExist(),
                         jsonPath("$.tasks").doesNotExist(),
                         jsonPath("$.balances").doesNotExist());

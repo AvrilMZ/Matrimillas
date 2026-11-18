@@ -6,9 +6,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 public record CreateTaskDTO(
         @Schema(
@@ -22,7 +21,7 @@ public record CreateTaskDTO(
         // FIXME documented as optional because a primitive int is never required, but @Min(1) rejects omission
         @Schema(example = "2", minimum = "1", description = "Maximum number of members per submission")
                 @Min(value = 1, message = "Maximum members per submission must be at least 1")
-                int maxMembersPerSubmission,
+                Integer maxMembersPerSubmission,
         @Schema(
                         example = "1",
                         minimum = "1",
@@ -30,12 +29,9 @@ public record CreateTaskDTO(
                                 + "participants if that is greater.")
                 @Min(value = 1, message = "Maximum participants must be at least 1")
                 Integer maxParticipants,
-        @Schema(
-                        example = "2030-01-01T12:00:00.000Z",
-                        description = "Date by which the task must be completed",
-                        format = "date-time")
+        @Schema(example = "2030-01-01", description = "Local date by which the task must be completed", format = "date")
                 @NotNull(message = "Due date is required")
-                Date dueDate,
+                LocalDate dueDate,
         @Schema(
                         example = "ONE_REVIEWER_APPROVED",
                         description = "Method used to approve task submissions. Only group admins can select "
@@ -44,8 +40,14 @@ public record CreateTaskDTO(
                 ApprovalMethod approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
                 TaskPriority priority,
-        @Schema(example = "IMAGE", description = "Type of evidence required for a submission")
-                Optional<EvidenceType> evidenceType,
+        @Schema(
+                        example = "[\"IMAGE\", \"VIDEO\"]",
+                        description = "Evidence types accepted for a submission. Empty means no evidence is accepted.")
+                List<EvidenceType> evidenceTypes,
+        @Schema(
+                        example = "true",
+                        description = "Whether at least one evidence file is required when evidence types are set")
+                Boolean evidenceRequired,
         @Schema(example = "MyCategory", description = "Category of the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
                 @NotBlank(message = "Category is required")

@@ -84,14 +84,20 @@ export const GroupInvitationStatus = () => {
   }
 
   if (invitationQuery.isError) {
-    const status = (invitationQuery.error as { status?: number }).status;
+    const error = invitationQuery.error as { status?: number; info?: { detail?: string } };
+    const status = error.status;
+    const detail = error.info?.detail;
 
     const message =
       status === 410
         ? "This invitation has expired or has already been accepted."
         : status === 404
           ? "This invitation could not be found."
-          : "The invitation could not be loaded. Please try again later.";
+          : status === 409 && detail
+            ? detail
+            : status === 409
+              ? "This group has been dissolved."
+              : "The invitation could not be loaded. Please try again later.";
 
     return (
       <CommonLayout>
@@ -138,7 +144,12 @@ export const GroupInvitationStatus = () => {
 
           {acceptMutation.isError && (
             <p className={styles.error} role="alert">
-              The invitation could not be accepted. Please try again.
+              {(() => {
+                const err = acceptMutation.error as { status?: number; info?: { detail?: string } };
+                if (err.status === 409 && err.info?.detail) return err.info.detail;
+                if (err.status === 409) return "This invitation cannot be accepted because the group has been dissolved.";
+                return "The invitation could not be accepted. Please try again.";
+              })()}
             </p>
           )}
 

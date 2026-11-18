@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { useGetGroups, useGetUser } from "@/api/model";
 import { getTasksForGroup } from "@/api/model/tasks/get-tasks-for-group";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
+import { daysUntil, formatDate, hourInArgentina } from "@/config/date";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./MainScreen.module.css";
@@ -136,20 +137,14 @@ export const MainScreen = () => {
 };
 
 function getGreeting() {
-  const hour = new Date().getHours();
+  const hour = hourInArgentina();
   if (hour < 12) return "Good morning";
   if (hour < 19) return "Good afternoon";
   return "Good evening";
 }
 
-// dueDate llega como "2026-10-19T00:00:00.000Z": se usa solo la parte de fecha
-// para que la zona horaria local no la corra al día anterior.
 function getDue(value: string) {
-  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
-  const due = new Date(y, m - 1, d);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
+  const days = daysUntil(value);
 
   if (days < 0) return { days, state: "overdue", label: "Overdue" };
   if (days === 0) return { days, state: "soon", label: "Today" };
@@ -157,6 +152,6 @@ function getDue(value: string) {
   return {
     days,
     state: days <= 7 ? "soon" : "later",
-    label: due.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+    label: formatDate(value, { month: "short", day: "numeric" }),
   };
 }

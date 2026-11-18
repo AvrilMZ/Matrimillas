@@ -4,7 +4,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.annotation.Nullable;
+import java.util.List;
 
 @Schema(
         name = "FavoriteTaskDTO",
@@ -18,9 +18,9 @@ public record FavoriteTaskDTO(
         @Schema(example = "ONE_REVIEWER_APPROVED", description = "Approval method") ApprovalMethod approvalMethod,
         @Schema(example = "MEDIUM", description = "Task priority") TaskPriority priority,
         @Schema(
-                        example = "IMAGE",
-                        description = "Type of evidence required. null means no evidence is required.",
-                        types = {"string", "null"})
-                @Nullable
-                EvidenceType evidenceType,
+                        example = "[\"IMAGE\", \"VIDEO\"]",
+                        description = "Evidence types accepted for a submission. Empty means no evidence is accepted.")
+                List<EvidenceType> evidenceTypes,
+        @Schema(example = "true", description = "Whether at least one evidence file is required")
+                boolean evidenceRequired,
         @Schema(example = "5", description = "Current value of the task") double averageValuation) {}

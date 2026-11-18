@@ -139,14 +139,46 @@ public class Task {
     @Enumerated(EnumType.STRING)
     private TaskPriority priority;
 
-    @Column(nullable = true)
-    @Setter
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "task_evidence_types", joinColumns = @JoinColumn(name = "task_id"))
+    @Column(name = "evidence_type", nullable = false)
     @Enumerated(EnumType.STRING)
     @Getter(AccessLevel.NONE)
-    private EvidenceType evidenceType;
+    private Set<EvidenceType> evidenceTypes = new HashSet<>();
+
+    @Column(nullable = false)
+    @Getter(AccessLevel.NONE)
+    private boolean evidenceRequired;
+
+    public Set<EvidenceType> getEvidenceTypes() {
+        return Collections.unmodifiableSet(evidenceTypes);
+    }
+
+    public boolean isEvidenceRequired() {
+        return evidenceRequired;
+    }
 
     public Optional<EvidenceType> getEvidenceType() {
-        return Optional.ofNullable(evidenceType);
+        return evidenceTypes.stream().sorted().findFirst();
+    }
+
+    public void setEvidenceTypes(Set<EvidenceType> evidenceTypes) {
+        this.evidenceTypes.clear();
+        if (evidenceTypes != null) {
+            this.evidenceTypes.addAll(evidenceTypes);
+        }
+        if (this.evidenceTypes.isEmpty()) {
+            this.evidenceRequired = false;
+        }
+    }
+
+    public void setEvidenceRequired(boolean evidenceRequired) {
+        this.evidenceRequired = evidenceRequired && !evidenceTypes.isEmpty();
+    }
+
+    public void setEvidenceType(EvidenceType evidenceType) {
+        setEvidenceTypes(evidenceType == null ? Set.of() : Set.of(evidenceType));
+        setEvidenceRequired(evidenceType != null);
     }
 
     @Builder
@@ -160,7 +192,8 @@ public class Task {
             Date dueDate,
             ApprovalMethod approvalMethod,
             TaskPriority priority,
-            EvidenceType evidenceType,
+            Set<EvidenceType> evidenceTypes,
+            boolean evidenceRequired,
             long initialValuation) {
 
         if (idsMismatch(group.getId(), groupCategory.getGroup().getId())
@@ -178,13 +211,51 @@ public class Task {
             throw new IllegalArgumentException("maxParticipants must be at least 1");
         }
         this.maxParticipants = maxParticipants;
-        this.dueDate = dueDate;
+        setDueDate(dueDate);
         this.approvalMethod = approvalMethod;
         this.priority = priority;
-        this.evidenceType = evidenceType;
+        setEvidenceTypes(evidenceTypes);
+        setEvidenceRequired(evidenceRequired);
 
         addHistoricalValuation(Instant.now(), initialValuation);
         setValuation(creator, initialValuation);
+    }
+
+    public Task(
+            Group group,
+            GroupCategory groupCategory,
+            GroupMember creator,
+            String title,
+            int maxMembersPerSubmission,
+            int maxParticipants,
+            Date dueDate,
+            ApprovalMethod approvalMethod,
+            TaskPriority priority,
+            EvidenceType evidenceType,
+            long initialValuation) {
+        this(
+                group,
+                groupCategory,
+                creator,
+                title,
+                maxMembersPerSubmission,
+                maxParticipants,
+                dueDate,
+                approvalMethod,
+                priority,
+                evidenceType == null ? Set.of() : Set.of(evidenceType),
+                evidenceType != null,
+                initialValuation);
+    }
+
+    public void setDueDate(Date dueDate) {
+        if (dueDate == null) {
+            throw new DueDateInvalidException("Due date is required");
+        }
+        if (dueDate.toInstant().isBefore(Instant.now())) {
+            throw new DueDateInvalidException("Due date must be in the future");
+        }
+        this.dueDate = dueDate;
     }
 
     private boolean idsMismatch(Long id1, Long id2) {
@@ -272,7 +343,11 @@ public class Task {
     }
 
     public boolean requiresEvidence() {
-        return this.evidenceType != null;
+        return this.evidenceRequired && !this.evidenceTypes.isEmpty();
+    }
+
+    public boolean acceptsEvidence() {
+        return !this.evidenceTypes.isEmpty();
     }
 
     public boolean isOpen() {

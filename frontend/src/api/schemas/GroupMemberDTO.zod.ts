@@ -8,7 +8,9 @@ import * as zod from 'zod';
 
 export const GroupMemberDTO = zod.object({
   "username": zod.string().optional().describe('Username of the group member'),
-  "role": zod.enum(['ADMIN', 'REVIEWER', 'MEMBER']).optional().describe('Role assigned to the member in this group')
+  "role": zod.enum(['ADMIN', 'REVIEWER', 'MEMBER']).optional().describe('Role assigned to the member in this group'),
+  "underReview": zod.boolean().optional().describe('Whether the member is under review in this group'),
+  "approvalsMissingToExitReview": zod.int().optional().describe('Approved deliveries still needed to leave the under review state')
 }).describe('A user\'s membership and role in a group');
 
 export type GroupMemberDTO = zod.input<typeof GroupMemberDTO>;

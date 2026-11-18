@@ -11,6 +11,7 @@ import {
   useTransfer,
 } from "@/api/model";
 import { getApiErrorMessage } from "@/config/api-error";
+import { formatDateTime } from "@/config/date";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import styles from "./PointTransfers.module.css";
@@ -129,7 +130,7 @@ export const PointTransfers = ({ groupId }: { groupId: number }) => {
                     {sign}
                     {item.amount} pts
                   </span>
-                  <span className={styles.date}>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</span>
+                  <span className={styles.date}>{item.createdAt ? formatDateTime(item.createdAt) : ""}</span>
                 </li>
               );
             })}

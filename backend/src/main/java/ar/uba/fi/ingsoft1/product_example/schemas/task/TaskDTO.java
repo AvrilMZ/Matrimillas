@@ -6,9 +6,8 @@ import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskPriority;
 import ar.uba.fi.ingsoft1.product_example.model.task.TaskStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.*;
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 
 public record TaskDTO(
@@ -41,25 +40,25 @@ public record TaskDTO(
                 List<TaskParticipantDTO> participants,
         @Schema(description = "Username of the activity creator") @NotBlank(message = "Creator username is required")
                 String creatorUsername,
-        @Schema(
-                        example = "2030-01-01T12:00:00.000Z",
-                        description = "Date by which the task must be completed",
-                        format = "date-time")
+        @Schema(example = "2030-01-01", description = "Local date by which the task must be completed", format = "date")
                 @NotNull(message = "Due date is required")
-                Date dueDate,
+                LocalDate dueDate,
         @Schema(example = "ONE_REVIEWER_APPROVED", description = "Method used to approve task submissions")
                 @NotNull(message = "Approval method is required")
                 ApprovalMethod approvalMethod,
         @Schema(example = "HIGH", description = "Task priority") @NotNull(message = "Priority is required")
                 TaskPriority priority,
         @Schema(
-                        example = "IMAGE",
-                        description = "Type of evidence required for a submission. "
-                                + "null means the task requires no evidence.",
-                        types = {"string", "null"},
+                        example = "[\"IMAGE\", \"VIDEO\"]",
+                        description = "Evidence types accepted for a submission. Empty means no evidence is accepted.",
                         requiredMode = Schema.RequiredMode.REQUIRED)
-                @Nullable
-                EvidenceType evidenceType,
+                @NotNull(message = "Evidence types are required")
+                List<EvidenceType> evidenceTypes,
+        @Schema(
+                        example = "true",
+                        description = "Whether at least one evidence file is required when evidence types are set",
+                        requiredMode = Schema.RequiredMode.REQUIRED)
+                boolean evidenceRequired,
         @Schema(example = "MyCategory", description = "Category of the task")
                 @Pattern(regexp = ValidationPatterns.ALPHANUMERIC, message = "Category name must be alphanumeric")
                 @NotBlank(message = "Category is required")

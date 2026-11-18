@@ -13,13 +13,21 @@ import static org.mockito.Mockito.when;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.common.time.ArgentinaTime;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionApprovedEvent;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionRejectedEvent;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionReviewRequestedEvent;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.BonusAction;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.BirthdayRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.ComboRule;
 import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.DateRule;
+import ar.uba.fi.ingsoft1.product_example.model.bonus.rules.WeekendRule;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
 import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
@@ -37,15 +45,16 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.*;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.*;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -56,6 +65,7 @@ class TaskServiceTest {
     private static final Long CREATOR = 1L;
     private static final Long REVIEWER = 3L;
     private static final long INITIAL_VALUATION = 10L;
+    private static final Duration DEFAULT_POINTS_VALIDITY = Duration.ofDays(30);
 
     /** A moment in which the voting period of a task is open. */
     private static final Instant VOTING_OPEN = Instant.parse("2026-01-01T10:30:00Z");
@@ -80,6 +90,10 @@ class TaskServiceTest {
     private GroupCategory category;
     private Task task;
     private TaskServiceImpl taskService;
+    private TaskManagementService taskManagementService;
+    private TaskPointsService taskPointsService;
+    private TaskValuationService taskValuationService;
+    private ApplicationEventPublisher eventPublisher;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -90,12 +104,13 @@ class TaskServiceTest {
         reviewRepository = mock();
         groupMemberRepository = mock();
         fileService = mock();
-        UserServiceImpl userService = mock();
+        UserService userService = mock();
         PointMovementService pointMovementService = mock();
         taskValuationRepository = mock();
         historicalTaskValuationRepository = mock();
         taskParticipantRepository = mock();
         bonusRuleRepository = mock();
+        eventPublisher = mock();
         when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(anyLong())).thenReturn(List.of());
         var creatorUser = new ar.uba.fi.ingsoft1.product_example.model.user.User(
                 "user_1",
@@ -115,19 +130,41 @@ class TaskServiceTest {
         ReflectionTestUtils.setField(reviewerUser, "id", REVIEWER);
         when(userService.findById(CREATOR)).thenReturn(creatorUser);
         when(userService.findById(REVIEWER)).thenReturn(reviewerUser);
-        taskService = new TaskServiceImpl(
+        TaskBonusService taskBonusService = new TaskBonusService(bonusRuleRepository);
+        TaskDtoAssembler taskDtoAssembler = new TaskDtoAssembler(taskBonusService);
+        TaskEvidenceService taskEvidenceService = new TaskEvidenceService(fileService);
+        taskPointsService = new TaskPointsService(
+                taskRepository, taskBonusService, new PointsValidityPolicy(DEFAULT_POINTS_VALIDITY), mock());
+        taskValuationService = new TaskValuationService(
+                taskRepository, taskValuationRepository, historicalTaskValuationRepository, groupService);
+        TaskParticipationService taskParticipationService = new TaskParticipationService(
+                taskRepository, groupService, groupMemberRepository, taskParticipantRepository, taskDtoAssembler);
+        TaskSubmissionService taskSubmissionService = new TaskSubmissionService(
+                taskRepository,
+                submissionRepository,
+                groupService,
+                taskEvidenceService,
+                taskPointsService,
+                eventPublisher);
+        TaskAppealService taskAppealService =
+                new TaskAppealService(submissionRepository, groupService, taskEvidenceService, eventPublisher);
+        TaskReviewService taskReviewService = new TaskReviewService(
+                submissionRepository, reviewRepository, groupService, taskPointsService, eventPublisher);
+        taskManagementService = new TaskManagementService(
                 taskRepository,
                 groupRepository,
                 groupService,
-                submissionRepository,
-                reviewRepository,
                 groupMemberRepository,
-                taskValuationRepository,
-                historicalTaskValuationRepository,
-                fileService,
-                taskParticipantRepository,
-                pointMovementService,
-                bonusRuleRepository);
+                taskParticipationService,
+                taskBonusService,
+                taskDtoAssembler);
+        taskService = new TaskServiceImpl(
+                taskManagementService,
+                taskParticipationService,
+                taskSubmissionService,
+                taskAppealService,
+                taskReviewService,
+                taskValuationService);
 
         group = new Group("group-01", creatorUser);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -145,7 +182,7 @@ class TaskServiceTest {
                 "Cook dinner",
                 1,
                 1,
-                new Date(System.currentTimeMillis() + 86_400_000),
+                ArgentinaTime.dateAtEndOfDay(LocalDate.now().plusDays(1)),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
@@ -172,10 +209,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         null,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         10L,
                         List.of()));
@@ -201,10 +239,11 @@ class TaskServiceTest {
                                 "Clean kitchen",
                                 1,
                                 null,
-                                new Date(System.currentTimeMillis() + 86_400_000),
+                                LocalDate.now().plusDays(1),
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
-                                Optional.empty(),
+                                List.of(),
+                                false,
                                 "Household",
                                 10L,
                                 List.of())));
@@ -230,10 +269,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         null,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         10L,
                         List.of()));
@@ -260,10 +300,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         null,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.ONE_REVIEWER_APPROVED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         10L,
                         List.of()));
@@ -290,10 +331,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         null,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         null,
                         List.of()));
@@ -316,10 +358,11 @@ class TaskServiceTest {
                                 "Clean kitchen",
                                 1,
                                 null,
-                                new Date(System.currentTimeMillis() + 86_400_000),
+                                LocalDate.now().plusDays(1),
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
-                                Optional.empty(),
+                                List.of(),
+                                false,
                                 "Missing",
                                 10L,
                                 List.of())));
@@ -344,10 +387,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         null,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         10L,
                         null));
@@ -383,10 +427,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         2,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         10L,
                         List.of(
@@ -396,6 +441,11 @@ class TaskServiceTest {
         assertEquals(
                 List.of(creator.getUser().getUsername(), reviewer.getUser().getUsername()),
                 result.participants().stream().map(TaskParticipantDTO::username).toList());
+        assertEquals(
+                List.of("Creator", "Reviewer"),
+                result.participants().stream()
+                        .map(TaskParticipantDTO::displayName)
+                        .toList());
         assertEquals(2, result.maxParticipants());
     }
 
@@ -424,10 +474,11 @@ class TaskServiceTest {
                         "Clean kitchen",
                         1,
                         null,
-                        new Date(System.currentTimeMillis() + 86_400_000),
+                        LocalDate.now().plusDays(1),
                         ApprovalMethod.NO_APPROVAL_NEEDED,
                         TaskPriority.LOW,
-                        Optional.empty(),
+                        List.of(),
+                        false,
                         "Household",
                         10L,
                         List.of(
@@ -452,10 +503,11 @@ class TaskServiceTest {
                                 "Clean kitchen",
                                 1,
                                 1,
-                                new Date(System.currentTimeMillis() + 86_400_000),
+                                LocalDate.now().plusDays(1),
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
-                                Optional.empty(),
+                                List.of(),
+                                false,
                                 "Household",
                                 10L,
                                 List.of(
@@ -482,10 +534,11 @@ class TaskServiceTest {
                                 "Clean kitchen",
                                 1,
                                 1,
-                                new Date(System.currentTimeMillis() + 86_400_000),
+                                LocalDate.now().plusDays(1),
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
-                                Optional.empty(),
+                                List.of(),
+                                false,
                                 "Household",
                                 10L,
                                 List.of("outsider"))));
@@ -518,10 +571,11 @@ class TaskServiceTest {
                                 "Clean kitchen",
                                 1,
                                 1,
-                                new Date(System.currentTimeMillis() + 86_400_000),
+                                LocalDate.now().plusDays(1),
                                 ApprovalMethod.NO_APPROVAL_NEEDED,
                                 TaskPriority.LOW,
-                                Optional.empty(),
+                                List.of(),
+                                false,
                                 "Household",
                                 10L,
                                 List.of(reviewer.getUser().getUsername()))));
@@ -531,7 +585,7 @@ class TaskServiceTest {
 
     @Test
     void memberCanJoinTaskCreatedWithoutParticipants() throws Exception {
-        var openTask = createTask("Open task", new Date(System.currentTimeMillis() + 86_400_000));
+        var openTask = createTask("Open task", LocalDate.now().plusDays(1));
         ReflectionTestUtils.setField(openTask, "id", TASK_ID);
         when(taskRepository.findByIdForUpdate(TASK_ID)).thenReturn(Optional.of(openTask));
         when(taskRepository.save(openTask)).thenReturn(openTask);
@@ -550,7 +604,7 @@ class TaskServiceTest {
 
     @Test
     void rejectsSubmissionWhenTaskHasNoParticipants() throws Exception {
-        var openTask = createTask("Open task", new Date(System.currentTimeMillis() + 86_400_000));
+        var openTask = createTask("Open task", LocalDate.now().plusDays(1));
         ReflectionTestUtils.setField(openTask, "id", TASK_ID);
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(openTask));
@@ -558,7 +612,8 @@ class TaskServiceTest {
 
         var error = assertThrows(
                 ConflictException.class,
-                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
+                () -> taskService.submitTaskWithUser(
+                        TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), CREATOR));
 
         assertTrue(error.getMessage().contains("no participants"));
         verify(submissionRepository, never()).save(any(TaskSubmission.class));
@@ -573,7 +628,8 @@ class TaskServiceTest {
 
         assertThrows(
                 MissingPermissionsException.class,
-                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), REVIEWER));
+                () -> taskService.submitTaskWithUser(
+                        TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), REVIEWER));
 
         verify(submissionRepository, never()).save(any(TaskSubmission.class));
         verify(fileService, never()).storeFile(any(), any(), any());
@@ -581,11 +637,11 @@ class TaskServiceTest {
 
     @Test
     void distributingPointsWithoutParticipantsThrowsConflict() throws Exception {
-        var openTask = createTask("Open task", new Date(System.currentTimeMillis() + 86_400_000));
+        var openTask = createTask("Open task", LocalDate.now().plusDays(1));
         openTask.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
         TaskSubmission submission = new TaskSubmission(openTask, creator, null, "Done");
 
-        assertThrows(ConflictException.class, () -> taskService.distributePointsIfApproved(submission));
+        assertThrows(ConflictException.class, () -> taskPointsService.distributePointsIfApproved(submission));
         verify(taskRepository, never()).save(openTask);
     }
 
@@ -703,7 +759,7 @@ class TaskServiceTest {
 
     @Test
     void updatesAllMutableTaskFields() throws Exception {
-        Date newDueDate = new Date(System.currentTimeMillis() + 172_800_000);
+        LocalDate newDueDate = LocalDate.now().plusDays(2);
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
 
@@ -715,7 +771,8 @@ class TaskServiceTest {
                         Optional.of(newDueDate),
                         Optional.of(ApprovalMethod.NO_APPROVAL_NEEDED),
                         Optional.of(TaskPriority.HIGH),
-                        Optional.of(EvidenceType.DOCUMENT),
+                        Optional.of(List.of(EvidenceType.DOCUMENT)),
+                        Optional.of(true),
                         Optional.of("Other")),
                 CREATOR);
 
@@ -725,7 +782,8 @@ class TaskServiceTest {
         assertEquals(2, updated.maxMembersPerSubmission());
         assertEquals(newDueDate, updated.dueDate());
         assertEquals(TaskPriority.HIGH, updated.priority());
-        assertEquals(EvidenceType.DOCUMENT, updated.evidenceType());
+        assertEquals(List.of(EvidenceType.DOCUMENT), updated.evidenceTypes());
+        assertTrue(updated.evidenceRequired());
     }
 
     @Test
@@ -738,6 +796,7 @@ class TaskServiceTest {
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(taskRepository).saveAll(captor.capture());
         assertEquals(2, captor.getValue().size());
+        assertNotNull(((Task) captor.getValue().getFirst()).getDueDate());
     }
 
     @Test
@@ -745,7 +804,7 @@ class TaskServiceTest {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
         when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
-        Instant dueDate = task.getDueDate().toInstant();
+        LocalDate dueDate = ArgentinaTime.toLocalDate(task.getDueDate().toInstant());
         TaskFilterDTO filter = new TaskFilterDTO(
                 Optional.of("cook"),
                 Optional.of("Household"),
@@ -753,8 +812,8 @@ class TaskServiceTest {
                 Optional.of(TaskPriority.MEDIUM),
                 Optional.of(ApprovalMethod.ONE_REVIEWER_APPROVED),
                 Optional.of(EvidenceType.IMAGE),
-                Optional.of(dueDate.minusSeconds(1)),
-                Optional.of(dueDate.plusSeconds(1)));
+                Optional.of(dueDate.minusDays(1)),
+                Optional.of(dueDate.plusDays(1)));
 
         var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR);
 
@@ -796,7 +855,7 @@ class TaskServiceTest {
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
 
-        taskService.deleteTask(task);
+        taskManagementService.deleteTask(task);
 
         assertNotNull(task.getDeletedAt());
         verify(taskRepository).save(task);
@@ -830,11 +889,13 @@ class TaskServiceTest {
         when(fileService.storeFile(eq(file), eq("submissions/20/evidence"), any()))
                 .thenReturn("/submissions/20/evidence/evidence.png");
 
-        var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
+        var result =
+                taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), CREATOR);
 
         assertEquals(TASK_ID, result.taskId());
         assertEquals("user_1", result.submittedByUsername());
-        verify(submissionRepository).save(any(TaskSubmission.class));
+        verify(submissionRepository, times(2)).save(any(TaskSubmission.class));
+        verify(eventPublisher).publishEvent(any(SubmissionReviewRequestedEvent.class));
     }
 
     @Test
@@ -848,7 +909,8 @@ class TaskServiceTest {
 
         assertThrows(
                 ConflictException.class,
-                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), REVIEWER));
+                () -> taskService.submitTaskWithUser(
+                        TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), REVIEWER));
 
         verify(submissionRepository, never()).save(any(TaskSubmission.class));
         verify(fileService, never()).storeFile(any(), any(), any());
@@ -865,7 +927,7 @@ class TaskServiceTest {
         when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var file = new MockMultipartFile("file", "evidence.png", "image/png", "content".getBytes());
 
-        taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
+        taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), CREATOR);
 
         assertEquals(
                 List.of(5.0, 5.0),
@@ -874,6 +936,7 @@ class TaskServiceTest {
                         .toList());
         assertTrue(task.isPointsDistributed());
         verify(taskRepository).save(task);
+        verify(eventPublisher, never()).publishEvent(any(SubmissionReviewRequestedEvent.class));
     }
 
     @Test
@@ -884,7 +947,7 @@ class TaskServiceTest {
         var submission = new TaskSubmission(task, creator, null, "Done");
         ReflectionTestUtils.setField(submission, "createdAt", VOTING_OPEN);
 
-        taskService.distributePointsIfApproved(submission);
+        taskPointsService.distributePointsIfApproved(submission);
 
         assertEquals(
                 List.of(12.0),
@@ -903,13 +966,296 @@ class TaskServiceTest {
         var submission = new TaskSubmission(task, creator, null, "Done");
         ReflectionTestUtils.setField(submission, "createdAt", VOTING_OPEN);
 
-        taskService.distributePointsIfApproved(submission);
+        taskPointsService.distributePointsIfApproved(submission);
 
         assertEquals(
                 List.of((double) INITIAL_VALUATION),
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipant::getPointsAwarded)
                         .toList());
+    }
+
+    /* ====== POINTS VALIDITY ====== */
+
+    @Test
+    void pointsCreditedOnApprovalExpireAfterTheGroupPointsValidity() throws Exception {
+        group.changePointsValidity(10);
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+
+        taskPointsService.distributePointsIfApproved(new TaskSubmission(task, creator, null, "Done"));
+
+        PointMovement movement = creator.getPointMovements().getLast();
+        assertEquals(movement.getObtainedAt().plusDays(10), movement.getExpiresAt());
+    }
+
+    @Test
+    void pointsCreditedOnApprovalUseTheDefaultValidityWhenTheGroupHasNone() throws Exception {
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+
+        taskPointsService.distributePointsIfApproved(new TaskSubmission(task, creator, null, "Done"));
+
+        PointMovement movement = creator.getPointMovements().getLast();
+        assertEquals(movement.getObtainedAt().plus(DEFAULT_POINTS_VALIDITY), movement.getExpiresAt());
+    }
+
+    @Test
+    void changingTheGroupPointsValidityKeepsTheExpirationOfCreditedPoints() throws Exception {
+        group.changePointsValidity(10);
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        taskPointsService.distributePointsIfApproved(new TaskSubmission(task, creator, null, "Done"));
+        PointMovement movement = creator.getPointMovements().getLast();
+        var expiresAt = movement.getExpiresAt();
+
+        group.changePointsValidity(3);
+
+        assertEquals(expiresAt, movement.getExpiresAt());
+        assertEquals(movement.getObtainedAt().plusDays(10), movement.getExpiresAt());
+    }
+
+    /* ====== SPECIAL-DATE BONUSES USE THE SUBMISSION DATE, NOT THE APPROVAL DATE ====== */
+
+    @Test
+    void dateRangeBonusUsesSubmissionDateWhenApprovedAfterTheRange() throws Exception {
+        var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-17T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre fuera del rango de la regla.
+        atInstant(
+                Instant.parse("2026-06-10T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void dateRangeBonusDoesNotUseApprovalDateWhenSubmissionWasOutsideTheRange() throws Exception {
+        var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-04-10T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre dentro del rango, pero la entrega fue fuera del rango.
+        atInstant(
+                Instant.parse("2026-05-17T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void birthdayBonusUsesSubmissionDateWhenApprovedOnAnotherDay() throws Exception {
+        ReflectionTestUtils.setField(creator.getUser(), "birthDate", LocalDate.of(2000, 5, 17));
+        var rule = new BirthdayRule(group, "Birthday", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-17T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre un día que no es el cumpleaños del miembro.
+        atInstant(
+                Instant.parse("2026-06-10T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void birthdayBonusDoesNotUseApprovalDateWhenSubmissionWasOnAnotherDay() throws Exception {
+        ReflectionTestUtils.setField(creator.getUser(), "birthDate", LocalDate.of(2000, 5, 17));
+        var rule = new BirthdayRule(group, "Birthday", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-06-01T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre el día del cumpleaños, pero la entrega fue otro día.
+        atInstant(
+                Instant.parse("2026-05-17T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void weekendBonusUsesSubmissionDateWhenApprovedOnAWeekday() throws Exception {
+        var rule = new WeekendRule(group, "Weekend", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-16T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre un miércoles.
+        atInstant(
+                Instant.parse("2026-05-20T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void weekendBonusDoesNotUseApprovalDateWhenSubmissionWasOnAWeekday() throws Exception {
+        var rule = new WeekendRule(group, "Weekend", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-20T15:00:00Z");
+        mockApprovalOf(submission, SUBMISSION_ID);
+
+        // La aprobación ocurre un sábado, pero la entrega fue un miércoles.
+        atInstant(
+                Instant.parse("2026-05-23T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void birthdayBonusOfAnAppealKeepsTheOriginalSubmissionDate() throws Exception {
+        ReflectionTestUtils.setField(creator.getUser(), "birthDate", LocalDate.of(2000, 5, 17));
+        var rule = new BirthdayRule(group, "Birthday", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission original = rejectedSubmissionCreatedAt("2026-05-17T15:00:00Z");
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        mockAppealSave("2026-06-01T15:00:00Z");
+
+        taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("It is clean", null), CREATOR);
+        TaskSubmission appeal = original.getAppealedBy();
+        mockApprovalOf(appeal, 21L);
+
+        // Se aprueba la apelación mucho después del cumpleaños.
+        atInstant(
+                Instant.parse("2026-06-10T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        21L, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of(12.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void weekendBonusOfAnAppealDoesNotUseTheAppealDate() throws Exception {
+        var rule = new WeekendRule(group, "Weekend", BonusAction.SUM, 2.0);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskSubmission original = rejectedSubmissionCreatedAt("2026-05-20T15:00:00Z");
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(original));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(submissionRepository.existsByAppealOfId(SUBMISSION_ID)).thenReturn(false);
+        // La apelación se crea un sábado, pero la entrega original fue un miércoles.
+        mockAppealSave("2026-05-23T15:00:00Z");
+
+        taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("It is clean", null), CREATOR);
+        TaskSubmission appeal = original.getAppealedBy();
+        mockApprovalOf(appeal, 21L);
+
+        atInstant(
+                Instant.parse("2026-05-27T15:00:00Z"),
+                () -> taskService.reviewSubmission(
+                        21L, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    /* ====== COMBO RULES ====== */
+
+    @Test
+    void comboBonusIsCreditedWhenAllRequiredTasksAreApprovedInTheWeek() throws Exception {
+        var rule = new ComboRule(group, "Weekly combo", category, BonusAction.SUM, 5.0, 2);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission first = submissionCreatedAt("2026-05-12T15:00:00Z");
+        TaskSubmission second = submissionCreatedAt("2026-05-16T15:00:00Z");
+        ReflectionTestUtils.setField(creator, "submissions", List.of(first, second));
+
+        taskPointsService.distributePointsIfApproved(second);
+
+        assertEquals(List.of(15.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void comboBonusIsNotCreditedBeforeAllRequiredTasksAreApproved() throws Exception {
+        var rule = new ComboRule(group, "Weekly combo", category, BonusAction.SUM, 5.0, 3);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission first = submissionCreatedAt("2026-05-12T15:00:00Z");
+        TaskSubmission second = submissionCreatedAt("2026-05-14T15:00:00Z");
+        Task pendingTask = createTask("Pending combo task", LocalDate.now().plusDays(1));
+        TaskSubmission pending = new TaskSubmission(pendingTask, creator, null, "Done");
+        ReflectionTestUtils.setField(pending, "createdAt", Instant.parse("2026-05-16T15:00:00Z"));
+        ReflectionTestUtils.setField(creator, "submissions", List.of(first, second, pending));
+
+        taskPointsService.distributePointsIfApproved(second);
+
+        assertEquals(List.of((double) INITIAL_VALUATION), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void comboBonusUsesTheSubmissionWeekWhenApprovalIsDelayed() throws Exception {
+        var rule = new ComboRule(group, "Weekly combo", category, BonusAction.SUM, 5.0, 2);
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        TaskSubmission first = submissionCreatedAt("2026-05-12T15:00:00Z");
+        TaskSubmission second = submissionCreatedAt("2026-05-16T15:00:00Z");
+        ReflectionTestUtils.setField(creator, "submissions", List.of(first, second));
+
+        // La aprobación ocurre semanas después, pero el combo corresponde a la semana de las entregas.
+        atInstant(Instant.parse("2026-06-10T15:00:00Z"), () -> taskPointsService.distributePointsIfApproved(second));
+
+        assertEquals(List.of(15.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void appliesAllMatchingBonusRulesAccumulatingTheirEffects() throws Exception {
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        var sumRule = new DateRule(group, "May +2", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        var productRule =
+                new DateRule(group, "May x2", BonusAction.PRODUCT, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(sumRule, productRule));
+        TaskSubmission submission = submissionCreatedAt("2026-05-17T15:00:00Z");
+
+        taskPointsService.distributePointsIfApproved(submission);
+
+        assertEquals(List.of(24.0), pointsAwardedToParticipants());
+    }
+
+    @Test
+    void previewUsesTheCurrentMomentForDateRules() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
+        when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
+        TaskFilterDTO filter = new TaskFilterDTO(
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+        var previews = new TaskBonusPreviewDTO[2];
+
+        atInstant(
+                Instant.parse("2026-05-17T15:00:00Z"),
+                () -> previews[0] = taskService
+                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR)
+                        .getFirst()
+                        .bonusPreview());
+        atInstant(
+                Instant.parse("2026-06-17T15:00:00Z"),
+                () -> previews[1] = taskService
+                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR)
+                        .getFirst()
+                        .bonusPreview());
+
+        assertEquals(INITIAL_VALUATION + 2.0, previews[0].finalValue());
+        assertEquals(List.of("May"), previews[0].appliedRuleNames());
+        assertEquals((double) INITIAL_VALUATION, previews[1].finalValue());
+        assertTrue(previews[1].appliedRuleNames().isEmpty());
     }
 
     @Test
@@ -925,7 +1271,7 @@ class TaskServiceTest {
         task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
         TaskSubmission submission = new TaskSubmission(task, creator, null, "Done");
 
-        taskService.distributePointsIfApproved(submission);
+        taskPointsService.distributePointsIfApproved(submission);
 
         assertEquals(
                 List.of(10.0 / 3.0, 10.0 / 3.0, 10.0 / 3.0),
@@ -934,7 +1280,7 @@ class TaskServiceTest {
                         .toList());
         assertTrue(task.isPointsDistributed());
 
-        taskService.distributePointsIfApproved(submission);
+        taskPointsService.distributePointsIfApproved(submission);
         verify(taskRepository).save(task);
     }
 
@@ -949,7 +1295,8 @@ class TaskServiceTest {
 
         var error = assertThrows(
                 ConflictException.class,
-                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
+                () -> taskService.submitTaskWithUser(
+                        TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), CREATOR));
 
         assertTrue(error.getMessage().contains("participant limit"));
         assertTrue(error.getMessage().contains("Evidence was not saved"));
@@ -969,9 +1316,12 @@ class TaskServiceTest {
         when(fileService.storeFile(eq(file), eq("submissions/20/evidence"), any()))
                 .thenReturn("/submissions/20/evidence/stored-evidence.png");
 
-        var result = taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR);
+        var result =
+                taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), CREATOR);
 
-        assertEquals("/submissions/20/evidence/stored-evidence.png", result.evidenceUrl());
+        assertEquals(
+                "/submissions/20/evidence/stored-evidence.png",
+                result.evidences().getFirst().evidenceUrl());
         verify(fileService).storeFile(eq(file), eq("submissions/20/evidence"), any());
     }
 
@@ -983,7 +1333,8 @@ class TaskServiceTest {
 
         assertThrows(
                 InvalidEvidenceException.class,
-                () -> taskService.submitTaskWithUser(TASK_ID, new TaskSubmissionCreateDTO("Done", file), CREATOR));
+                () -> taskService.submitTaskWithUser(
+                        TASK_ID, new TaskSubmissionCreateDTO("Done", List.of(file)), CREATOR));
 
         verify(fileService, never()).storeFile(any(), any(), any());
         verify(submissionRepository, never()).save(any(TaskSubmission.class));
@@ -1025,7 +1376,11 @@ class TaskServiceTest {
     @Test
     void reviewerCanApproveSubmission() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 2);
-        assertTrue(task.addParticipant(reviewer));
+        var anotherUser =
+                new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER, null);
+        ReflectionTestUtils.setField(anotherUser, "id", 4L);
+        var anotherMember = group.addMember(anotherUser, GroupRole.MEMBER);
+        assertTrue(task.addParticipant(anotherMember));
         when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
         TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
         ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
@@ -1053,6 +1408,61 @@ class TaskServiceTest {
                         .toList());
         verify(reviewRepository).save(any());
         verify(taskRepository).save(task);
+        verify(eventPublisher).publishEvent(any(SubmissionApprovedEvent.class));
+    }
+
+    @Test
+    void reviewerWhoParticipatesCannotReviewTheSubmission() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        assertTrue(task.addParticipant(reviewer));
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+        verify(reviewRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectingSubmissionPublishesRejectedEvent() throws Exception {
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))
+                .thenReturn(false);
+        when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(submission)).thenReturn(submission);
+
+        taskService.reviewSubmission(
+                SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.REJECTED, "Not clean"), REVIEWER);
+
+        verify(eventPublisher).publishEvent(any(SubmissionRejectedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(SubmissionApprovedEvent.class));
+    }
+
+    @Test
+    void partialApprovalDoesNotPublishAnyEvent() throws Exception {
+        var secondReviewerUser = new User("user_4", "Second", "second@example.com", "password", UserRole.USER, null);
+        group.addMember(secondReviewerUser, GroupRole.REVIEWER);
+        ReflectionTestUtils.setField(task, "approvalMethod", ApprovalMethod.ALL_REVIEWERS_APPROVED);
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(SUBMISSION_ID, REVIEWER))
+                .thenReturn(false);
+        when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(submission)).thenReturn(submission);
+
+        taskService.reviewSubmission(
+                SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER);
+
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     /* ====== RE-REVIEW OF REJECTED SUBMISSIONS TESTS - SCRUM-23 ====== */
@@ -1086,10 +1496,13 @@ class TaskServiceTest {
         var result = taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO("It is clean", null), CREATOR);
 
         assertEquals(21L, result.id());
-        assertEquals("/submissions/20/evidence/original.png", result.evidenceUrl());
+        assertEquals(
+                "/submissions/20/evidence/original.png",
+                result.evidences().getFirst().evidenceUrl());
         assertEquals("It is clean", result.comment());
         verify(submissionRepository).save(argThat(saved -> saved.getAppealOf() == original));
         verify(fileService, never()).storeFile(any(), any(), any());
+        verify(eventPublisher).publishEvent(any(SubmissionReviewRequestedEvent.class));
     }
 
     @Test
@@ -1103,9 +1516,10 @@ class TaskServiceTest {
         when(fileService.storeFile(eq(file), eq("submissions/21/evidence"), any()))
                 .thenReturn("/submissions/21/evidence/new.png");
 
-        var result = taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO(null, file), CREATOR);
+        var result = taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO(null, List.of(file)), CREATOR);
 
-        assertEquals("/submissions/21/evidence/new.png", result.evidenceUrl());
+        assertEquals(
+                "/submissions/21/evidence/new.png", result.evidences().getLast().evidenceUrl());
         assertEquals("Done", result.comment());
     }
 
@@ -1118,7 +1532,7 @@ class TaskServiceTest {
                 "Tidy up",
                 1,
                 1,
-                new Date(System.currentTimeMillis() + 86_400_000),
+                ArgentinaTime.dateAtEndOfDay(LocalDate.now().plusDays(1)),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
                 null,
@@ -1133,7 +1547,8 @@ class TaskServiceTest {
 
         assertThrows(
                 InvalidEvidenceException.class,
-                () -> taskService.submitAppeal(SUBMISSION_ID, new TaskSubmissionAppealDTO(null, file), CREATOR));
+                () -> taskService.submitAppeal(
+                        SUBMISSION_ID, new TaskSubmissionAppealDTO(null, List.of(file)), CREATOR));
         verify(submissionRepository, never()).save(any(TaskSubmission.class));
     }
 
@@ -1163,7 +1578,8 @@ class TaskServiceTest {
     @Test
     void rejectedAppealCannotBeAppealedAgain() throws Exception {
         TaskSubmission original = rejectedSubmissionBy(creator);
-        TaskSubmission appeal = new TaskSubmission(original, original.getEvidenceUrl(), "It is clean");
+        TaskSubmission appeal =
+                new TaskSubmission(original, original.getEvidences().getFirst().getEvidenceUrl(), "It is clean");
         ReflectionTestUtils.setField(appeal, "id", 21L);
         appeal.addReview(new TaskReview(appeal, reviewer, TaskReviewResult.REJECTED, "Still not clean"));
         when(submissionRepository.findById(21L)).thenReturn(Optional.of(appeal));
@@ -1250,7 +1666,7 @@ class TaskServiceTest {
 
     @Test
     void rejectsValuationWhenTaskIsNotActive() throws Exception {
-        var expiredTask = createTask("Expired task", Date.from(VOTING_OPEN.minus(1, ChronoUnit.DAYS)));
+        var expiredTask = createTask("Expired task", ArgentinaTime.toLocalDate(VOTING_OPEN.minus(1, ChronoUnit.DAYS)));
         when(taskRepository.findById(TASK_ID)).thenReturn(Optional.of(expiredTask));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
 
@@ -1335,11 +1751,11 @@ class TaskServiceTest {
 
     @Test
     void savesHistoricalValuationOfActiveTasksWhenVotingCloses() throws Exception {
-        var expiredTask = createTask("Expired task", new Date(System.currentTimeMillis() - 86_400_000));
+        var expiredTask = createTask("Expired task", ArgentinaTime.today().minusDays(1));
         when(taskRepository.findAll()).thenReturn(List.of(task, expiredTask));
         when(historicalTaskValuationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        taskService.saveTaskValuationsAtClose();
+        taskValuationService.saveTaskValuationsAtClose();
 
         var captor = ArgumentCaptor.forClass(HistoricalTaskValuation.class);
         verify(historicalTaskValuationRepository, times(1)).save(captor.capture());
@@ -1369,19 +1785,64 @@ class TaskServiceTest {
         assertEquals((double) INITIAL_VALUATION, result.getFirst().averageValuation());
     }
 
-    private Task createTask(String title, Date dueDate) {
-        return new Task(
+    private TaskSubmission submissionCreatedAt(String instant) {
+        TaskSubmission submission = new TaskSubmission(task, creator, null, "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        ReflectionTestUtils.setField(submission, "createdAt", Instant.parse(instant));
+        return submission;
+    }
+
+    private TaskSubmission rejectedSubmissionCreatedAt(String instant) {
+        TaskSubmission submission = submissionCreatedAt(instant);
+        submission.addReview(new TaskReview(submission, reviewer, TaskReviewResult.REJECTED, "Not clean"));
+        return submission;
+    }
+
+    /** Simula el guardado de una apelación, asignándole id y createdAt como haría la base. */
+    private void mockAppealSave(String createdAt) {
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(invocation -> {
+            TaskSubmission saved = invocation.getArgument(0);
+            if (saved.getId() == null) {
+                ReflectionTestUtils.setField(saved, "id", 21L);
+                if (saved.getCreatedAt() == null) {
+                    ReflectionTestUtils.setField(saved, "createdAt", Instant.parse(createdAt));
+                }
+            }
+            return saved;
+        });
+    }
+
+    private void mockApprovalOf(TaskSubmission submission, Long submissionId) throws Exception {
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(submission));
+        when(reviewRepository.existsBySubmissionIdAndReviewer_UserId(submissionId, REVIEWER))
+                .thenReturn(false);
+        when(reviewRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(submissionRepository.save(submission)).thenReturn(submission);
+        when(taskRepository.save(task)).thenReturn(task);
+    }
+
+    private List<Double> pointsAwardedToParticipants() {
+        return task.getParticipantAssignments().stream()
+                .map(TaskParticipant::getPointsAwarded)
+                .toList();
+    }
+
+    private Task createTask(String title, LocalDate dueDate) {
+        Task task = new Task(
                 group,
                 category,
                 creator,
                 title,
                 1,
                 1,
-                dueDate,
+                ArgentinaTime.dateAtEndOfDay(LocalDate.now().plusDays(1)),
                 ApprovalMethod.ONE_REVIEWER_APPROVED,
                 TaskPriority.MEDIUM,
                 EvidenceType.IMAGE,
                 INITIAL_VALUATION);
+        ReflectionTestUtils.setField(task, "dueDate", ArgentinaTime.dateAtEndOfDay(dueDate));
+        return task;
     }
 
     /** Runs the given action with the clock frozen at the given instant. */

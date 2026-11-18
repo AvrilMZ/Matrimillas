@@ -7,6 +7,7 @@
 
 export * from './AdminUserDTO.zod';
 export * from './AssignTaskParticipantDTO.zod';
+export * from './AuditLogEntryDTO.zod';
 export * from './BirthdayRuleDTO.zod';
 export * from './BonusRuleDTO.zod';
 export * from './CategoryDeletionPreviewDTO.zod';
@@ -45,7 +46,10 @@ export * from './MalformedRequestProblemDetail.zod';
 export * from './MissingPermissionsProblemDetail.zod';
 export * from './ModifyGroupCategory.zod';
 export * from './ModifyTaskDTO.zod';
+export * from './PointBalanceDTO.zod';
+export * from './PointExpirationDTO.zod';
 export * from './PointMovementDTO.zod';
+export * from './PointsValidityUpdateDTO.zod';
 export * from './PublicUserDTO.zod';
 export * from './RateLimitedProblemDetail.zod';
 export * from './RefreshDTO.zod';
@@ -60,6 +64,7 @@ export * from './TaskReviewDTO.zod';
 export * from './TaskSubmissionAppealDTO.zod';
 export * from './TaskSubmissionCreateDTO.zod';
 export * from './TaskSubmissionDTO.zod';
+export * from './TaskSubmissionEvidenceDTO.zod';
 export * from './TaskValuationDTO.zod';
 export * from './TokenDTO.zod';
 export * from './TransferCreateDTO.zod';

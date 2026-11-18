@@ -2,19 +2,23 @@ import styles from "./ErrorContainer.module.css";
 
 type Props = {
   errors: Array<{
-    message: string;
-  }>;
+    message?: string;
+  } | string | undefined | null>;
 };
 
 export const ErrorContainer = ({ errors }: Props) => {
-  if (errors.length === 0) {
+  const filtered = errors
+    .map((err) => (typeof err === "string" ? err : err?.message))
+    .filter((msg): msg is string => Boolean(msg && msg.trim().length > 0));
+
+  if (filtered.length === 0) {
     return null;
   }
 
   return (
     <ul className={styles.errorContainer}>
-      {errors.map((error, index) => (
-        <li key={index}>{error.message}</li>
+      {filtered.map((message, index) => (
+        <li key={index}>{message}</li>
       ))}
     </ul>
   );

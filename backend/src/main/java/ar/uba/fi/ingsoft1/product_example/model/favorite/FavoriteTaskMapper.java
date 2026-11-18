@@ -15,7 +15,8 @@ public class FavoriteTaskMapper {
                 task.getMaxParticipants(),
                 task.getApprovalMethod(),
                 task.getPriority(),
-                task.getEvidenceType().orElse(null),
+                task.getEvidenceTypes().stream().sorted().toList(),
+                task.isEvidenceRequired(),
                 task.getValuation());
     }
 }

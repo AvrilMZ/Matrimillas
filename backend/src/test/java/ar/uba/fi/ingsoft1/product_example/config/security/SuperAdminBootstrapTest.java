@@ -44,8 +44,8 @@ class SuperAdminBootstrapTest {
 
     @Test
     void createsSuperadminWithHashedPassword() {
-        when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.empty());
-        when(userRepository.existsByEmail(EMAIL)).thenReturn(false);
+        when(userRepository.findByUsernameAndDeletedAtIsNull(USERNAME)).thenReturn(Optional.empty());
+        when(userRepository.existsByEmailAndDeletedAtIsNull(EMAIL)).thenReturn(false);
 
         bootstrap(USERNAME, EMAIL, PASSWORD).run(arguments);
 
@@ -61,7 +61,7 @@ class SuperAdminBootstrapTest {
     @Test
     void promotesExistingAccountOnlyWhenConfiguredCredentialsMatch() {
         var user = new User(USERNAME, "Admin", EMAIL, passwordEncoder.encode(PASSWORD), UserRole.USER, null);
-        when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(user));
+        when(userRepository.findByUsernameAndDeletedAtIsNull(USERNAME)).thenReturn(Optional.of(user));
 
         bootstrap(USERNAME, EMAIL, PASSWORD).run(arguments);
 
@@ -72,7 +72,7 @@ class SuperAdminBootstrapTest {
     @Test
     void doesNotPromoteExistingAccountWithDifferentPassword() {
         var user = new User(USERNAME, "Admin", EMAIL, passwordEncoder.encode(PASSWORD), UserRole.USER, null);
-        when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(user));
+        when(userRepository.findByUsernameAndDeletedAtIsNull(USERNAME)).thenReturn(Optional.of(user));
 
         assertThrows(IllegalStateException.class, () -> bootstrap(USERNAME, EMAIL, "DifferentPassword123!")
                 .run(arguments));

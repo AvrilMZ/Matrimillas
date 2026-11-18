@@ -30,6 +30,8 @@ public class RewardServiceImpl implements RewardService {
     private final GroupRepository groupRepository;
     private final GroupService groupService;
     private final GroupMemberSettlementService settlementService;
+    private final PointMovementService pointMovementService;
+    private final DebtAlertService debtAlertService;
 
     @Override
     public RewardDTO createReward(Long groupId, RewardCreateDTO dto, Long userId)
@@ -68,6 +70,10 @@ public class RewardServiceImpl implements RewardService {
         }
         GroupMember member = groupService.requireMember(groupId, userId);
 
+        if (member.getGroup().isDissolved()) {
+            throw new ConflictException("The group is dissolved");
+        }
+
         Reward reward = rewardRepository
                 .findByIdAndGroupId(rewardId, groupId)
                 .orElseThrow(() -> new RewardNotFoundException(rewardId));
@@ -80,10 +86,13 @@ public class RewardServiceImpl implements RewardService {
         }
 
         member.getUser().losePoints(reward.getCost());
-        member.addPointMovement(
+        pointMovementService.recordMovement(
+                groupId,
+                member.getUser().getUsername(),
                 PointMovementType.REWARD,
                 "Reward redeemed",
                 "Reward \"" + reward.getName() + "\" was redeemed and you spent " + reward.getCost() + " points.",
                 -reward.getCost());
+        debtAlertService.evaluate(member);
     }
 }

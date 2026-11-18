@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityExcept
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtTokenException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserCredentials;
@@ -21,6 +22,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.user.AdminUserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.UserUpdateDTO;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import jakarta.validation.constraints.*;
 import java.util.List;
@@ -41,27 +43,34 @@ class UserServiceImpl implements UserService {
     private final PasswordResetMailService passwordResetMailService;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+    private final GroupMemberRepository groupMemberRepository;
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
+
+    private final GroupDissolutionService groupDissolutionService;
 
     @Autowired
     UserServiceImpl(
             JwtService jwtService,
             PasswordEncoder passwordEncoder,
             UserRepository userRepository,
+            GroupMemberRepository groupMemberRepository,
             RefreshTokenService refreshTokenService,
-            PasswordResetMailService passwordResetMailService) {
+            PasswordResetMailService passwordResetMailService,
+            GroupDissolutionService groupDissolutionService) {
         this.passwordResetMailService = passwordResetMailService;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
+        this.groupMemberRepository = groupMemberRepository;
         this.refreshTokenService = refreshTokenService;
+        this.groupDissolutionService = groupDissolutionService;
     }
 
     @Override
     public Long getUserIdByUsername(String username) throws UserNotFoundException {
         return userRepository
-                .findByUsername(username)
+                .findByUsernameAndDeletedAtIsNull(username)
                 .map(User::getId)
                 .orElseThrow(() -> new UserNotFoundException(username));
     }
@@ -71,8 +80,9 @@ class UserServiceImpl implements UserService {
         return findByIdentifier(identifier).map(User::getId).orElseThrow(() -> new UserNotFoundException(identifier));
     }
 
-    User findById(Long id) throws UserNotFoundException {
-        return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+    @Override
+    public User findById(Long id) throws UserNotFoundException {
+        return userRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(() -> new UserNotFoundException(id));
     }
 
     @Override
@@ -88,11 +98,12 @@ class UserServiceImpl implements UserService {
 
     @Override
     public Optional<UserDTO> findByIdAsUserDTO(Long userId) {
-        return userRepository.findById(userId).map(UserDTO::new);
+        return userRepository.findByIdAndDeletedAtIsNull(userId).map(UserDTO::new);
     }
 
-    Optional<User> findByUsername(String username) {
-        return userRepository.findByUsername(username);
+    @Override
+    public Optional<User> findByUsername(String username) {
+        return userRepository.findByUsernameAndDeletedAtIsNull(username);
     }
 
     @Override
@@ -102,7 +113,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     public List<AdminUserDTO> findAllUsersForAdmin() {
-        return userRepository.findAll(Sort.by(Sort.Direction.ASC, "username")).stream()
+        return userRepository.findAllByDeletedAtIsNull(Sort.by(Sort.Direction.ASC, "username")).stream()
                 .map(AdminUserDTO::new)
                 .toList();
     }
@@ -110,7 +121,9 @@ class UserServiceImpl implements UserService {
     @Override
     public void updateUserStatus(String username, UserStatus status, String actingUsername)
             throws UserNotFoundException, ConflictException {
-        User user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
+        User user = userRepository
+                .findByUsernameAndDeletedAtIsNull(username)
+                .orElseThrow(() -> new UserNotFoundException(username));
         if (username.equals(actingUsername) && status != UserStatus.ACTIVE) {
             throw new ConflictException("No podés suspender tu propia cuenta.");
         }
@@ -125,9 +138,9 @@ class UserServiceImpl implements UserService {
     Optional<User> findByIdentifier(String identifier) {
         String normalizedIdentifier = identifier.trim();
         if (normalizedIdentifier.contains("@")) {
-            return userRepository.findByEmail(normalizedIdentifier);
+            return userRepository.findByEmailAndDeletedAtIsNull(normalizedIdentifier);
         }
-        return userRepository.findByUsername(normalizedIdentifier);
+        return userRepository.findByUsernameAndDeletedAtIsNull(normalizedIdentifier);
     }
 
     @Override
@@ -137,9 +150,10 @@ class UserServiceImpl implements UserService {
 
     @NotNull
     User createUser(UserCreateDTO data) throws DuplicateEntityException {
-        if (userRepository.findByUsername(data.username()).isPresent())
+        if (userRepository.findByUsernameAndDeletedAtIsNull(data.username()).isPresent())
             throw new DuplicateEntityException(data.username());
-        if (userRepository.findByEmail(data.email()).isPresent()) throw new DuplicateEntityException(data.email());
+        if (userRepository.findByEmailAndDeletedAtIsNull(data.email()).isPresent())
+            throw new DuplicateEntityException(data.email());
 
         var user = new User(
                 data.username(),
@@ -155,7 +169,7 @@ class UserServiceImpl implements UserService {
     @Override
     public TokenDTO loginUser(UserCredentials data) throws UserNotFoundException, InvalidPasswordException {
         User user = userRepository
-                .findByUsername(data.username())
+                .findByUsernameAndDeletedAtIsNull(data.username())
                 .orElseThrow(() -> new UserNotFoundException(data.username()));
         if (!user.isEnabled()) {
             throw new InvalidPasswordException(
@@ -172,10 +186,43 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteUser(Long userId) throws UserNotFoundException {
+    public void deleteUser(Long userId) throws UserNotFoundException, ConflictException {
         User user = findById(userId);
+
+        List<GroupMember> activeMemberships = groupMemberRepository.findByUserIdAndActiveTrue(userId);
+        for (GroupMember membership : activeMemberships) {
+            if (membership.getGroup().isDissolved()) {
+                continue;
+            }
+            if (membership.isAdmin()
+                    && groupMemberRepository.countByGroupIdAndActiveTrue(
+                                    membership.getGroup().getId())
+                            > 1) {
+                throw new ConflictException(
+                        "You must transfer ownership or dissolve the groups you administer before deleting your account");
+            }
+        }
+
+        for (GroupMember membership : activeMemberships) {
+            if (membership.getGroup().isDissolved()) {
+                membership.leave();
+                continue;
+            }
+            if (groupMemberRepository.countByGroupIdAndActiveTrue(
+                            membership.getGroup().getId())
+                    <= 1) {
+                groupDissolutionService.dissolveGroup(membership.getGroup().getId());
+            } else {
+                membership.leave();
+            }
+        }
+        if (!activeMemberships.isEmpty()) {
+            groupMemberRepository.saveAll(activeMemberships);
+        }
+
         refreshTokenService.deleteFor(user);
-        userRepository.delete(user);
+        user.markDeleted("deleted-user-" + userId, "deleted-" + userId + "@deleted.invalid");
+        userRepository.save(user);
     }
 
     @Override
@@ -199,7 +246,7 @@ class UserServiceImpl implements UserService {
 
         if (data.email().isPresent()) {
             String email = data.email().get();
-            if (!user.getEmail().equals(email) && userRepository.existsByEmail(email))
+            if (!user.getEmail().equals(email) && userRepository.existsByEmailAndDeletedAtIsNull(email))
                 throw new DuplicateEntityException(email);
         }
 
@@ -234,7 +281,7 @@ class UserServiceImpl implements UserService {
         }
 
         User user = userRepository
-                .findByUsername(userDetails.username())
+                .findByUsernameAndDeletedAtIsNull(userDetails.username())
                 .filter(User::isEnabled)
                 .orElseThrow(InvalidTokenException::new);
 
@@ -255,7 +302,7 @@ class UserServiceImpl implements UserService {
             @NotBlank(message = "Email must not be empty") @Email(message = "Invalid email format") String email)
             throws UserNotFoundException {
 
-        Optional<User> userOptional = userRepository.findByEmail(email.trim());
+        Optional<User> userOptional = userRepository.findByEmailAndDeletedAtIsNull(email.trim());
         if (userOptional.isEmpty()) {
             throw new UserNotFoundException(email);
         }

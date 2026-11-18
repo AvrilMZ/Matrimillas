@@ -124,6 +124,15 @@
   letter-spacing: -0.01em;
 }
 
+.headerPills {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 /* Estado del envío: pendiente (ámbar), aprobado (verde), rechazado (rosa) */
 .statusPill {
   flex: 0 0 auto;
@@ -131,6 +140,18 @@
   padding: 0.3rem 0.85rem;
   color: var(--color-text-tertiary);
   background: var(--color-bg-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Marcador de entregas cuyo autor está bajo revisión */
+.underReviewBadge {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-amber-medium);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -186,11 +207,17 @@
   text-overflow: ellipsis;
 }
 
+.evidenceList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 .evidenceLink {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  margin-top: 1rem;
   border-radius: 999px;
   padding: 0.5rem 1rem;
   color: var(--color-accent);
@@ -214,7 +241,6 @@
 .evidenceError {
   display: inline-flex;
   align-items: center;
-  margin-top: 1rem;
   border-radius: 999px;
   padding: 0.5rem 1rem;
   font-size: 0.85rem;

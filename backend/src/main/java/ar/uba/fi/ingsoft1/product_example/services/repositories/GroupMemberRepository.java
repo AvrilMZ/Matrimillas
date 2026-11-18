@@ -24,6 +24,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     List<GroupMember> findByUserIdAndActiveTrue(Long userId);
 
+    List<GroupMember> findByActiveTrue();
+
     @Query(
             """
     SELECT gm
@@ -48,7 +50,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     long countByGroupIdAndActiveTrue(Long groupId);
 
-    @Query("select count(distinct member.group.id) from GroupMember member where member.active = true")
+    @Query(
+            "select count(distinct member.group.id) from GroupMember member "
+                    + "where member.active = true and member.group.status <> ar.uba.fi.ingsoft1.product_example.model.group.GroupStatus.DISSOLVED")
     long countDistinctGroupsWithActiveMembers();
 
     @Query(

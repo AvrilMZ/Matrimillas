@@ -2,6 +2,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.group.MemberNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
@@ -26,12 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TransferServiceImpl implements TransferService {
 
-    private final GroupServiceImpl groupService;
+    private final GroupService groupService;
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final PointTransferRepository transferRepository;
-    private final UserServiceImpl userService;
+    private final UserService userService;
     private final PointMovementService pointMovementService;
+    private final GroupMemberSettlementService settlementService;
+    private final DebtAlertService debtAlertService;
 
     @Override
     public TransferDTO transfer(long groupId, String fromUsername, TransferCreateDTO data)
@@ -40,7 +43,7 @@ public class TransferServiceImpl implements TransferService {
         User sender =
                 userService.findByUsername(fromUsername).orElseThrow(() -> new UserNotFoundException(fromUsername));
         Group group = groupService.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
-        groupService.requireMember(groupId, sender.getId());
+        GroupMember senderMember = groupService.requireMember(groupId, sender.getId());
 
         String toUsername = data.toUsername();
         if (fromUsername.equals(toUsername)) {
@@ -48,11 +51,18 @@ public class TransferServiceImpl implements TransferService {
         }
 
         User receiver = userService.findByUsername(toUsername).orElseThrow(() -> new UserNotFoundException(toUsername));
-        if (!groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(groupId, receiver.getId())) {
-            throw new MemberNotFoundException(groupId, toUsername);
+        GroupMember receiverMember = groupMemberRepository
+                .findByGroupIdAndUserIdAndActiveTrue(groupId, receiver.getId())
+                .orElseThrow(() -> new MemberNotFoundException(groupId, toUsername));
+
+        pointMovementService.expirePoints(groupId, fromUsername);
+
+        double balanceAfterTransfer = settlementService.calculateCurrentPoints(senderMember) - data.amount();
+        if (balanceAfterTransfer < -group.getDebtLimit()) {
+            throw new DebtLimitExceededException(-group.getDebtLimit() - balanceAfterTransfer);
         }
 
-        sender.debit(data.amount(), group.getDebtLimit());
+        sender.losePoints(data.amount());
         receiver.credit(data.amount());
 
         PointTransfer transfer =
@@ -72,6 +82,9 @@ public class TransferServiceImpl implements TransferService {
                 "Transfer received from " + fromUsername,
                 "You received " + data.amount() + " points from " + fromUsername + ".",
                 data.amount());
+
+        debtAlertService.evaluate(senderMember);
+        debtAlertService.evaluate(receiverMember);
 
         return TransferMapper.toTransferDTO(transfer);
     }
