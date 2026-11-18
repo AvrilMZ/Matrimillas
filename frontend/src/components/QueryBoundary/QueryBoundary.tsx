@@ -3,6 +3,8 @@ import { ReactNode } from "react";
 
 import { getApiErrorMessage } from "@/config/api-error";
 
+import styles from "./QueryBoundary.module.css";
+
 type Props<T> = {
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
@@ -11,10 +13,14 @@ type Props<T> = {
 /** Shows loading and error states for a `useQuery` result, and calls `children` once there is data */
 export function QueryBoundary<T>({ query, children }: Props<T>) {
   if (query.isPending) {
-    return <p>Loading...</p>;
+    return <p className={styles.status}>Loading...</p>;
   }
   if (query.isError) {
-    return <p>Something went wrong: {getApiErrorMessage(query.error)}</p>;
+    return (
+      <p className={styles.error} role="alert">
+        {getApiErrorMessage(query.error) || "Something went wrong."}
+      </p>
+    );
   }
   return <>{children(query.data)}</>;
 }
