@@ -27,7 +27,7 @@ export const TaskDetailsScreen = () => {
   const queryClient = useQueryClient();
   const [selectedAssignee, setSelectedAssignee] = useState("");
 
-  const tasksQuery = useGetTasksForGroup(groupId, {}, { fetcher: orvalFetcher });
+  const tasksQuery = useGetTasksForGroup(groupId, { size: 100 }, { fetcher: orvalFetcher });
   const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const assignmentMutation = useMutation({
@@ -55,7 +55,7 @@ export const TaskDetailsScreen = () => {
     );
   }
 
-  const task = tasksQuery.data.data.find((currentTask) => currentTask.taskId === selectedTaskId);
+  const task = tasksQuery.data.data.content?.find((currentTask) => currentTask.taskId === selectedTaskId);
 
   if (!task) {
     return (

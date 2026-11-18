@@ -50,6 +50,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -785,7 +789,7 @@ class TaskServiceTest {
     void filtersTasksByAllSupportedFields() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        givenOneTaskIsReturned();
         LocalDate dueDate = ArgentinaTime.toLocalDate(task.getDueDate().toInstant());
         TaskFilterDTO filter = new TaskFilterDTO(
                 Optional.of("cook"),
@@ -797,17 +801,50 @@ class TaskServiceTest {
                 Optional.of(dueDate.minusDays(1)),
                 Optional.of(dueDate.plusDays(1)));
 
-        var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR);
+        var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 0, 20);
 
-        assertEquals(1, result.size());
-        assertEquals(TASK_ID, result.getFirst().taskId());
+        assertEquals(1, result.content().size());
+        assertEquals(TASK_ID, result.content().getFirst().taskId());
+        var specificationCaptor = ArgumentCaptor.forClass(Specification.class);
+        verify(taskRepository).findAll(specificationCaptor.capture(), any(Pageable.class));
+        assertNotNull(specificationCaptor.getValue());
+    }
+
+    @Test
+    void pagesTasksMostRecentFirst() throws Exception {
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
+        givenOneTaskIsReturned();
+        var filter = new TaskFilterDTO(
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+
+        var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 2, 5);
+
+        var pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(taskRepository).findAll(any(Specification.class), pageableCaptor.capture());
+        var pageable = pageableCaptor.getValue();
+        assertEquals(2, pageable.getPageNumber());
+        assertEquals(5, pageable.getPageSize());
+        assertEquals(
+                Sort.Direction.DESC,
+                pageable.getSort().getOrderFor("postedDate").getDirection());
+        assertEquals(Sort.Direction.DESC, pageable.getSort().getOrderFor("id").getDirection());
+        assertEquals(1, result.content().size());
+        assertEquals(1, result.totalElements());
     }
 
     @Test
     void previewsOnlyActiveBonusRulesApplicableToTheTask() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        givenOneTaskIsReturned();
         var activeRule = new DateRule(group, "Full year", BonusAction.SUM, 2.0, MonthDay.of(1, 1), MonthDay.of(12, 31));
         var inactiveRule =
                 new DateRule(group, "Inactive", BonusAction.SUM, 100.0, MonthDay.of(1, 1), MonthDay.of(12, 31));
@@ -823,8 +860,10 @@ class TaskServiceTest {
                 Optional.empty(),
                 Optional.empty());
 
-        var result =
-                taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR).getFirst();
+        var result = taskService
+                .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 0, 20)
+                .content()
+                .getFirst();
 
         assertEquals(INITIAL_VALUATION, result.bonusPreview().baseValue());
         assertEquals(INITIAL_VALUATION + 2.0, result.bonusPreview().finalValue());
@@ -1168,7 +1207,7 @@ class TaskServiceTest {
     void previewUsesTheCurrentMomentForDateRules() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        givenOneTaskIsReturned();
         var rule = new DateRule(group, "May", BonusAction.SUM, 2.0, MonthDay.of(5, 1), MonthDay.of(5, 31));
         when(bonusRuleRepository.findAllByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(List.of(rule));
         TaskFilterDTO filter = new TaskFilterDTO(
@@ -1185,13 +1224,15 @@ class TaskServiceTest {
         atInstant(
                 Instant.parse("2026-05-17T15:00:00Z"),
                 () -> previews[0] = taskService
-                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR)
+                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 0, 20)
+                        .content()
                         .getFirst()
                         .bonusPreview());
         atInstant(
                 Instant.parse("2026-06-17T15:00:00Z"),
                 () -> previews[1] = taskService
-                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR)
+                        .getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 0, 20)
+                        .content()
                         .getFirst()
                         .bonusPreview());
 
@@ -1651,7 +1692,7 @@ class TaskServiceTest {
     void mapsAverageValuationOfTaskToItsDTO() throws Exception {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupService.requireMember(GROUP_ID, CREATOR)).thenReturn(creator);
-        when(taskRepository.findAllByGroupAndDeletedAtIsNull(group)).thenReturn(List.of(task));
+        givenOneTaskIsReturned();
         var filter = new TaskFilterDTO(
                 Optional.empty(),
                 Optional.empty(),
@@ -1662,10 +1703,15 @@ class TaskServiceTest {
                 Optional.empty(),
                 Optional.empty());
 
-        var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR);
+        var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 0, 20);
 
-        assertEquals(1, result.size());
-        assertEquals((double) INITIAL_VALUATION, result.getFirst().averageValuation());
+        assertEquals(1, result.content().size());
+        assertEquals((double) INITIAL_VALUATION, result.content().getFirst().averageValuation());
+    }
+
+    private void givenOneTaskIsReturned() {
+        when(taskRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(task)));
     }
 
     private TaskSubmission submissionCreatedAt(String instant) {

@@ -6,6 +6,13 @@
  */
 import * as zod from 'zod';
 
+export const getTasksForGroupParamsPageDefault = 0;
+export const getTasksForGroupParamsPageMin = 0;
+
+export const getTasksForGroupParamsSizeDefault = 20;
+export const getTasksForGroupParamsSizeMax = 100;
+
+
 export const GetTasksForGroupParams = zod.object({
   "title": zod.string().optional().describe('Text contained in the task title, matched case-insensitively'),
   "categoryName": zod.string().optional().describe('Task category name'),
@@ -14,7 +21,9 @@ export const GetTasksForGroupParams = zod.object({
   "approvalMethod": zod.enum(['NO_APPROVAL_NEEDED', 'ONE_REVIEWER_APPROVED', 'ALL_REVIEWERS_APPROVED']).optional().describe('Approval method'),
   "evidenceType": zod.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional().describe('Required evidence type'),
   "dueDateFrom": zod.iso.date().optional().describe('Earliest due date, inclusive'),
-  "dueDateTo": zod.iso.date().optional().describe('Latest due date, inclusive')
+  "dueDateTo": zod.iso.date().optional().describe('Latest due date, inclusive'),
+  "page": zod.int().min(getTasksForGroupParamsPageMin).default(getTasksForGroupParamsPageDefault),
+  "size": zod.int().min(1).max(getTasksForGroupParamsSizeMax).default(getTasksForGroupParamsSizeDefault)
 })
 
 export type GetTasksForGroupParams = zod.input<typeof GetTasksForGroupParams>;

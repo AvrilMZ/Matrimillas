@@ -57,7 +57,8 @@ class TaskValuationIntegrationTest {
         // a task is created with the initial valuation of its creator
         mockMvc.perform(get("/groups/{groupId}/tasks", groupId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
-                        status().isOk(), jsonPath("$[?(@.taskId == " + taskId + ")].averageValuation", hasItem(4.0)));
+                        status().isOk(),
+                        jsonPath("$.content[?(@.taskId == " + taskId + ")].averageValuation", hasItem(4.0)));
 
         try (MockedStatic<Instant> mockedInstant = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
             mockedInstant.when(Instant::now).thenReturn(VOTING_OPEN);

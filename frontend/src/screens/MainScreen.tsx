@@ -23,13 +23,13 @@ export const MainScreen = () => {
         : [
             {
               queryKey: ["dashboard-tasks", group.id],
-              queryFn: () => getTasksForGroup(group.id!, {}, undefined, orvalFetcher),
+              queryFn: () => getTasksForGroup(group.id!, { size: 100 }, undefined, orvalFetcher),
             },
           ],
     ),
   });
 
-  const tasks = taskQueries.flatMap((query) => query.data?.data ?? []);
+  const tasks = taskQueries.flatMap((query) => query.data?.data.content ?? []);
   const activeTasks = tasks.filter((task) => task.status === "ACTIVE");
   const upcomingTasks = [...activeTasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5);
   const dueThisWeek = activeTasks.filter((task) => getDue(task.dueDate).days <= 7).length;

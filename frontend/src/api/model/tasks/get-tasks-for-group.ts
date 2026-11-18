@@ -26,13 +26,13 @@ import type {
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
   MissingPermissionsProblemDetail,
-  TaskDTO
+  PagedResponseTaskDTO
 } from '../../schemas';
 
 
 
 export type getTasksForGroupResponse200 = {
-  data: TaskDTO[]
+  data: PagedResponseTaskDTO
   status: 200
 }
 

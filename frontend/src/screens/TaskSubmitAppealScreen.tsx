@@ -13,7 +13,7 @@ export const TaskSubmitAppealScreen = () => {
   const { id, taskId, submissionId } = useParams();
   const groupId = Number(id);
   const selectedTaskId = Number(taskId);
-  const taskQuery = useGetTasksForGroup(groupId, {}, { fetcher: orvalFetcher });
+  const taskQuery = useGetTasksForGroup(groupId, { size: 100 }, { fetcher: orvalFetcher });
 
   const queryClient = useQueryClient();
 
@@ -47,7 +47,7 @@ export const TaskSubmitAppealScreen = () => {
     );
   }
 
-  const task = taskQuery.data?.data.find((item) => item.taskId === selectedTaskId);
+  const task = taskQuery.data?.data.content?.find((item) => item.taskId === selectedTaskId);
   if (!task) {
     return (
       <CommonLayout>

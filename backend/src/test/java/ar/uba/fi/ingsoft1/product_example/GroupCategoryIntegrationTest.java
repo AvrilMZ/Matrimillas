@@ -206,7 +206,7 @@ class GroupCategoryIntegrationTest {
         mockMvc.perform(get("/groups/{groupId}/tasks", groupId).header("Authorization", bearer(accessToken)))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$[?(@.taskId == " + taskId + ")].categoryName", hasItem("Sin categoria")));
+                        jsonPath("$.content[?(@.taskId == " + taskId + ")].categoryName", hasItem("Sin categoria")));
     }
 
     @Test

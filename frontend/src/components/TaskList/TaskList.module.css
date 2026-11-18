@@ -356,6 +356,40 @@
   cursor: progress;
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem 0.5rem;
+}
+
+.pageButton {
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  color: var(--color-accent);
+  background: var(--color-bg-input);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pageButton:hover:not(:disabled),
+.pageButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.pageButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pageStatus {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
 /* Estados de la lista (sin cambios) */
 .status,
 .empty,
