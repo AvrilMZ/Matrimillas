@@ -21,17 +21,24 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskFilterDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,29 +116,61 @@ public class TaskManagementService {
                         .orElse(-1L)) // a username that is not an active member yields an empty page
                 .orElse(null);
 
+        Date dueDateFrom = filter.dueDateFrom()
+                .map(date -> Date.from(ArgentinaTime.startOfDay(date)))
+                .orElse(null);
+        Date dueDateTo = filter.dueDateTo()
+                .map(date -> Date.from(ArgentinaTime.endOfDay(date)))
+                .orElse(null);
+
         Pageable pageable = PageRequest.of(page, size, MOST_RECENT_FIRST);
         List<BonusRule> activeBonusRules = taskBonusService.getActiveRulesForGroup(groupId);
         Instant now = Instant.now();
 
+        Specification<Task> specification = taskSpecification(groupId, filter, creatorMemberId, dueDateFrom, dueDateTo);
         Page<TaskDTO> tasks = taskRepository
-                .findTasksForGroup(
-                        groupId,
-                        filter.title().orElse(null),
-                        filter.categoryName().orElse(null),
-                        creatorMemberId,
-                        filter.priority().orElse(null),
-                        filter.approvalMethod().orElse(null),
-                        filter.evidenceType().orElse(null),
-                        filter.dueDateFrom()
-                                .map(date -> Date.from(ArgentinaTime.startOfDay(date)))
-                                .orElse(null),
-                        filter.dueDateTo()
-                                .map(date -> Date.from(ArgentinaTime.endOfDay(date)))
-                                .orElse(null),
-                        pageable)
+                .findAll(specification, pageable)
                 .map(task -> taskDtoAssembler.toDto(task, requester, activeBonusRules, now));
 
         return PagedResponse.from(tasks);
+    }
+
+    private Specification<Task> taskSpecification(
+            Long groupId, TaskFilterDTO filter, Long creatorMemberId, Date dueDateFrom, Date dueDateTo) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.<Group>get("group").<Long>get("id"), groupId));
+            predicates.add(cb.isNull(root.get("deletedAt")));
+
+            filter.title()
+                    .ifPresent(title -> predicates.add(
+                            cb.like(cb.lower(root.<String>get("title")), "%" + title.toLowerCase(Locale.ROOT) + "%")));
+            filter.categoryName()
+                    .ifPresent(category -> predicates.add(cb.equal(
+                            cb.lower(root.<GroupCategory>get("groupCategory").<String>get("name")),
+                            category.toLowerCase(Locale.ROOT))));
+            if (creatorMemberId != null) {
+                predicates.add(cb.equal(root.<GroupMember>get("creator").<Long>get("id"), creatorMemberId));
+            }
+            filter.priority()
+                    .ifPresent(priority -> predicates.add(cb.equal(root.<TaskPriority>get("priority"), priority)));
+            filter.approvalMethod()
+                    .ifPresent(method -> predicates.add(cb.equal(root.<ApprovalMethod>get("approvalMethod"), method)));
+            filter.evidenceType().ifPresent(type -> predicates.add(cb.isMember(type, evidenceTypes(root))));
+            if (dueDateFrom != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.<Date>get("dueDate"), dueDateFrom));
+            }
+            if (dueDateTo != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.<Date>get("dueDate"), dueDateTo));
+            }
+
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private Expression<Collection<EvidenceType>> evidenceTypes(Root<Task> root) {
+        return (Expression<Collection<EvidenceType>>) (Expression<?>) root.get("evidenceTypes");
     }
 
     @Transactional

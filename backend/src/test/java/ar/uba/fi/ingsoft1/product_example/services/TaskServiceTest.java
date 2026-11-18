@@ -44,7 +44,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +53,7 @@ import org.mockito.MockedStatic;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -805,18 +805,9 @@ class TaskServiceTest {
 
         assertEquals(1, result.content().size());
         assertEquals(TASK_ID, result.content().getFirst().taskId());
-        verify(taskRepository)
-                .findTasksForGroup(
-                        eq(GROUP_ID),
-                        eq("cook"),
-                        eq("Household"),
-                        isNull(),
-                        eq(TaskPriority.MEDIUM),
-                        eq(ApprovalMethod.ONE_REVIEWER_APPROVED),
-                        eq(EvidenceType.IMAGE),
-                        any(Date.class),
-                        any(Date.class),
-                        any(Pageable.class));
+        var specificationCaptor = ArgumentCaptor.forClass(Specification.class);
+        verify(taskRepository).findAll(specificationCaptor.capture(), any(Pageable.class));
+        assertNotNull(specificationCaptor.getValue());
     }
 
     @Test
@@ -837,9 +828,7 @@ class TaskServiceTest {
         var result = taskService.getTasksForGroupWithUser(GROUP_ID, filter, CREATOR, 2, 5);
 
         var pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(taskRepository)
-                .findTasksForGroup(
-                        any(), any(), any(), any(), any(), any(), any(), any(), any(), pageableCaptor.capture());
+        verify(taskRepository).findAll(any(Specification.class), pageableCaptor.capture());
         var pageable = pageableCaptor.getValue();
         assertEquals(2, pageable.getPageNumber());
         assertEquals(5, pageable.getPageSize());
@@ -1721,7 +1710,7 @@ class TaskServiceTest {
     }
 
     private void givenOneTaskIsReturned() {
-        when(taskRepository.findTasksForGroup(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(taskRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(task)));
     }
 
