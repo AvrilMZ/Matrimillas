@@ -84,6 +84,10 @@ public class TaskReviewService {
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
             taskPointsService.distributePointsIfApproved(submission);
             eventPublisher.publishEvent(new SubmissionApprovedEvent(submission));
+
+            if (submitterTask.isUnderReview() && submitterTask.approvalsMissingToExitUnderReview() == 0) {
+                submitterTask.clearUnderReview();
+            }
         } else if (submission.getStatus() == TaskSubmissionStatus.REJECTED) {
             eventPublisher.publishEvent(new SubmissionRejectedEvent(submission, savedReview));
         }

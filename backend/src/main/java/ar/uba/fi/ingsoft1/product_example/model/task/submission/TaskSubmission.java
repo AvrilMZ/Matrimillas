@@ -56,11 +56,9 @@ public class TaskSubmission {
 
     private Instant completedAt;
 
-    /**
-     * Date used to evaluate date-based bonus rules. For an appeal, the original submission date is
-     * kept so that appealing does not change special-date bonuses (birthday, weekend, date range,
-     * combo week).
-     */
+    @Column(name = "required_approvals", nullable = false)
+    private int frozenRequiredApprovals;
+
     public Instant getEffectiveCreatedAt() {
         TaskSubmission original = this;
         while (original.appealOf != null) {
@@ -77,6 +75,7 @@ public class TaskSubmission {
         this.task = task;
         this.submitter = submitter;
         this.comment = comment;
+        this.frozenRequiredApprovals = computeRequiredApprovals();
     }
 
     public TaskSubmission(Task task, GroupMember submitter, @Nullable String evidenceUrl, String comment) {
@@ -93,6 +92,7 @@ public class TaskSubmission {
         this.appealOf = appealOf;
         appealOf.appealedBy = this; // Bidirectional relationship between the original Submission and its appeal
         appealOf.getEvidences().forEach(evidence -> addEvidence(evidence.getEvidenceType(), evidence.getEvidenceUrl()));
+        this.frozenRequiredApprovals = computeRequiredApprovals();
     }
 
     public TaskSubmission(TaskSubmission appealOf, String evidenceUrl, String comment) {
@@ -136,8 +136,15 @@ public class TaskSubmission {
     }
 
     public int getRequiredApprovals() {
-        int requiredByMethod = getTask().getApprovalMethod().requiredApprovals(this);
-        return isSubmitterUnderReview() ? Math.max(requiredByMethod, 2) : requiredByMethod;
+        return frozenRequiredApprovals;
+    }
+
+    private int computeRequiredApprovals() {
+        int requiredByMethod = task.getApprovalMethod().requiredApprovals(this);
+        if (!submitter.isUnderReview()) {
+            return requiredByMethod;
+        }
+        return Math.max(requiredByMethod, Math.min(2, getEligibleReviewers().size()));
     }
 
     public boolean isSubmitterUnderReview() {
@@ -152,6 +159,10 @@ public class TaskSubmission {
         List<String> participants = task.getParticipants().stream()
                 .map(member -> member.getUser().getUsername())
                 .toList();
+
+        if (task == null || task.getGroup() == null || submitter == null) {
+            return List.of();
+        }
 
         List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
                 .filter(GroupMember::isActive)
