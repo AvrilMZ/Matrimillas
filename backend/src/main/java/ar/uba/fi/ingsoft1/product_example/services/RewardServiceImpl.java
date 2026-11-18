@@ -31,6 +31,7 @@ public class RewardServiceImpl implements RewardService {
     private final GroupService groupService;
     private final GroupMemberSettlementService settlementService;
     private final PointMovementService pointMovementService;
+    private final DebtAlertService debtAlertService;
 
     @Override
     public RewardDTO createReward(Long groupId, RewardCreateDTO dto, Long userId)
@@ -92,5 +93,6 @@ public class RewardServiceImpl implements RewardService {
                 "Reward redeemed",
                 "Reward \"" + reward.getName() + "\" was redeemed and you spent " + reward.getCost() + " points.",
                 -reward.getCost());
+        debtAlertService.evaluate(member);
     }
 }

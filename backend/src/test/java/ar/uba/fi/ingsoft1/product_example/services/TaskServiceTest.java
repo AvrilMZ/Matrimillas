@@ -134,7 +134,7 @@ class TaskServiceTest {
         TaskDtoAssembler taskDtoAssembler = new TaskDtoAssembler(taskBonusService);
         TaskEvidenceService taskEvidenceService = new TaskEvidenceService(fileService);
         taskPointsService = new TaskPointsService(
-                taskRepository, taskBonusService, new PointsValidityPolicy(DEFAULT_POINTS_VALIDITY));
+                taskRepository, taskBonusService, new PointsValidityPolicy(DEFAULT_POINTS_VALIDITY), mock());
         taskValuationService = new TaskValuationService(
                 taskRepository, taskValuationRepository, historicalTaskValuationRepository, groupService);
         TaskParticipationService taskParticipationService = new TaskParticipationService(

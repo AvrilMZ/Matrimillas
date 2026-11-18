@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
@@ -53,12 +54,16 @@ class TransferServiceTest {
     private PointTransferRepository transferRepository;
     private UserServiceImpl userService;
     private PointMovementService pointMovementService;
+    private GroupMemberSettlementService settlementService;
+    private DebtAlertService debtAlertService;
 
     private TransferServiceImpl transferService;
 
     private Group group;
     private User ana;
     private User bob;
+    private GroupMember anaMember;
+    private GroupMember bobMember;
 
     @BeforeEach
     void setup() throws Exception {
@@ -68,6 +73,8 @@ class TransferServiceTest {
         transferRepository = mock();
         userService = mock();
         pointMovementService = mock();
+        settlementService = mock();
+        debtAlertService = mock();
 
         transferService = new TransferServiceImpl(
                 groupService,
@@ -75,7 +82,9 @@ class TransferServiceTest {
                 userRepository,
                 transferRepository,
                 userService,
-                pointMovementService);
+                pointMovementService,
+                settlementService,
+                debtAlertService);
 
         ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(ana, "id", ANA_ID);
@@ -93,9 +102,16 @@ class TransferServiceTest {
      * Ana and Bob are both members of the group;
      */
     private void stubGroupWithMembers() throws Exception {
+        anaMember = new GroupMember(group, ana, GroupRole.ADMIN);
+        bobMember = new GroupMember(group, bob, GroupRole.MEMBER);
         when(groupService.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(groupService.requireMember(GROUP_ID, ANA_ID)).thenReturn(new GroupMember(group, ana, GroupRole.ADMIN));
-        when(groupService.requireMember(GROUP_ID, BOB_ID)).thenReturn(new GroupMember(group, bob, GroupRole.MEMBER));
+        when(groupService.requireMember(GROUP_ID, ANA_ID)).thenReturn(anaMember);
+        when(groupService.requireMember(GROUP_ID, BOB_ID)).thenReturn(bobMember);
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, ANA_ID))
+                .thenReturn(Optional.of(anaMember));
+        when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, BOB_ID))
+                .thenReturn(Optional.of(bobMember));
+        when(settlementService.calculateCurrentPoints(any(GroupMember.class))).thenReturn(0.0);
         when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, ANA_ID))
                 .thenReturn(true);
         when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, BOB_ID))
@@ -117,6 +133,8 @@ class TransferServiceTest {
 
         assertEquals(20, ana.getBalance());
         assertEquals(10, bob.getBalance());
+        verify(debtAlertService).evaluate(anaMember);
+        verify(debtAlertService).evaluate(bobMember);
     }
 
     @Test
@@ -155,6 +173,7 @@ class TransferServiceTest {
         assertEquals(0, ana.getBalance());
         assertEquals(0, bob.getBalance());
         verify(transferRepository, never()).save(any(PointTransfer.class));
+        verifyNoInteractions(debtAlertService);
     }
 
     @Test
