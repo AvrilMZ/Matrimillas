@@ -1,5 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
+
 import type { TaskDTO } from "@/api/schemas";
+import { MemberPicker } from "@/components/MemberPicker/MemberPicker";
+import { toMemberOptions } from "@/components/MemberPicker/memberOptions";
 import { daysUntil, formatDate } from "@/config/date";
 
 import styles from "./TaskDetails.module.css";
@@ -10,11 +13,9 @@ type TaskDetailsProps = {
   currentUsername: string;
   members: { username?: string; role?: "ADMIN" | "REVIEWER" | "MEMBER" }[];
   canAssignOthers: boolean;
-  selectedAssignee: string;
   assignmentPending: boolean;
   onJoin: () => void;
-  onSelectAssignee: (username: string) => void;
-  onAssignSelected: () => void;
+  onAssign: (username: string) => void;
   onBack: () => void;
   onSubmit: () => void;
   onViewSubmissions: () => void;
@@ -68,15 +69,14 @@ export const TaskDetails = ({
   currentUsername,
   members,
   canAssignOthers,
-  selectedAssignee,
   assignmentPending,
   onJoin,
-  onSelectAssignee,
-  onAssignSelected,
+  onAssign,
   onBack,
   onSubmit,
   onViewSubmissions,
 }: TaskDetailsProps) => {
+  const assignPickerId = useId();
   const evidenceTypes = task.evidenceTypes ?? [];
   const due = getDueInfo(task.dueDate);
   const isActive = task.status === "ACTIVE";
@@ -89,9 +89,10 @@ export const TaskDetails = ({
   const baseValue = bonusPreview?.baseValue ?? task.averageValuation;
   const finalValue = bonusPreview?.finalValue ?? baseValue;
   const hasAppliedBonus = appliedRuleNames.length > 0 && finalValue !== baseValue;
-  const assignableMembers = members.filter(
-    (member) => member.username && !task.participants.some((participant) => participant.username === member.username),
+  const assignableMembers = toMemberOptions(
+    members.filter((member) => !task.participants.some((participant) => participant.username === member.username)),
   );
+  const freeSpots = Math.max(0, task.maxParticipants - task.participants.length);
 
   return (
     <section className={styles.card}>
@@ -167,7 +168,7 @@ export const TaskDetails = ({
         </div>
 
         <div className={styles.tile}>
-          <dt>Members per submission</dt>
+          <dt>Maximum submissions</dt>
           <dd>{task.maxMembersPerSubmission ?? 1}</dd>
         </div>
 
@@ -179,7 +180,7 @@ export const TaskDetails = ({
           <span>
             {hasParticipants
               ? task.participants
-                  .map((participant) => `${participant.username} (${participant.pointsAwarded} points)`)
+                  .map((participant) => `${participant.displayName} (${participant.pointsAwarded} points)`)
                   .join(", ")
               : "No participants yet. Group members can join."}
           </span>
@@ -215,27 +216,23 @@ export const TaskDetails = ({
           </p>
         )}
         {canAssignOthers && isActive && !isFull && assignableMembers.length > 0 && (
-          <>
-            <label>
+          <div className={styles.assignField}>
+            <label htmlFor={assignPickerId} className={styles.assignLabel}>
               Assign a group member
-              <select value={selectedAssignee} onChange={(event) => onSelectAssignee(event.target.value)}>
-                <option value="">Select a member</option>
-                {assignableMembers.map((member) => (
-                  <option key={member.username} value={member.username}>
-                    {member.username}
-                  </option>
-                ))}
-              </select>
             </label>
-            <button
-              className={styles.secondaryButton}
-              type="button"
-              onClick={onAssignSelected}
-              disabled={!selectedAssignee || assignmentPending}
-            >
-              Assign member
-            </button>
-          </>
+            <MemberPicker
+              id={assignPickerId}
+              members={assignableMembers}
+              selected={[]}
+              maxSelected={freeSpots}
+              closeOnSelect
+              disabled={assignmentPending}
+              placeholder={assignmentPending ? "Assigning..." : "Select a member"}
+              onChange={([username]) => {
+                if (username) onAssign(username);
+              }}
+            />
+          </div>
         )}
         <button
           className={styles.primaryButton}
