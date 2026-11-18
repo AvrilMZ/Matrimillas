@@ -15,7 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ConflictProblemDetail,
+  DuplicateEntityProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -50,7 +50,7 @@ export type kickMemberResponse404 = {
 }
 
 export type kickMemberResponse409 = {
-  data: ConflictProblemDetail
+  data: DuplicateEntityProblemDetail
   status: 409
 }
 
@@ -105,7 +105,7 @@ export const kickMember = async (groupId: number,
 
 export const getKickMemberMutationKey = () => ['kickMember'] as const;
 
-export const getKickMemberMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
+export const getKickMemberMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof kickMember>>, TError,KickMemberMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof kickMember>>, TError,KickMemberMutationVariables, TContext> => {
 
@@ -134,13 +134,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type KickMemberMutationResult = NonNullable<Awaited<ReturnType<typeof kickMember>>>
 
-    export type KickMemberMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
+    export type KickMemberMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
     export type KickMemberMutationVariables = {groupId: number;username: string}
 
     /**
  * @summary Kick a member from the group
  */
-export const useKickMember = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
+export const useKickMember = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof kickMember>>, TError,KickMemberMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof kickMember>>,

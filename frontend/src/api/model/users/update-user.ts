@@ -15,7 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ConflictProblemDetail,
+  DuplicateEntityProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -51,7 +51,7 @@ export type updateUserResponse404 = {
 }
 
 export type updateUserResponse409 = {
-  data: ConflictProblemDetail
+  data: DuplicateEntityProblemDetail
   status: 409
 }
 
@@ -118,7 +118,7 @@ const res = await (fetchFn ?? fetch)(getUpdateUserUrl(),
 
 export const getUpdateUserMutationKey = () => ['updateUser'] as const;
 
-export const getUpdateUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
+export const getUpdateUserMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext> => {
 
@@ -147,13 +147,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type UpdateUserMutationResult = NonNullable<Awaited<ReturnType<typeof updateUser>>>
     export type UpdateUserMutationBody = UserUpdateDTO
-    export type UpdateUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number }
+    export type UpdateUserMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
     export type UpdateUserMutationVariables = {data: UserUpdateDTO}
 
     /**
  * @summary Update the authenticated user
  */
-export const useUpdateUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | ConflictProblemDetail; status?: number },
+export const useUpdateUser = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateUser>>,

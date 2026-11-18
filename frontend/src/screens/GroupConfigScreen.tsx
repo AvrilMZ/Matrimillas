@@ -4,6 +4,7 @@ import { useGetCategories } from "@/api/model";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { DebtLimitSettings } from "@/components/DebtLimitSettings/DebtLimitSettings";
 import { DeleteCategoryButton } from "@/components/DeleteCategoryButton/DeleteCategoryButton";
+import { PointsValiditySettings } from "@/components/PointsValiditySettings/PointsValiditySettings";
 import { QueryBoundary } from "@/components/QueryBoundary/QueryBoundary";
 import { orvalFetcher } from "@/orval-fetcher";
 
@@ -69,6 +70,9 @@ export const GroupConfigScreen = () => {
         </section>
         <div style={{ marginTop: "1rem" }}>
           <DebtLimitSettings groupId={groupId} />
+        </div>
+        <div style={{ marginTop: "1rem" }}>
+          <PointsValiditySettings groupId={groupId} />
         </div>
       </main>
     </CommonLayout>

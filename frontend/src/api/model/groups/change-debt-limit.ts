@@ -16,6 +16,7 @@ import type {
 
 import type {
   DebtLimitUpdateDTO,
+  DuplicateEntityProblemDetail,
   EntityNotFoundProblemDetail,
   InvalidCredentialsProblemDetail,
   InvalidRequestResponse,
@@ -49,10 +50,15 @@ export type changeDebtLimitResponse404 = {
   status: 404
 }
 
+export type changeDebtLimitResponse409 = {
+  data: DuplicateEntityProblemDetail
+  status: 409
+}
+
 export type changeDebtLimitResponseSuccess = (changeDebtLimitResponse204) & {
   headers: Headers;
 };
-export type changeDebtLimitResponseError = (changeDebtLimitResponse400 | changeDebtLimitResponse401 | changeDebtLimitResponse403 | changeDebtLimitResponse404) & {
+export type changeDebtLimitResponseError = (changeDebtLimitResponse400 | changeDebtLimitResponse401 | changeDebtLimitResponse403 | changeDebtLimitResponse404 | changeDebtLimitResponse409) & {
   headers: Headers;
 };
 
@@ -113,7 +119,7 @@ const res = await (fetchFn ?? fetch)(getChangeDebtLimitUrl(groupId),
 
 export const getChangeDebtLimitMutationKey = () => ['changeDebtLimit'] as const;
 
-export const getChangeDebtLimitMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
+export const getChangeDebtLimitMutationOptions = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeDebtLimit>>, TError,ChangeDebtLimitMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
 ): UseMutationOptions<Awaited<ReturnType<typeof changeDebtLimit>>, TError,ChangeDebtLimitMutationVariables, TContext> => {
 
@@ -142,13 +148,13 @@ const {mutation: mutationOptions, fetch: fetchOptions, fetcher: fetcherFn} = opt
 
     export type ChangeDebtLimitMutationResult = NonNullable<Awaited<ReturnType<typeof changeDebtLimit>>>
     export type ChangeDebtLimitMutationBody = DebtLimitUpdateDTO
-    export type ChangeDebtLimitMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number }
+    export type ChangeDebtLimitMutationError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number }
     export type ChangeDebtLimitMutationVariables = {groupId: number;data: DebtLimitUpdateDTO}
 
     /**
  * @summary Set the group's debt limit
  */
-export const useChangeDebtLimit = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail; status?: number },
+export const useChangeDebtLimit = <TError = globalThis.Error & { info?: InvalidRequestResponse | InvalidCredentialsProblemDetail | MissingPermissionsProblemDetail | EntityNotFoundProblemDetail | DuplicateEntityProblemDetail; status?: number },
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeDebtLimit>>, TError,ChangeDebtLimitMutationVariables, TContext>, fetch?: RequestInit, fetcher?: typeof globalThis.fetch}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof changeDebtLimit>>,

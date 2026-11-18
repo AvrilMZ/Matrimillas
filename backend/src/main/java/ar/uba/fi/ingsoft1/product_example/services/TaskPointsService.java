@@ -11,7 +11,6 @@ import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
 import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,9 +20,7 @@ public class TaskPointsService {
 
     private final TaskRepository taskRepository;
     private final TaskBonusService taskBonusService;
-
-    @Value("${app.points.validity:PT720H}")
-    private Duration pointsValidity;
+    private final PointsValidityPolicy pointsValidityPolicy;
 
     @Transactional
     public void distributePointsIfApproved(TaskSubmission submission) throws ConflictException {
@@ -41,6 +38,7 @@ public class TaskPointsService {
                 totalPoints / task.getParticipantAssignments().size();
         List<BonusRule> activeBonusRules =
                 taskBonusService.getActiveRulesForGroup(task.getGroup().getId());
+        Duration pointsValidity = pointsValidityPolicy.validityFor(task.getGroup());
         for (TaskParticipant participant : task.getParticipantAssignments()) {
             var finalPointsAwarded = taskBonusService.applyBonuses(activeBonusRules, submission, pointsPerParticipant);
             participant.setPointsAwarded(finalPointsAwarded);
