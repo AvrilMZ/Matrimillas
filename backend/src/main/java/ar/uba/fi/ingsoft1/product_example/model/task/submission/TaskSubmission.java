@@ -164,7 +164,6 @@ public class TaskSubmission {
                 .map(member -> member.getUser().getUsername())
                 .toList();
 
-
         List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
                 .filter(GroupMember::isActive)
                 .filter(member -> member.getRole().canReview())
