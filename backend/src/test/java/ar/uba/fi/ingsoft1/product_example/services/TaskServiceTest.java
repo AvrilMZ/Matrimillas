@@ -1332,7 +1332,11 @@ class TaskServiceTest {
     @Test
     void reviewerCanApproveSubmission() throws Exception {
         ReflectionTestUtils.setField(task, "maxParticipants", 2);
-        assertTrue(task.addParticipant(reviewer));
+        var anotherUser =
+                new User("another_member", "Another Member", "another@example.com", "password", UserRole.USER, null);
+        ReflectionTestUtils.setField(anotherUser, "id", 4L);
+        var anotherMember = group.addMember(anotherUser, GroupRole.MEMBER);
+        assertTrue(task.addParticipant(anotherMember));
         when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
         TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
         ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
@@ -1361,6 +1365,22 @@ class TaskServiceTest {
         verify(reviewRepository).save(any());
         verify(taskRepository).save(task);
         verify(eventPublisher).publishEvent(any(SubmissionApprovedEvent.class));
+    }
+
+    @Test
+    void reviewerWhoParticipatesCannotReviewTheSubmission() throws Exception {
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        assertTrue(task.addParticipant(reviewer));
+        when(groupService.requireReviewer(GROUP_ID, REVIEWER)).thenReturn(reviewer);
+        TaskSubmission submission = new TaskSubmission(task, creator, "https://example.com/evidence", "Done");
+        ReflectionTestUtils.setField(submission, "id", SUBMISSION_ID);
+        when(submissionRepository.findById(SUBMISSION_ID)).thenReturn(Optional.of(submission));
+
+        assertThrows(
+                InsufficientGroupPermissionsException.class,
+                () -> taskService.reviewSubmission(
+                        SUBMISSION_ID, new TaskReviewCreateDTO(TaskReviewResult.APPROVED, "Looks good"), REVIEWER));
+        verify(reviewRepository, never()).save(any());
     }
 
     @Test

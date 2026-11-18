@@ -124,4 +124,16 @@ class SubmissionReviewRequestedNotificationTest {
         assertTrue(mails.get(0).body().contains("after rejection"));
         assertTrue(mails.get(0).body().contains("17/11/2026 13:54"));
     }
+
+    @Test
+    void reviewerWhoParticipatesInTheTaskDoesNotGetTheRequest() {
+        Task task = submission.getTask();
+        ReflectionTestUtils.setField(task, "maxParticipants", 2);
+        task.addParticipant(bob);
+
+        notification.on(new SubmissionReviewRequestedEvent(submission));
+
+        List<NotificationMail> mails = sentMails(1);
+        assertEquals(carol.getUser(), mails.get(0).recipient());
+    }
 }

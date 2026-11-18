@@ -126,12 +126,17 @@ public class TaskSubmission {
     }
 
     public List<GroupMember> getEligibleReviewers() {
+        List<String> participants = task.getParticipants().stream()
+                .map(member -> member.getUser().getUsername())
+                .toList();
+
         List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
                 .filter(GroupMember::isActive)
                 .filter(member -> member.getRole().canReview())
                 .filter(member -> !member.getUser()
                         .getUsername()
                         .equals(submitter.getUser().getUsername()))
+                .filter(member -> !participants.contains(member.getUser().username()))
                 .toList();
 
         if (appealOf != null) {
