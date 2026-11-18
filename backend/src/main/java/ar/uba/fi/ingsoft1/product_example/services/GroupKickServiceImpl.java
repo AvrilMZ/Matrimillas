@@ -1,5 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.group.CannotKickSelfException;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupExitReason;
@@ -21,14 +22,16 @@ public class GroupKickServiceImpl implements GroupKickService {
     private final GroupMemberRepository groupMemberRepository;
     private final GroupService groupService;
     private final GroupMemberSettlementService settlementService;
+    private final GroupDissolutionService groupDissolutionService;
 
     @Override
     public void kickMember(long groupId, Long actorUserId, String targetUsername)
             throws GroupNotFoundException, MissingPermissionsException, CannotKickSelfException,
-                    MemberNotFoundException {
+                    MemberNotFoundException, ConflictException {
 
-        if (!groupRepository.existsById(groupId)) {
-            throw new GroupNotFoundException(groupId);
+        var group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        if (group.isDissolved()) {
+            throw new ConflictException("The group is dissolved");
         }
 
         groupService.requireAdmin(groupId, actorUserId);
@@ -47,5 +50,7 @@ public class GroupKickServiceImpl implements GroupKickService {
 
         target.leave();
         groupMemberRepository.save(target);
+
+        groupDissolutionService.dissolveIfNoActiveMembers(groupId);
     }
 }

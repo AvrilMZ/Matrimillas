@@ -92,7 +92,7 @@ describe("LeaveGroupDialog", () => {
     expect(mocks.mutate).toHaveBeenCalledWith({ groupId: 2, params: undefined });
   });
 
-  test("sole members cannot confirm leaving", () => {
+  test("sole members can leave and dissolve the group", () => {
     renderDialog({
       groupId: 3,
       currentUsername: "admin",
@@ -104,9 +104,15 @@ describe("LeaveGroupDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Leave group" }));
 
     expect(
-      screen.getByText("You are the only member of this group. Invite another member before leaving."),
+      screen.getByText(
+        "You are the only member of this group. Leaving will dissolve the group. Group balances will be settled and debts will be canceled.",
+      ),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Confirm leaving group" })).toBeDisabled();
+    expect(screen.queryByLabelText("New owner")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm leaving group" }));
+
+    expect(mocks.mutate).toHaveBeenCalledWith({ groupId: 3, params: undefined });
   });
 
   test("global negative balance blocks leaving", () => {

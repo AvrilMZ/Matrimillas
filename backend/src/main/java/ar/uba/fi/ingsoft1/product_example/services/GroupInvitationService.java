@@ -39,6 +39,9 @@ public class GroupInvitationService {
 
     public InvitationDetailsDTO getInvitationDetails(String token) throws UserNotFoundException {
         GroupInvitation invitation = findValidInvitation(token);
+        if (invitation.getGroup().isDissolved()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The group is dissolved");
+        }
         return new InvitationDetailsDTO(
                 invitation.getGroup().getName(),
                 invitation.getInviterUser().getUser().username());
@@ -46,6 +49,9 @@ public class GroupInvitationService {
 
     public void acceptInvitation(String token, Long authenticatedUserId) throws UserNotFoundException {
         GroupInvitation invitation = findValidInvitationForUpdate(token);
+        if (invitation.getGroup().isDissolved()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The group is dissolved");
+        }
         User authenticatedUser = userService.findById(authenticatedUserId);
 
         var canAccept = invitation.isOpenInvite() || invitation.getInvitedUser().equals(authenticatedUser);

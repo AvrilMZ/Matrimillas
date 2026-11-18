@@ -13,6 +13,7 @@ import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.DuplicateEntityException;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtService;
 import ar.uba.fi.ingsoft1.product_example.config.security.JwtUserDetails;
+import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.session.RefreshToken;
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class UserServiceTest {
 
@@ -46,6 +48,7 @@ class UserServiceTest {
     private PasswordResetMailService passwordResetMailService;
     private JwtService jwtService;
     private RefreshTokenService refreshTokenService;
+    private GroupDissolutionService groupDissolutionService;
     private User defaultUser;
 
     private static final String USERNAME = "user";
@@ -75,6 +78,7 @@ class UserServiceTest {
         jwtService = new JwtService(key, 3600000L);
         passwordResetMailService = mock(PasswordResetMailService.class);
 
+        groupDissolutionService = mock(GroupDissolutionService.class);
         refreshTokenService = mock(RefreshTokenService.class);
         RefreshToken mockRefreshToken = mock(RefreshToken.class);
         when(mockRefreshToken.getValue()).thenReturn("dummy-refresh-token");
@@ -86,7 +90,8 @@ class UserServiceTest {
                 userRepository,
                 groupMemberRepository,
                 refreshTokenService,
-                passwordResetMailService);
+                passwordResetMailService,
+                groupDissolutionService);
     }
 
     /* ====== LOGIN TESTS - SCRUM-45 ====== */
@@ -203,9 +208,12 @@ class UserServiceTest {
     }
 
     @Test
-    void deleteUserWhoAdministersAGroupIsRejected() {
-        GroupMember adminMembership = new GroupMember(null, defaultUser, GroupRole.ADMIN);
+    void deleteUserWhoAdministersAGroupWithOtherMembersIsRejected() {
+        Group group = new Group("Group", defaultUser);
+        ReflectionTestUtils.setField(group, "id", 99L);
+        GroupMember adminMembership = group.addMember(defaultUser, GroupRole.ADMIN);
         when(groupMemberRepository.findByUserIdAndActiveTrue(USER_ID)).thenReturn(List.of(adminMembership));
+        when(groupMemberRepository.countByGroupIdAndActiveTrue(99L)).thenReturn(2L);
 
         assertThrows(ConflictException.class, () -> userService.deleteUser(USER_ID));
 
@@ -216,14 +224,37 @@ class UserServiceTest {
     }
 
     @Test
+    void deleteUserWhoIsOnlyMemberAdminDissolvesGroupAndDeletesAccount() throws Exception {
+        Group group = new Group("Group", defaultUser);
+        ReflectionTestUtils.setField(group, "id", 99L);
+        GroupMember adminMembership = group.addMember(defaultUser, GroupRole.ADMIN);
+        when(groupMemberRepository.findByUserIdAndActiveTrue(USER_ID)).thenReturn(List.of(adminMembership));
+        when(groupMemberRepository.countByGroupIdAndActiveTrue(99L)).thenReturn(1L);
+
+        userService.deleteUser(USER_ID);
+
+        verify(groupDissolutionService).dissolveGroup(99L);
+        ArgumentCaptor<User> deletedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(deletedUser.capture());
+        assertEquals(UserStatus.DELETED, deletedUser.getValue().getStatus());
+    }
+
+    @Test
     void deleteUserDeactivatesTheirNonAdminGroupMemberships() throws Exception {
-        GroupMember membership = new GroupMember(null, defaultUser, GroupRole.MEMBER);
+        User otherUser = new User("other", "Other", "other@example.com", "password", UserRole.USER, null);
+        ReflectionTestUtils.setField(otherUser, "id", 2L);
+        Group group = new Group("Group", otherUser);
+        ReflectionTestUtils.setField(group, "id", 99L);
+        GroupMember membership = group.addMember(defaultUser, GroupRole.MEMBER);
+        group.addMember(otherUser, GroupRole.ADMIN);
         when(groupMemberRepository.findByUserIdAndActiveTrue(USER_ID)).thenReturn(List.of(membership));
+        when(groupMemberRepository.countByGroupIdAndActiveTrue(99L)).thenReturn(2L);
 
         userService.deleteUser(USER_ID);
 
         assertFalse(membership.isActive());
         verify(groupMemberRepository).saveAll(List.of(membership));
+        verify(groupDissolutionService, never()).dissolveGroup(99L);
     }
 
     @Test

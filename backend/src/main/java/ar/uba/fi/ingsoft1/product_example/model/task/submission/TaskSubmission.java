@@ -114,6 +114,10 @@ public class TaskSubmission {
 
         if (getTask().getApprovalMethod().meetsConditionsForApproval(this)) return TaskSubmissionStatus.APPROVED;
 
+        if (task.getGroup().isDissolved()) {
+            return TaskSubmissionStatus.REJECTED;
+        }
+
         return TaskSubmissionStatus.PENDING;
     }
 

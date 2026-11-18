@@ -36,6 +36,7 @@ class GroupKickServiceTest {
     private GroupMemberRepository groupMemberRepository;
     private GroupService groupService;
     private GroupMemberSettlementService settlementService;
+    private GroupDissolutionService groupDissolutionService;
     private GroupKickService kickService;
 
     private Group group;
@@ -50,7 +51,9 @@ class GroupKickServiceTest {
         groupMemberRepository = mock();
         groupService = mock();
         settlementService = mock();
-        kickService = new GroupKickServiceImpl(groupRepository, groupMemberRepository, groupService, settlementService);
+        groupDissolutionService = mock();
+        kickService = new GroupKickServiceImpl(
+                groupRepository, groupMemberRepository, groupService, settlementService, groupDissolutionService);
 
         actorUser = new User("actor", "Actor", "actor@example.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(actorUser, "id", ACTOR_ID);
@@ -64,7 +67,7 @@ class GroupKickServiceTest {
         targetMember = group.addMember(targetUser, GroupRole.MEMBER);
         ReflectionTestUtils.setField(targetMember, "id", 200L);
 
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(true);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, "target"))
                 .thenReturn(Optional.of(targetMember));
         when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, "actor"))
@@ -74,7 +77,7 @@ class GroupKickServiceTest {
 
     @Test
     void kickMemberRejectsUnknownGroup() {
-        when(groupRepository.existsById(GROUP_ID)).thenReturn(false);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
         assertThrows(GroupNotFoundException.class, () -> kickService.kickMember(GROUP_ID, ACTOR_ID, "target"));
 

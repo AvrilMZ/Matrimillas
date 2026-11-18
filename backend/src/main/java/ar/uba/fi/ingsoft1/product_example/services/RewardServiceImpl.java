@@ -69,6 +69,10 @@ public class RewardServiceImpl implements RewardService {
         }
         GroupMember member = groupService.requireMember(groupId, userId);
 
+        if (member.getGroup().isDissolved()) {
+            throw new ConflictException("The group is dissolved");
+        }
+
         Reward reward = rewardRepository
                 .findByIdAndGroupId(rewardId, groupId)
                 .orElseThrow(() -> new RewardNotFoundException(rewardId));

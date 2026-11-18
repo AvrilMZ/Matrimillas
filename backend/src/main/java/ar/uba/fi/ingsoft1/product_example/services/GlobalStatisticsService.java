@@ -1,8 +1,10 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
+import ar.uba.fi.ingsoft1.product_example.model.group.GroupStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.UserStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.user.GlobalStatisticsDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
+import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GlobalStatisticsService {
     private final UserRepository userRepository;
+    private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final PointMovementRepository pointMovementRepository;
 
@@ -26,6 +29,7 @@ public class GlobalStatisticsService {
                 userRepository.countByDeletedAtIsNull(),
                 userRepository.countByStatusAndDeletedAtIsNull(UserStatus.SUSPENDED),
                 groupMemberRepository.countDistinctGroupsWithActiveMembers(),
+                groupRepository.countByStatus(GroupStatus.DISSOLVED),
                 userRepository.sumBalances(),
                 positivePointsFlow,
                 negativePointsFlow,
