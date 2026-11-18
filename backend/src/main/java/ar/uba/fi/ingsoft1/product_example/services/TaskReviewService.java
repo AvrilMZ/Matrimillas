@@ -79,6 +79,10 @@ public class TaskReviewService {
 
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
             taskPointsService.distributePointsIfApproved(submission);
+
+            if (submitterTask.isUnderReview() && submitterTask.approvalsMissingToExitUnderReview() == 0) {
+                submitterTask.clearUnderReview();
+            }
         }
         return TaskReviewDTO.fromEntity(savedReview);
     }

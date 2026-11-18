@@ -24,9 +24,11 @@ class TaskSubmissionApprovalsTest {
 
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
 
+    private GroupMember owner;
     private GroupMember submitter;
     private GroupMember firstReviewer;
     private GroupMember secondReviewer;
+    private Task task;
     private TaskSubmission submission;
 
     @BeforeEach
@@ -39,13 +41,13 @@ class TaskSubmissionApprovalsTest {
                 new User("reviewer_two", "Reviewer Two", "two@example.com", "password", UserRole.USER, null);
 
         Group group = new Group("group", ownerUser);
-        GroupMember owner = group.addMember(ownerUser, GroupRole.ADMIN);
+        owner = group.addMember(ownerUser, GroupRole.ADMIN);
         submitter = group.addMember(submitterUser, GroupRole.MEMBER);
         firstReviewer = group.addMember(firstReviewerUser, GroupRole.REVIEWER);
         secondReviewer = group.addMember(secondReviewerUser, GroupRole.REVIEWER);
         var category = group.addCategory("Household");
 
-        Task task = new Task(
+        task = new Task(
                 group,
                 category,
                 owner,
@@ -57,8 +59,13 @@ class TaskSubmissionApprovalsTest {
                 TaskPriority.MEDIUM,
                 (EvidenceType) null,
                 5L);
-        submission = new TaskSubmission(task, submitter, null, "Done");
-        ReflectionTestUtils.setField(submission, "createdAt", NOW);
+        submission = newSubmission();
+    }
+
+    private TaskSubmission newSubmission() {
+        TaskSubmission created = new TaskSubmission(task, submitter, null, "Done");
+        ReflectionTestUtils.setField(created, "createdAt", NOW);
+        return created;
     }
 
     @Test
@@ -76,16 +83,80 @@ class TaskSubmissionApprovalsTest {
     @Test
     void underReviewNeedsTwoDistinctApprovers() {
         submitter.markUnderReview(NOW);
-        submission.addReview(new TaskReview(submission, firstReviewer, TaskReviewResult.APPROVED, "ok"));
+        TaskSubmission underReviewSubmission = newSubmission();
+        underReviewSubmission.addReview(
+                new TaskReview(underReviewSubmission, firstReviewer, TaskReviewResult.APPROVED, "ok"));
 
-        assertEquals(1, submission.getCurrentApprovals());
-        assertEquals(2, submission.getRequiredApprovals());
-        assertEquals(TaskSubmissionStatus.PENDING, submission.getStatus());
-        assertEquals(true, submission.isSubmitterUnderReview());
+        assertEquals(1, underReviewSubmission.getCurrentApprovals());
+        assertEquals(2, underReviewSubmission.getRequiredApprovals());
+        assertEquals(TaskSubmissionStatus.PENDING, underReviewSubmission.getStatus());
+        assertEquals(true, underReviewSubmission.isSubmitterUnderReview());
 
-        submission.addReview(new TaskReview(submission, secondReviewer, TaskReviewResult.APPROVED, "ok"));
+        underReviewSubmission.addReview(
+                new TaskReview(underReviewSubmission, secondReviewer, TaskReviewResult.APPROVED, "ok"));
 
-        assertEquals(2, submission.getCurrentApprovals());
-        assertEquals(TaskSubmissionStatus.APPROVED, submission.getStatus());
+        assertEquals(2, underReviewSubmission.getCurrentApprovals());
+        assertEquals(TaskSubmissionStatus.APPROVED, underReviewSubmission.getStatus());
+    }
+
+    @Test
+    void underReviewWithOnlyOneEligibleReviewerNeedsOneApproval() {
+        ReflectionTestUtils.setField(firstReviewer, "active", false);
+        ReflectionTestUtils.setField(secondReviewer, "active", false);
+        submitter.markUnderReview(NOW);
+        TaskSubmission singleReviewerSubmission = newSubmission();
+
+        assertEquals(1, singleReviewerSubmission.getRequiredApprovals());
+
+        singleReviewerSubmission.addReview(
+                new TaskReview(singleReviewerSubmission, owner, TaskReviewResult.APPROVED, "ok"));
+
+        assertEquals(1, singleReviewerSubmission.getCurrentApprovals());
+        assertEquals(TaskSubmissionStatus.APPROVED, singleReviewerSubmission.getStatus());
+    }
+
+    @Test
+    void underReviewWithNoEligibleReviewersAndNoApprovalNeededStillAutoApproves() {
+        ReflectionTestUtils.setField(owner, "active", false);
+        ReflectionTestUtils.setField(firstReviewer, "active", false);
+        ReflectionTestUtils.setField(secondReviewer, "active", false);
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        submitter.markUnderReview(NOW);
+        TaskSubmission noApprovalSubmission = newSubmission();
+
+        assertEquals(0, noApprovalSubmission.getRequiredApprovals());
+        assertEquals(TaskSubmissionStatus.APPROVED, noApprovalSubmission.getStatus());
+    }
+
+    @Test
+    void requiredApprovalsAreFrozenAtSubmitTime() {
+        assertEquals(1, submission.getRequiredApprovals());
+
+        submitter.markUnderReview(NOW);
+        TaskSubmission underReviewSubmission = newSubmission();
+        assertEquals(1, submission.getRequiredApprovals());
+        assertEquals(2, underReviewSubmission.getRequiredApprovals());
+
+        submitter.clearUnderReview();
+        assertEquals(1, submission.getRequiredApprovals());
+        assertEquals(2, underReviewSubmission.getRequiredApprovals());
+    }
+
+    @Test
+    void otherPendingDeliveriesDoNotSilentlyApproveWhenLeavingReview() {
+        submitter.markUnderReview(NOW);
+        TaskSubmission approved = newSubmission();
+        TaskSubmission pending = newSubmission();
+        approved.addReview(new TaskReview(approved, firstReviewer, TaskReviewResult.APPROVED, "ok"));
+        approved.addReview(new TaskReview(approved, secondReviewer, TaskReviewResult.APPROVED, "ok"));
+        pending.addReview(new TaskReview(pending, firstReviewer, TaskReviewResult.APPROVED, "ok"));
+
+        assertEquals(TaskSubmissionStatus.APPROVED, approved.getStatus());
+        assertEquals(TaskSubmissionStatus.PENDING, pending.getStatus());
+
+        submitter.clearUnderReview();
+
+        assertEquals(2, pending.getRequiredApprovals());
+        assertEquals(TaskSubmissionStatus.PENDING, pending.getStatus());
     }
 }
