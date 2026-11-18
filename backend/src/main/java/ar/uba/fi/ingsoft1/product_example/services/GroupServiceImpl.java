@@ -34,7 +34,7 @@ public class GroupServiceImpl implements GroupService {
 
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
-    private final UserServiceImpl userService;
+    private final UserService userService;
     private final GroupInvitationService groupInvitationService;
 
     List<Group> getGroups(GroupSearchDTO filter) {
@@ -93,7 +93,8 @@ public class GroupServiceImpl implements GroupService {
                 .toList();
     }
 
-    Optional<Group> findById(long groupId) {
+    @Override
+    public Optional<Group> findById(long groupId) {
         return groupRepository.findById(groupId);
     }
 
@@ -318,8 +319,7 @@ public class GroupServiceImpl implements GroupService {
 
         User invitedUser = userService.findById(invitedId);
         if (groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(groupId, invitedId)) {
-            // FIXME use a domain exception
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The user already belongs to the group");
+            throw new ConflictException("The user already belongs to the group");
         }
 
         groupInvitationService.createInvite(inviter, invitedUser);
