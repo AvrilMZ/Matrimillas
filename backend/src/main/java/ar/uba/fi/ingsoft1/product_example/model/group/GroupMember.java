@@ -63,6 +63,13 @@ public class GroupMember {
 
     private Instant underReviewSince;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "last_debt_alert_level", nullable = false)
+    private DebtAlertLevel lastDebtAlertLevel = DebtAlertLevel.NONE;
+
+    @Column(name = "last_debt_alert_sent_at")
+    private Instant lastDebtAlertSentAt;
+
     public List<PointMovement> getPointMovements() {
         return Collections.unmodifiableList(pointMovements);
     }
@@ -116,6 +123,26 @@ public class GroupMember {
 
     public void clearUnderReview() {
         this.underReviewSince = null;
+    }
+
+    public boolean shouldSendDebtAlert(DebtAlertLevel current) {
+        return current.isMoreSevereThan(lastDebtAlertLevel);
+    }
+
+    public void observeDebtAlert(DebtAlertLevel current) {
+        if (current == DebtAlertLevel.NONE) {
+            lastDebtAlertLevel = DebtAlertLevel.NONE;
+            lastDebtAlertSentAt = null;
+            return;
+        }
+        if (current.isLessSevereThan(lastDebtAlertLevel)) {
+            lastDebtAlertLevel = current;
+        }
+    }
+
+    public void markDebtAlertSent(DebtAlertLevel level, Instant at) {
+        this.lastDebtAlertLevel = level;
+        this.lastDebtAlertSentAt = at;
     }
 
     public int consecutiveRejections(Instant now) {
