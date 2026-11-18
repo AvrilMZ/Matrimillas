@@ -21,6 +21,7 @@ public class TaskPointsService {
 
     private final TaskRepository taskRepository;
     private final TaskBonusService taskBonusService;
+    private final DebtAlertService debtAlertService;
 
     @Value("${app.points.validity:PT720H}")
     private Duration pointsValidity;
@@ -54,6 +55,7 @@ public class TaskPointsService {
                                     + " points.",
                             finalPointsAwarded,
                             pointsValidity);
+            debtAlertService.evaluate(participant.getParticipant());
         }
 
         task.markPointsDistributed();

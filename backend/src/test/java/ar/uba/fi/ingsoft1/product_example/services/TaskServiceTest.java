@@ -131,7 +131,7 @@ class TaskServiceTest {
         TaskBonusService taskBonusService = new TaskBonusService(bonusRuleRepository);
         TaskDtoAssembler taskDtoAssembler = new TaskDtoAssembler(taskBonusService);
         TaskEvidenceService taskEvidenceService = new TaskEvidenceService(fileService);
-        taskPointsService = new TaskPointsService(taskRepository, taskBonusService);
+        taskPointsService = new TaskPointsService(taskRepository, taskBonusService, mock());
         ReflectionTestUtils.setField(taskPointsService, "pointsValidity", Duration.ofDays(30));
         taskValuationService = new TaskValuationService(
                 taskRepository, taskValuationRepository, historicalTaskValuationRepository, groupService);
