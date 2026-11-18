@@ -156,13 +156,14 @@ public class TaskSubmission {
     }
 
     public List<GroupMember> getEligibleReviewers() {
+        if (task == null || task.getGroup() == null || submitter == null) {
+            return List.of();
+        }
+
         List<String> participants = task.getParticipants().stream()
                 .map(member -> member.getUser().getUsername())
                 .toList();
 
-        if (task == null || task.getGroup() == null || submitter == null) {
-            return List.of();
-        }
 
         List<GroupMember> eligibleReviewers = task.getGroup().getMembers().stream()
                 .filter(GroupMember::isActive)
