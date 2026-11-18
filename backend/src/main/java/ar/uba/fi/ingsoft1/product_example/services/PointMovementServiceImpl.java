@@ -29,15 +29,13 @@ public class PointMovementServiceImpl implements PointMovementService {
 
     private final PointMovementRepository pointMovementRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final PointsValidityPolicy pointsValidityPolicy;
 
     @Autowired(required = false)
     private GroupMemberSettlementRepository settlementRepository;
 
     @Autowired(required = false)
     private PointExpirationNoticeMailService pointExpirationNoticeMailService;
-
-    @Value("${app.points.validity:PT720H}")
-    private Duration pointsValidity;
 
     @Value("${app.points.expiring-soon:PT168H}")
     private Duration pointsExpiringSoon = Duration.ofHours(168);
@@ -214,7 +212,8 @@ public class PointMovementServiceImpl implements PointMovementService {
         LocalDateTime now = LocalDateTime.now();
 
         if (amount > 0) {
-            PointMovement movement = new PointMovement(member, type, reason, description, amount, now, pointsValidity);
+            Duration validity = pointsValidityPolicy.validityFor(member.getGroup());
+            PointMovement movement = new PointMovement(member, type, reason, description, amount, now, validity);
             return pointMovementRepository.save(movement);
         }
 

@@ -21,6 +21,7 @@ public class TaskPointsService {
 
     private final TaskRepository taskRepository;
     private final TaskBonusService taskBonusService;
+    private final PointsValidityPolicy pointsValidityPolicy;
     private final DebtAlertService debtAlertService;
 
     @Value("${app.points.validity:PT720H}")
@@ -42,6 +43,7 @@ public class TaskPointsService {
                 totalPoints / task.getParticipantAssignments().size();
         List<BonusRule> activeBonusRules =
                 taskBonusService.getActiveRulesForGroup(task.getGroup().getId());
+        Duration pointsValidity = pointsValidityPolicy.validityFor(task.getGroup());
         for (TaskParticipant participant : task.getParticipantAssignments()) {
             var finalPointsAwarded = taskBonusService.applyBonuses(activeBonusRules, submission, pointsPerParticipant);
             participant.setPointsAwarded(finalPointsAwarded);

@@ -291,4 +291,23 @@ class GroupRestController {
             throws GroupNotFoundException, MissingPermissionsException, ConflictException {
         groupService.changeDebtLimit(groupId, user.userId(), data.debtLimit());
     }
+
+    @PatchMapping("/{groupId}/points-validity")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Set how many days the group's points remain valid",
+            description = "Send a positive number of days, or null to use the application's default points validity"
+                    + " (app.points.validity)")
+    @ApiResponse(responseCode = "204", description = "Points validity updated")
+    @ApiResponse(responseCode = "400", description = "The request body is invalid")
+    @ApiResponse(responseCode = "403", description = "The authenticated user is not the group administrator")
+    @ApiResponse(responseCode = "404", description = "Group not found")
+    public void changePointsValidity(
+            @Parameter(description = "Unique identifier of the group", example = "1", required = true) @PathVariable
+                    long groupId,
+            @Valid @NotNull @RequestBody PointsValidityUpdateDTO data,
+            @AuthenticationPrincipal JwtUserDetails user)
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
+        groupService.changePointsValidity(groupId, user.userId(), data.pointsValidityDays());
+    }
 }

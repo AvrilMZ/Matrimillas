@@ -58,4 +58,7 @@ public interface GroupService {
 
     void changeDebtLimit(long groupId, long userId, int debtLimit)
             throws GroupNotFoundException, MissingPermissionsException, ConflictException;
+
+    void changePointsValidity(long groupId, long userId, Integer days)
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException;
 }

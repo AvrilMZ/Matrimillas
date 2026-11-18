@@ -49,6 +49,7 @@ export * from './ModifyTaskDTO.zod';
 export * from './PointBalanceDTO.zod';
 export * from './PointExpirationDTO.zod';
 export * from './PointMovementDTO.zod';
+export * from './PointsValidityUpdateDTO.zod';
 export * from './PublicUserDTO.zod';
 export * from './RateLimitedProblemDetail.zod';
 export * from './RefreshDTO.zod';

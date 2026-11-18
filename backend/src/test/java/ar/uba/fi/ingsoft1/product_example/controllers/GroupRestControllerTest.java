@@ -71,6 +71,7 @@ class GroupRestControllerTest {
     private static final String INVITATIONS_URL = "/groups/1/invitations";
     private static final String MEMBER_ROLE_URL = "/groups/1/members/" + GROUP_MEMBER_USERNAME;
     private static final String DEBT_LIMIT_URL = "/groups/1/debt-limit";
+    private static final String POINTS_VALIDITY_URL = "/groups/1/points-validity";
 
     @Autowired
     private MockMvc mockMvc;
@@ -115,7 +116,7 @@ class GroupRestControllerTest {
      * Builds the DTO the service would return.
      */
     private GroupDTO createGroupDTO() {
-        return new GroupDTO(GROUP_ID, GROUP_NAME, 0);
+        return new GroupDTO(GROUP_ID, GROUP_NAME, 0, null);
     }
 
     /**
@@ -131,6 +132,10 @@ class GroupRestControllerTest {
 
     private MockHttpServletRequestBuilder patchDebtLimitRequest(String body) {
         return patch(DEBT_LIMIT_URL).content(body).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private MockHttpServletRequestBuilder patchPointsValidityRequest(String body) {
+        return patch(POINTS_VALIDITY_URL).content(body).contentType(MediaType.APPLICATION_JSON);
     }
 
     /* ====== GROUP CREATION TESTS - SCRUM-46 ====== */
@@ -196,7 +201,7 @@ class GroupRestControllerTest {
     @WithMockUser(username = GROUP_MEMBER_USERNAME)
     void createGroupUsesAuthenticatedUserAsCreator() throws Exception {
         when(groupService.createGroupAsGroupDTO(any(), eq(GROUP_MEMBER)))
-                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0));
+                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0, null));
 
         MockHttpServletRequestBuilder request = postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}");
 
@@ -568,6 +573,78 @@ class GroupRestControllerTest {
         doThrow(new GroupNotFoundException(GROUP_ID)).when(groupService).changeDebtLimit(GROUP_ID, GROUP_ADMIN, 50);
 
         mockMvc.perform(patchDebtLimitRequest("{\"debtLimit\":50}")).andExpect(status().isNotFound());
+    }
+
+    /* ====== POINTS VALIDITY TESTS - SCRUM-154 ====== */
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityReturnsNoContent() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":30}"))
+                .andExpect(status().isNoContent());
+
+        verify(groupService).changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityWithNullRemovesValidity() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":null}"))
+                .andExpect(status().isNoContent());
+
+        verify(groupService).changePointsValidity(GROUP_ID, GROUP_ADMIN, null);
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityWithZeroReturnsBadRequest() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":0}"))
+                .andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changePointsValidity(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityWithNegativeValueReturnsBadRequest() throws Exception {
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":-5}"))
+                .andExpect(status().isBadRequest());
+
+        verify(groupService, never()).changePointsValidity(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_MEMBER_USERNAME)
+    void updatePointsValidityWithoutPermissionReturnsForbidden() throws Exception {
+        String message = "Insufficient Permissions: Only the admin of the group can do this action";
+        doThrow(new MissingPermissionsException(message))
+                .when(groupService)
+                .changePointsValidity(GROUP_ID, GROUP_MEMBER, 30);
+
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":30}"))
+                .andExpectAll(status().isForbidden(), jsonPath("$.detail").value(message));
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void updatePointsValidityForMissingGroupReturnsNotFound() throws Exception {
+        doThrow(new GroupNotFoundException(GROUP_ID))
+                .when(groupService)
+                .changePointsValidity(GROUP_ID, GROUP_ADMIN, 30);
+
+        mockMvc.perform(patchPointsValidityRequest("{\"pointsValidityDays\":30}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = GROUP_ADMIN_USERNAME)
+    void groupDtoExposesPointsValidityDays() throws Exception {
+        when(groupService.createGroupAsGroupDTO(any(), eq(GROUP_ADMIN)))
+                .thenReturn(new GroupDTO(GROUP_ID, GROUP_NAME, 0, 30));
+
+        mockMvc.perform(postRequest(GROUPS_URL, "{\"name\":\"Group 1\"}"))
+                .andExpectAll(
+                        status().isCreated(), jsonPath("$.pointsValidityDays").value(30));
     }
 
     /* ====== LEAVE GROUP TESTS - SCRUM-137 ====== */

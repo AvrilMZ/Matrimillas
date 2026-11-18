@@ -27,6 +27,7 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupRole;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.groupcategory.GroupCategory;
+import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovement;
 import ar.uba.fi.ingsoft1.product_example.model.task.ApprovalMethod;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
@@ -64,6 +65,7 @@ class TaskServiceTest {
     private static final Long CREATOR = 1L;
     private static final Long REVIEWER = 3L;
     private static final long INITIAL_VALUATION = 10L;
+    private static final Duration DEFAULT_POINTS_VALIDITY = Duration.ofDays(30);
 
     /** A moment in which the voting period of a task is open. */
     private static final Instant VOTING_OPEN = Instant.parse("2026-01-01T10:30:00Z");
@@ -131,8 +133,8 @@ class TaskServiceTest {
         TaskBonusService taskBonusService = new TaskBonusService(bonusRuleRepository);
         TaskDtoAssembler taskDtoAssembler = new TaskDtoAssembler(taskBonusService);
         TaskEvidenceService taskEvidenceService = new TaskEvidenceService(fileService);
-        taskPointsService = new TaskPointsService(taskRepository, taskBonusService, mock());
-        ReflectionTestUtils.setField(taskPointsService, "pointsValidity", Duration.ofDays(30));
+        taskPointsService = new TaskPointsService(
+                taskRepository, taskBonusService, new PointsValidityPolicy(DEFAULT_POINTS_VALIDITY), mock());
         taskValuationService = new TaskValuationService(
                 taskRepository, taskValuationRepository, historicalTaskValuationRepository, groupService);
         TaskParticipationService taskParticipationService = new TaskParticipationService(
@@ -971,6 +973,43 @@ class TaskServiceTest {
                 task.getParticipantAssignments().stream()
                         .map(TaskParticipant::getPointsAwarded)
                         .toList());
+    }
+
+    /* ====== POINTS VALIDITY ====== */
+
+    @Test
+    void pointsCreditedOnApprovalExpireAfterTheGroupPointsValidity() throws Exception {
+        group.changePointsValidity(10);
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+
+        taskPointsService.distributePointsIfApproved(new TaskSubmission(task, creator, null, "Done"));
+
+        PointMovement movement = creator.getPointMovements().getLast();
+        assertEquals(movement.getObtainedAt().plusDays(10), movement.getExpiresAt());
+    }
+
+    @Test
+    void pointsCreditedOnApprovalUseTheDefaultValidityWhenTheGroupHasNone() throws Exception {
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+
+        taskPointsService.distributePointsIfApproved(new TaskSubmission(task, creator, null, "Done"));
+
+        PointMovement movement = creator.getPointMovements().getLast();
+        assertEquals(movement.getObtainedAt().plus(DEFAULT_POINTS_VALIDITY), movement.getExpiresAt());
+    }
+
+    @Test
+    void changingTheGroupPointsValidityKeepsTheExpirationOfCreditedPoints() throws Exception {
+        group.changePointsValidity(10);
+        task.setApprovalMethod(ApprovalMethod.NO_APPROVAL_NEEDED);
+        taskPointsService.distributePointsIfApproved(new TaskSubmission(task, creator, null, "Done"));
+        PointMovement movement = creator.getPointMovements().getLast();
+        var expiresAt = movement.getExpiresAt();
+
+        group.changePointsValidity(3);
+
+        assertEquals(expiresAt, movement.getExpiresAt());
+        assertEquals(movement.getObtainedAt().plusDays(10), movement.getExpiresAt());
     }
 
     /* ====== SPECIAL-DATE BONUSES USE THE SUBMISSION DATE, NOT THE APPROVAL DATE ====== */

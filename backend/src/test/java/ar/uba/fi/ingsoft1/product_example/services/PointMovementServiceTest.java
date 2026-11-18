@@ -56,8 +56,8 @@ class PointMovementServiceTest {
     void setup() {
         pointMovementRepository = mock(PointMovementRepository.class);
         groupMemberRepository = mock(GroupMemberRepository.class);
-        pointMovementService = new PointMovementServiceImpl(pointMovementRepository, groupMemberRepository);
-        ReflectionTestUtils.setField(pointMovementService, "pointsValidity", VALIDITY);
+        pointMovementService = new PointMovementServiceImpl(
+                pointMovementRepository, groupMemberRepository, new PointsValidityPolicy(VALIDITY));
 
         user = new User(USERNAME, "Ana", "ana@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", USER_ID);
@@ -124,6 +124,40 @@ class PointMovementServiceTest {
             assertEquals(10.0, m.getRemainingAmount());
             return true;
         }));
+    }
+
+    @Test
+    void recordMovementUsesTheGroupPointsValidityWhenConfigured() {
+        member.getGroup().changePointsValidity(10);
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, USERNAME))
+                .thenReturn(Optional.of(member));
+        when(pointMovementRepository.save(any(PointMovement.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        pointMovementService.recordMovement(GROUP_ID, USERNAME, PointMovementType.BONUS, "Bono", "d", 10.0);
+
+        verify(pointMovementRepository).save(argThat(m -> {
+            assertEquals(m.getObtainedAt().plusDays(10), m.getExpiresAt());
+            return true;
+        }));
+    }
+
+    @Test
+    void changingTheGroupPointsValidityDoesNotAlterAlreadyRecordedMovements() {
+        member.getGroup().changePointsValidity(10);
+        when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, USERNAME))
+                .thenReturn(Optional.of(member));
+        when(pointMovementRepository.save(any(PointMovement.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        pointMovementService.recordMovement(GROUP_ID, USERNAME, PointMovementType.BONUS, "Primero", "d", 10.0);
+        member.getGroup().changePointsValidity(3);
+        pointMovementService.recordMovement(GROUP_ID, USERNAME, PointMovementType.BONUS, "Segundo", "d", 5.0);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(PointMovement.class);
+        verify(pointMovementRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        PointMovement first = captor.getAllValues().get(0);
+        PointMovement second = captor.getAllValues().get(1);
+        assertEquals(first.getObtainedAt().plusDays(10), first.getExpiresAt());
+        assertEquals(second.getObtainedAt().plusDays(3), second.getExpiresAt());
     }
 
     @Test

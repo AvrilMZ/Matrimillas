@@ -191,6 +191,15 @@ public class GroupServiceImpl implements GroupService {
         group.changeDebtLimit(debtLimit);
     }
 
+    @Override
+    public void changePointsValidity(long groupId, long userId, Integer days)
+            throws GroupNotFoundException, MissingPermissionsException, ConflictException {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        requireNotDissolved(group);
+        requireAdmin(groupId, userId);
+        group.changePointsValidity(days);
+    }
+
     public GroupCategoryDTO getGroupCategoryForUser(long groupId, String categoryName, Long requesterId)
             throws NoSuchEntityException, MissingPermissionsException {
         requireMember(groupId, requesterId);
