@@ -3,6 +3,7 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionReviewRequestedEvent;
 import ar.uba.fi.ingsoft1.product_example.model.task.EvidenceType;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.InvalidEvidenceException;
@@ -15,6 +16,7 @@ import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRe
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,6 +28,7 @@ public class TaskAppealService {
     private final TaskSubmissionRepository submissionRepository;
     private final GroupService groupService;
     private final TaskEvidenceService taskEvidenceService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TaskSubmissionDTO submitAppeal(Long appealedSubmissionId, TaskSubmissionAppealDTO dto, long userId)
@@ -85,6 +88,7 @@ public class TaskAppealService {
             appeal = submissionRepository.save(appeal);
         }
 
+        eventPublisher.publishEvent(new SubmissionReviewRequestedEvent(appeal));
         return TaskSubmissionDTO.fromEntity(appeal);
     }
 

@@ -3,6 +3,8 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.common.exception.ConflictException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.MissingPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.common.exception.NoSuchEntityException;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionApprovedEvent;
+import ar.uba.fi.ingsoft1.product_example.events.SubmissionRejectedEvent;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
@@ -15,6 +17,7 @@ import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,7 @@ public class TaskReviewService {
     private final TaskReviewRepository reviewRepository;
     private final GroupService groupService;
     private final TaskPointsService taskPointsService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TaskReviewDTO reviewSubmission(Long submissionId, TaskReviewCreateDTO dto, Long reviewerId)
@@ -66,6 +70,9 @@ public class TaskReviewService {
         submissionRepository.save(submission);
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
             taskPointsService.distributePointsIfApproved(submission);
+            eventPublisher.publishEvent(new SubmissionApprovedEvent(submission));
+        } else if (submission.getStatus() == TaskSubmissionStatus.REJECTED) {
+            eventPublisher.publishEvent(new SubmissionRejectedEvent(submission, savedReview));
         }
         return TaskReviewDTO.fromEntity(savedReview);
     }
