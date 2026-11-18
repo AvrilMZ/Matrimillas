@@ -18,9 +18,9 @@ class NotificationMailService {
         this.fromAddress = fromAddress;
     }
 
-    public void sendNotification(NotificationMail mail) {
+    public boolean sendNotification(NotificationMail mail) {
         if (!mail.recipient().isEnabled()) {
-            return;
+            return false;
         }
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
@@ -29,8 +29,10 @@ class NotificationMailService {
         message.setText(mail.body());
         try {
             mailSender.send(message);
+            return true;
         } catch (MailException e) {
             log.warn("Could not send notification to {}", mail.recipient().getEmail(), e);
+            return false;
         }
     }
 }

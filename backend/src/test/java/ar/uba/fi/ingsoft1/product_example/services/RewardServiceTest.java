@@ -41,6 +41,7 @@ public class RewardServiceTest {
     private GroupService groupService;
     private GroupMemberSettlementService settlementService;
     private PointMovementService pointMovementService;
+    private DebtAlertService debtAlertService;
     private RewardService rewardService;
 
     private Group group;
@@ -52,9 +53,15 @@ public class RewardServiceTest {
         groupService = mock();
         settlementService = mock();
         pointMovementService = mock();
+        debtAlertService = mock();
 
         rewardService = new RewardServiceImpl(
-                rewardRepository, groupRepository, groupService, settlementService, pointMovementService);
+                rewardRepository,
+                groupRepository,
+                groupService,
+                settlementService,
+                pointMovementService,
+                debtAlertService);
 
         group = new Group("group_1", admin());
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -218,6 +225,7 @@ public class RewardServiceTest {
                         eq("Reward redeemed"),
                         contains("Cinema"),
                         eq(-30.0));
+        verify(debtAlertService).evaluate(member);
     }
 
     @Test
@@ -228,6 +236,7 @@ public class RewardServiceTest {
                 DebtLimitExceededException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
 
         verifyNoInteractions(pointMovementService);
+        verifyNoInteractions(debtAlertService);
     }
 
     @Test
@@ -249,6 +258,7 @@ public class RewardServiceTest {
                 DebtLimitExceededException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
 
         verifyNoInteractions(pointMovementService);
+        verifyNoInteractions(debtAlertService);
     }
 
     @Test
