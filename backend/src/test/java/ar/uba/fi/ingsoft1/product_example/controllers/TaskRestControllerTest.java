@@ -92,7 +92,7 @@ class TaskRestControllerTest {
                 "Cook dinner",
                 1,
                 1,
-                List.of(new TaskParticipantDTO(CREATOR, 0)),
+                List.of(new TaskParticipantDTO(CREATOR, "Creator Name", 0)),
                 CREATOR,
                 LocalDate.now().plusDays(1),
                 ApprovalMethod.NO_APPROVAL_NEEDED,
@@ -116,7 +116,10 @@ class TaskRestControllerTest {
                 Instant.now(),
                 null,
                 null,
-                false);
+                false,
+                false,
+                0,
+                1);
     }
 
     private TaskReviewDTO reviewDTO() {
@@ -135,7 +138,9 @@ class TaskRestControllerTest {
                         jsonPath("$.length()").value(1),
                         jsonPath("$[0].taskId").value(TASK_ID),
                         jsonPath("$[0].status").value("ACTIVE"),
-                        jsonPath("$[0].title").value("Cook dinner"));
+                        jsonPath("$[0].title").value("Cook dinner"),
+                        jsonPath("$[0].participants[0].username").value(CREATOR),
+                        jsonPath("$[0].participants[0].displayName").value("Creator Name"));
     }
 
     @Test

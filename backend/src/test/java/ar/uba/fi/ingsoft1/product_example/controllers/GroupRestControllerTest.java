@@ -289,8 +289,8 @@ class GroupRestControllerTest {
     void getMembersReturnsOk() throws Exception {
         when(groupService.getMembersAsGroupMemberDTO(eq(GROUP_ID), any()))
                 .thenReturn(List.of(
-                        new GroupMemberDTO(GROUP_ADMIN_USERNAME, GroupRole.ADMIN),
-                        new GroupMemberDTO(GROUP_MEMBER_USERNAME, GroupRole.MEMBER)));
+                        new GroupMemberDTO(GROUP_ADMIN_USERNAME, GroupRole.ADMIN, false, 0),
+                        new GroupMemberDTO(GROUP_MEMBER_USERNAME, GroupRole.MEMBER, false, 0)));
 
         mockMvc.perform(get(MEMBERS_URL))
                 .andExpectAll(
@@ -464,7 +464,7 @@ class GroupRestControllerTest {
     @WithMockUser(username = GROUP_ADMIN_USERNAME)
     void updateMemberRoleReturnsUpdatedMember() throws Exception {
         when(groupService.changeMemberRole(GROUP_ID, GROUP_ADMIN, GROUP_MEMBER, GroupRole.REVIEWER))
-                .thenReturn(new GroupMemberDTO(GROUP_MEMBER_USERNAME, GroupRole.REVIEWER));
+                .thenReturn(new GroupMemberDTO(GROUP_MEMBER_USERNAME, GroupRole.REVIEWER, false, 0));
 
         mockMvc.perform(patchRoleRequest("{\"role\":\"REVIEWER\"}"))
                 .andExpectAll(

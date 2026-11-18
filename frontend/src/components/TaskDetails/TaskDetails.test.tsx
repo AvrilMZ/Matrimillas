@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { TaskDTO } from "@/api/schemas";
@@ -34,10 +34,12 @@ const renderDetails = ({
   task,
   currentUsername = "bob",
   canAssignOthers = false,
+  onAssign = vi.fn(),
 }: {
   task: TaskDTO;
   currentUsername?: string;
   canAssignOthers?: boolean;
+  onAssign?: (username: string) => void;
 }) =>
   render(
     <TaskDetails
@@ -48,11 +50,9 @@ const renderDetails = ({
         { username: "bob", role: "MEMBER" },
       ]}
       canAssignOthers={canAssignOthers}
-      selectedAssignee=""
       assignmentPending={false}
       onJoin={vi.fn()}
-      onSelectAssignee={vi.fn()}
-      onAssignSelected={vi.fn()}
+      onAssign={onAssign}
       onBack={vi.fn()}
       onSubmit={vi.fn()}
       onViewSubmissions={vi.fn()}
@@ -72,7 +72,7 @@ describe("TaskDetails participants", () => {
   test("participants can submit the task", () => {
     renderDetails({
       task: createTask({
-        participants: [{ username: "bob", pointsAwarded: 0 }],
+        participants: [{ username: "bob", displayName: "Bob Builder", pointsAwarded: 0 }],
       }),
     });
 
@@ -81,11 +81,21 @@ describe("TaskDetails participants", () => {
     expect(screen.getByRole("button", { name: "Submit task" })).toBeEnabled();
   });
 
+  test("shows participant display names returned by the tasks endpoint", () => {
+    renderDetails({
+      task: createTask({
+        participants: [{ username: "bob", displayName: "Bob Builder", pointsAwarded: 3 }],
+      }),
+    });
+
+    expect(screen.getByText("Bob Builder (3 points)")).toBeVisible();
+  });
+
   test("non-participants cannot join or submit a full task", () => {
     renderDetails({
       task: createTask({
         maxParticipants: 1,
-        participants: [{ username: "alice", pointsAwarded: 0 }],
+        participants: [{ username: "alice", displayName: "Alice Liddell", pointsAwarded: 0 }],
       }),
     });
 
@@ -95,10 +105,32 @@ describe("TaskDetails participants", () => {
   });
 
   test("the creator can assign a participant after creation", () => {
-    renderDetails({ task: createTask(), currentUsername: "alice", canAssignOthers: true });
+    const onAssign = vi.fn();
+    renderDetails({ task: createTask(), currentUsername: "alice", canAssignOthers: true, onAssign });
 
-    expect(screen.getByRole("combobox", { name: "Assign a group member" })).toBeVisible();
-    expect(screen.getByRole("option", { name: "bob" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Assign member" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Assign a group member" }));
+    expect(screen.getByText("Assign up to 2 people")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("option", { name: /bob/ }));
+    expect(onAssign).toHaveBeenCalledWith("bob");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  test("the assign picker only offers members that are not participants yet", () => {
+    renderDetails({
+      task: createTask({
+        maxParticipants: 3,
+        participants: [{ username: "bob", displayName: "Bob Builder", pointsAwarded: 0 }],
+      }),
+      currentUsername: "alice",
+      canAssignOthers: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Assign a group member" }));
+    expect(screen.getByText("Assign up to 2 people")).toBeVisible();
+    expect(screen.getByRole("option", { name: /alice/ })).toBeVisible();
+    expect(screen.queryByRole("option", { name: /bob/ })).not.toBeInTheDocument();
   });
 });
 

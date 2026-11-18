@@ -84,6 +84,10 @@ export const SubmissionCard = ({ submission, canReview, onReview, isReviewing }:
   const evidences = submission.evidences ?? [];
   const evidencesCount = evidences.length;
 
+  const isUnderReviewPending = submission.status === "PENDING" && submission.submitterUnderReview === true;
+  const approvalsDone = submission.approvalsDone ?? 0;
+  const approvalsNeeded = submission.approvalsNeeded ?? 0;
+
   return (
     <article className={styles.card}>
       <header className={styles.cardHeader}>
@@ -91,9 +95,16 @@ export const SubmissionCard = ({ submission, canReview, onReview, isReviewing }:
           <p className={styles.cardEyebrow}>{!isAppeal ? `Submission` : `Appeal of #${submission.appealOfId}`}</p>
           <h2 className={styles.cardTitle}>#{submissionId}</h2>
         </div>
-        <span className={styles.statusPill} data-status={submission.status}>
-          {!isFinalRejection ? `${submission.status}` : `${submission.status} [FINAL]`}
-        </span>
+        <div className={styles.headerPills}>
+          <span className={styles.statusPill} data-status={submission.status}>
+            {!isFinalRejection ? `${submission.status}` : `${submission.status} [FINAL]`}
+          </span>
+          {isUnderReviewPending && (
+            <span className={styles.underReviewBadge}>
+              Under review · {approvalsDone}/{approvalsNeeded} approvals
+            </span>
+          )}
+        </div>
       </header>
       <dl className={styles.details}>
         <div>

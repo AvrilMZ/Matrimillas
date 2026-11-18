@@ -5451,6 +5451,17 @@
           },
           "canBeAppealed": {
             "type": "boolean"
+          },
+          "submitterUnderReview": {
+            "type": "boolean"
+          },
+          "approvalsDone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvalsNeeded": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -5661,6 +5672,10 @@
             "type": "string",
             "description": "Username of the assigned group member"
           },
+          "displayName": {
+            "type": "string",
+            "description": "Display name of the assigned group member"
+          },
           "pointsAwarded": {
             "type": "number",
             "format": "double",
@@ -5668,6 +5683,7 @@
           }
         },
         "required": [
+          "displayName",
           "pointsAwarded",
           "username"
         ]
@@ -6706,6 +6722,17 @@
               "MEMBER"
             ],
             "example": "MEMBER"
+          },
+          "underReview": {
+            "type": "boolean",
+            "description": "Whether the member is under review in this group",
+            "example": false
+          },
+          "approvalsMissingToExitReview": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Approved deliveries still needed to leave the under review state",
+            "example": 2
           }
         }
       },

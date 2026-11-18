@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 
-import { useCreateGroup } from "@/api/model";
+import { getGetGroupsQueryKey, useCreateGroup } from "@/api/model";
 import { GroupCreateDTO } from "@/api/schemas";
 import { CommonLayout } from "@/components/CommonLayout/CommonLayout";
 import { getApiError } from "@/config/api-error";
@@ -13,10 +14,14 @@ const GroupFormSchema = GroupCreateDTO;
 
 export const GroupCreateScreen = () => {
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
   const { mutate, error } = useCreateGroup({
     fetcher: orvalFetcher,
     mutation: {
-      onSuccess: ({ data }) => navigate(data.id ? `/groups/${data.id}` : "/"),
+      onSuccess: ({ data }) => {
+        void queryClient.invalidateQueries({ queryKey: getGetGroupsQueryKey() });
+        navigate(data.id ? `/groups/${data.id}` : "/");
+      },
     },
   });
   const formData = useAppForm({

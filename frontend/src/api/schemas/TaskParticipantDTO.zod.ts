@@ -8,6 +8,7 @@ import * as zod from 'zod';
 
 export const TaskParticipantDTO = zod.object({
   "username": zod.string().describe('Username of the assigned group member'),
+  "displayName": zod.string().describe('Display name of the assigned group member'),
   "pointsAwarded": zod.number().describe('Points awarded after the activity is completed')
 });
 

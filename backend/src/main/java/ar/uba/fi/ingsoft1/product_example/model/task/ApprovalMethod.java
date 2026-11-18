@@ -9,11 +9,21 @@ public enum ApprovalMethod implements ApprovalStrategy {
         public boolean meetsConditionsForApproval(TaskSubmission submission) {
             return true;
         }
+
+        @Override
+        public int requiredApprovals(TaskSubmission submission) {
+            return 0;
+        }
     },
     ONE_REVIEWER_APPROVED {
         @Override
         public boolean meetsConditionsForApproval(TaskSubmission task) {
             return task.getReviews().stream().anyMatch(review -> review.getResult() == TaskReviewResult.APPROVED);
+        }
+
+        @Override
+        public int requiredApprovals(TaskSubmission submission) {
+            return 1;
         }
     },
     ALL_REVIEWERS_APPROVED {
@@ -29,5 +39,12 @@ public enum ApprovalMethod implements ApprovalStrategy {
                                     .equals(member.getUser().getUsername())
                             && review.getResult() == TaskReviewResult.APPROVED));
         }
-    }
+
+        @Override
+        public int requiredApprovals(TaskSubmission submission) {
+            return submission.getEligibleReviewers().size();
+        }
+    };
+
+    public abstract int requiredApprovals(TaskSubmission submission);
 }
