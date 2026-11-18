@@ -9,12 +9,14 @@ import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
 import ar.uba.fi.ingsoft1.product_example.model.group.InsufficientGroupPermissionsException;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReview;
 import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewRepository;
+import ar.uba.fi.ingsoft1.product_example.model.task.review.TaskReviewResult;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionNotFoundException;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewCreateDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.task.TaskReviewDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskSubmissionRepository;
+import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -38,14 +40,16 @@ public class TaskReviewService {
                 .findById(submissionId)
                 .orElseThrow(() -> new TaskSubmissionNotFoundException(submissionId));
         Long groupId = submission.getTask().getGroup().getId();
+        TaskSubmissionStatus statusSubmission = submission.getStatus();
         GroupMember reviewerMember = groupService.requireReviewer(groupId, reviewerId);
+        GroupMember submitterTask = submission.getSubmitter();
 
-        if (submission.getSubmitter().equals(reviewerMember)) {
+        if (submitterTask.equals(reviewerMember)) {
             throw new InsufficientGroupPermissionsException(
-                    "A member cannot review nor approve their own task submission");
+                    "A member cannot review not approve their own task submission");
         }
 
-        if (submission.getStatus() != TaskSubmissionStatus.PENDING) {
+        if (statusSubmission != TaskSubmissionStatus.PENDING) {
             throw new ConflictException("This task submission has already been resolved.");
         }
 
@@ -68,9 +72,22 @@ public class TaskReviewService {
         submission.getReviews().add(review);
         TaskReview savedReview = reviewRepository.save(review);
         submissionRepository.save(submission);
+
+        Instant now = Instant.now();
+
+        if (dto.result() == TaskReviewResult.REJECTED
+                && !submitterTask.isUnderReview()
+                && submitterTask.consecutiveRejections(now) >= 3) {
+            submitterTask.markUnderReview(now);
+        }
+
         if (submission.getStatus() == TaskSubmissionStatus.APPROVED) {
             taskPointsService.distributePointsIfApproved(submission);
             eventPublisher.publishEvent(new SubmissionApprovedEvent(submission));
+
+            if (submitterTask.isUnderReview() && submitterTask.approvalsMissingToExitUnderReview() == 0) {
+                submitterTask.clearUnderReview();
+            }
         } else if (submission.getStatus() == TaskSubmissionStatus.REJECTED) {
             eventPublisher.publishEvent(new SubmissionRejectedEvent(submission, savedReview));
         }
