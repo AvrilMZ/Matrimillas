@@ -46,7 +46,7 @@ class GlobalStatisticsServiceTest {
                 .thenReturn(2L);
         when(groupMemberRepository.countDistinctGroupsWithActiveMembers()).thenReturn(5L);
         when(groupRepository.countByStatus(GroupStatus.DISSOLVED)).thenReturn(1L);
-        when(userRepository.sumBalances()).thenReturn(145.5);
+        when(groupMemberRepository.sumBalances()).thenReturn(145.5);
         when(pointMovementRepository.sumPositiveAmount()).thenReturn(300.0);
         when(pointMovementRepository.sumNegativeAmount()).thenReturn(120.0);
 
@@ -58,7 +58,7 @@ class GlobalStatisticsServiceTest {
         verify(userRepository).countByStatusAndDeletedAtIsNull(UserStatus.SUSPENDED);
         verify(groupMemberRepository).countDistinctGroupsWithActiveMembers();
         verify(groupRepository).countByStatus(GroupStatus.DISSOLVED);
-        verify(userRepository).sumBalances();
+        verify(groupMemberRepository).sumBalances();
         verify(pointMovementRepository).sumPositiveAmount();
         verify(pointMovementRepository).sumNegativeAmount();
     }

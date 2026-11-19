@@ -39,7 +39,6 @@ public class RewardServiceTest {
     private RewardRepository rewardRepository;
     private GroupRepository groupRepository;
     private GroupService groupService;
-    private GroupMemberSettlementService settlementService;
     private PointMovementService pointMovementService;
     private DebtAlertService debtAlertService;
     private RewardService rewardService;
@@ -51,17 +50,11 @@ public class RewardServiceTest {
         rewardRepository = mock();
         groupRepository = mock();
         groupService = mock();
-        settlementService = mock();
         pointMovementService = mock();
         debtAlertService = mock();
 
         rewardService = new RewardServiceImpl(
-                rewardRepository,
-                groupRepository,
-                groupService,
-                settlementService,
-                pointMovementService,
-                debtAlertService);
+                rewardRepository, groupRepository, groupService, pointMovementService, debtAlertService);
 
         group = new Group("group_1", admin());
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
@@ -95,7 +88,7 @@ public class RewardServiceTest {
         when(groupService.requireMember(GROUP_ID, MEMBER_ID)).thenReturn(member);
         when(rewardRepository.findByIdAndGroupId(REWARD_ID, GROUP_ID))
                 .thenReturn(Optional.of(reward(REWARD_ID, "Cinema", cost)));
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(currentPoints);
+        member.credit(currentPoints);
         return member;
     }
 
@@ -240,13 +233,12 @@ public class RewardServiceTest {
     }
 
     @Test
-    void redeemRewardDeductsUserBalance() throws Exception {
+    void redeemRewardDeductsMemberBalance() throws Exception {
         GroupMember member = givenMemberCanRedeem(100, 30);
-        member.getUser().credit(100);
 
         rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID);
 
-        assertEquals(70, member.getUser().getBalance());
+        assertEquals(70, member.getBalance());
     }
 
     @Test
@@ -305,7 +297,7 @@ public class RewardServiceTest {
         assertThrows(
                 MissingPermissionsException.class, () -> rewardService.redeemReward(GROUP_ID, OUTSIDER_ID, REWARD_ID));
 
-        verify(settlementService, never()).calculateCurrentPoints(any());
+        verifyNoInteractions(pointMovementService);
     }
 
     @Test
@@ -316,7 +308,7 @@ public class RewardServiceTest {
 
         assertThrows(RewardNotFoundException.class, () -> rewardService.redeemReward(GROUP_ID, MEMBER_ID, REWARD_ID));
 
-        verify(settlementService, never()).calculateCurrentPoints(any());
+        verifyNoInteractions(pointMovementService);
     }
 
     @Test

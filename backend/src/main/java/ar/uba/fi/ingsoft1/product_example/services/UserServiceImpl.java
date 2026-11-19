@@ -93,12 +93,12 @@ class UserServiceImpl implements UserService {
 
     @Override
     public Optional<UserDTO> findByUsernameAsUserDTO(String username) {
-        return findByUsername(username).map(UserDTO::new);
+        return findByUsername(username).map(this::toUserDTO);
     }
 
     @Override
     public Optional<UserDTO> findByIdAsUserDTO(Long userId) {
-        return userRepository.findByIdAndDeletedAtIsNull(userId).map(UserDTO::new);
+        return userRepository.findByIdAndDeletedAtIsNull(userId).map(this::toUserDTO);
     }
 
     @Override
@@ -108,7 +108,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     public Optional<UserDTO> findByIdentifierAsUserDTO(String identifier) {
-        return findByIdentifier(identifier).map(UserDTO::new);
+        return findByIdentifier(identifier).map(this::toUserDTO);
     }
 
     @Override
@@ -145,7 +145,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     public UserDTO createUserAsUserDTO(UserCreateDTO data) throws DuplicateEntityException {
-        return new UserDTO(createUser(data));
+        return toUserDTO(createUser(data));
     }
 
     @NotNull
@@ -238,7 +238,11 @@ class UserServiceImpl implements UserService {
     @Override
     public UserDTO updateUserAsUserDTO(Long userId, UserUpdateDTO data)
             throws UserNotFoundException, DuplicateEntityException {
-        return new UserDTO(updateUser(userId, data));
+        return toUserDTO(updateUser(userId, data));
+    }
+
+    private UserDTO toUserDTO(User user) {
+        return new UserDTO(user, groupMemberRepository.sumBalancesByUserId(user.getId()));
     }
 
     User updateUser(Long userId, UserUpdateDTO data) throws UserNotFoundException, DuplicateEntityException {

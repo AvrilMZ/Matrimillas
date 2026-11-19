@@ -69,7 +69,6 @@ class GroupLeaveServiceTest {
         when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, MEMBER_ID))
                 .thenReturn(Optional.of(member));
         when(groupMemberRepository.countByGroupIdAndActiveTrue(GROUP_ID)).thenReturn(2L);
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(0.0);
     }
 
     @Test
@@ -98,17 +97,8 @@ class GroupLeaveServiceTest {
     }
 
     @Test
-    void leaveGroupRejectsNegativeGlobalBalance() {
-        memberUser.losePoints(1);
-
-        assertThrows(CannotLeaveGroupException.class, () -> leaveService.leaveGroup(GROUP_ID, MEMBER_ID, null));
-
-        assertTrue(member.isActive());
-    }
-
-    @Test
-    void leaveGroupRejectsNegativeGroupBalance() {
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(-10.0);
+    void leaveGroupRejectsNegativeMemberBalance() {
+        member.losePoints(1);
 
         assertThrows(CannotLeaveGroupException.class, () -> leaveService.leaveGroup(GROUP_ID, MEMBER_ID, null));
 
@@ -117,12 +107,12 @@ class GroupLeaveServiceTest {
 
     @Test
     void leaveGroupDeactivatesMemberAndSettlesGroupPoints() throws Exception {
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(30.0);
+        member.credit(30.0);
 
         leaveService.leaveGroup(GROUP_ID, MEMBER_ID, null);
 
         assertFalse(member.isActive());
-        verify(settlementService).settle(member, 30.0, GroupExitReason.VOLUNTARY_LEAVE);
+        verify(settlementService).settle(member, GroupExitReason.VOLUNTARY_LEAVE);
         verify(groupMemberRepository).save(member);
     }
 
@@ -174,7 +164,7 @@ class GroupLeaveServiceTest {
 
     @Test
     void getLeavePreviewReturnsCurrentGroupPoints() throws Exception {
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(30.0);
+        member.credit(30.0);
 
         GroupLeavePreviewDTO preview = leaveService.getLeavePreview(GROUP_ID, MEMBER_ID);
 

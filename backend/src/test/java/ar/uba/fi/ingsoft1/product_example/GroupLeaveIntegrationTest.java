@@ -70,9 +70,8 @@ class GroupLeaveIntegrationTest {
         long groupId = createGroup(admin.accessToken());
 
         Group group = groupRepository.findById(groupId).orElseThrow();
-        member.user().credit(50);
-        userRepository.save(member.user());
         GroupMember groupMember = groupMemberRepository.save(new GroupMember(group, member.user(), GroupRole.MEMBER));
+        groupMember.credit(30);
         pointMovementRepository.save(new PointMovement(
                 groupMember,
                 PointMovementType.TASK,
@@ -102,9 +101,7 @@ class GroupLeaveIntegrationTest {
                 .findByGroupIdAndUserId(groupId, member.user().getId())
                 .orElseThrow();
         assertFalse(formerMember.isActive());
-        assertEquals(
-                20.0,
-                userRepository.findById(member.user().getId()).orElseThrow().getBalance());
+        assertEquals(0.0, formerMember.getBalance());
 
         List<GroupMemberSettlement> settlements = settlementRepository.findAll();
         assertEquals(1, settlements.size());
@@ -119,9 +116,8 @@ class GroupLeaveIntegrationTest {
         long groupId = createGroup(admin.accessToken());
 
         Group group = groupRepository.findById(groupId).orElseThrow();
-        member.user().credit(50);
-        userRepository.save(member.user());
         GroupMember groupMember = groupMemberRepository.save(new GroupMember(group, member.user(), GroupRole.MEMBER));
+        groupMember.credit(30);
         pointMovementRepository.save(new PointMovement(
                 groupMember,
                 PointMovementType.TASK,
@@ -149,9 +145,7 @@ class GroupLeaveIntegrationTest {
                         .header("Authorization", bearer(member.accessToken())))
                 .andExpect(status().isNoContent());
 
-        assertEquals(
-                20.0,
-                userRepository.findById(member.user().getId()).orElseThrow().getBalance());
+        assertEquals(0.0, formerMember.getBalance());
         assertEquals(
                 30.0,
                 settlementRepository.findAll().stream()

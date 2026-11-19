@@ -29,7 +29,6 @@ public class RewardServiceImpl implements RewardService {
     private final RewardRepository rewardRepository;
     private final GroupRepository groupRepository;
     private final GroupService groupService;
-    private final GroupMemberSettlementService settlementService;
     private final PointMovementService pointMovementService;
     private final DebtAlertService debtAlertService;
 
@@ -78,14 +77,14 @@ public class RewardServiceImpl implements RewardService {
                 .findByIdAndGroupId(rewardId, groupId)
                 .orElseThrow(() -> new RewardNotFoundException(rewardId));
 
-        double memberPoints = settlementService.calculateCurrentPoints(member);
+        double memberPoints = member.getBalance();
         double pointsAfterRedeem = memberPoints - reward.getCost();
         int debtLimit = reward.getGroup().getDebtLimit();
         if (pointsAfterRedeem < -debtLimit) {
             throw new DebtLimitExceededException(-debtLimit - pointsAfterRedeem);
         }
 
-        member.getUser().losePoints(reward.getCost());
+        member.losePoints(reward.getCost());
         pointMovementService.recordMovement(
                 groupId,
                 member.getUser().getUsername(),

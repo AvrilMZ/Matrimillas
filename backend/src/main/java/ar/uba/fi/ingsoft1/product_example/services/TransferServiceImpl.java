@@ -33,7 +33,6 @@ public class TransferServiceImpl implements TransferService {
     private final PointTransferRepository transferRepository;
     private final UserService userService;
     private final PointMovementService pointMovementService;
-    private final GroupMemberSettlementService settlementService;
     private final DebtAlertService debtAlertService;
 
     @Override
@@ -57,13 +56,13 @@ public class TransferServiceImpl implements TransferService {
 
         pointMovementService.expirePoints(groupId, fromUsername);
 
-        double balanceAfterTransfer = settlementService.calculateCurrentPoints(senderMember) - data.amount();
+        double balanceAfterTransfer = senderMember.getBalance() - data.amount();
         if (balanceAfterTransfer < -group.getDebtLimit()) {
             throw new DebtLimitExceededException(-group.getDebtLimit() - balanceAfterTransfer);
         }
 
-        sender.losePoints(data.amount());
-        receiver.credit(data.amount());
+        senderMember.losePoints(data.amount());
+        receiverMember.credit(data.amount());
 
         PointTransfer transfer =
                 transferRepository.save(new PointTransfer(group, fromUsername, toUsername, data.amount()));

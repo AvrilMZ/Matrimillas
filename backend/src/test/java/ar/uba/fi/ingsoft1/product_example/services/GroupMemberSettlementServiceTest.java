@@ -1,12 +1,9 @@
 package ar.uba.fi.ingsoft1.product_example.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupExitReason;
@@ -25,14 +22,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 class GroupMemberSettlementServiceTest {
 
     private static final Long GROUP_ID = 1L;
-    private static final Long USER_ID = 10L;
     private static final Long MEMBER_ID = 100L;
 
     private PointMovementRepository pointMovementRepository;
     private GroupMemberSettlementRepository settlementRepository;
     private GroupMemberSettlementService settlementService;
 
-    private User user;
     private GroupMember member;
 
     @BeforeEach
@@ -41,8 +36,7 @@ class GroupMemberSettlementServiceTest {
         settlementRepository = mock();
         settlementService = new GroupMemberSettlementServiceImpl(pointMovementRepository, settlementRepository);
 
-        user = new User("member", "Member", "member@example.com", "password", UserRole.USER, null);
-        ReflectionTestUtils.setField(user, "id", USER_ID);
+        User user = new User("member", "Member", "member@example.com", "password", UserRole.USER, null);
         Group group = new Group("Group", user);
         ReflectionTestUtils.setField(group, "id", GROUP_ID);
         member = group.addMember(user, GroupRole.MEMBER);
@@ -50,51 +44,38 @@ class GroupMemberSettlementServiceTest {
     }
 
     @Test
-    void calculateCurrentPointsUsesMovementsWhenNothingWasSettled() {
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(30.0);
-        when(settlementRepository.sumPointsDeductedByMemberId(MEMBER_ID)).thenReturn(0.0);
+    void settleClearsTheMembershipBalanceAndRecordsTheSettlement() {
+        member.credit(50);
 
-        assertEquals(30.0, settlementService.calculateCurrentPoints(member));
-    }
+        settlementService.settle(member, GroupExitReason.VOLUNTARY_LEAVE);
 
-    @Test
-    void calculateCurrentPointsSubtractsPreviousSettlements() {
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(40.0);
-        when(settlementRepository.sumPointsDeductedByMemberId(MEMBER_ID)).thenReturn(30.0);
-
-        assertEquals(10.0, settlementService.calculateCurrentPoints(member));
-    }
-
-    @Test
-    void settleDeductsPointsAndRecordsTheSettlement() {
-        user.credit(50);
-
-        settlementService.settle(member, 30.0, GroupExitReason.VOLUNTARY_LEAVE);
-
-        assertEquals(20.0, user.getBalance());
+        assertEquals(0.0, member.getBalance());
         ArgumentCaptor<GroupMemberSettlement> captor = ArgumentCaptor.forClass(GroupMemberSettlement.class);
         verify(settlementRepository).save(captor.capture());
-        assertEquals(30.0, captor.getValue().getPointsDeducted());
+        assertEquals(50.0, captor.getValue().getPointsDeducted());
         assertEquals(GroupExitReason.VOLUNTARY_LEAVE, captor.getValue().getReason());
         assertEquals(member, captor.getValue().getMember());
+        verify(pointMovementRepository).clearRemainingPointsByMemberId(MEMBER_ID);
     }
 
     @Test
-    void settleRecordsZeroPointsWithoutChangingBalance() {
-        settlementService.settle(member, 0.0, GroupExitReason.VOLUNTARY_LEAVE);
+    void settleRecordsZeroPointsWithoutChangingAnEmptyBalance() {
+        settlementService.settle(member, GroupExitReason.VOLUNTARY_LEAVE);
 
-        assertEquals(0.0, user.getBalance());
+        assertEquals(0.0, member.getBalance());
         verify(settlementRepository).save(any(GroupMemberSettlement.class));
     }
 
     @Test
-    void settleRejectsNegativePoints() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> settlementService.settle(member, -1.0, GroupExitReason.VOLUNTARY_LEAVE));
+    void settleCancelsDebtAndRecordsZeroPoints() {
+        member.losePoints(30);
 
-        verify(settlementRepository, never()).save(any(GroupMemberSettlement.class));
+        settlementService.settle(member, GroupExitReason.EXPULSION);
+
+        assertEquals(0.0, member.getBalance());
+        ArgumentCaptor<GroupMemberSettlement> captor = ArgumentCaptor.forClass(GroupMemberSettlement.class);
+        verify(settlementRepository).save(captor.capture());
+        assertEquals(0.0, captor.getValue().getPointsDeducted());
+        assertEquals(GroupExitReason.EXPULSION, captor.getValue().getReason());
     }
 }

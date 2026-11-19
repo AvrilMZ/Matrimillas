@@ -3,13 +3,10 @@ package ar.uba.fi.ingsoft1.product_example.services;
 import ar.uba.fi.ingsoft1.product_example.model.group.Group;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupExitReason;
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
-import ar.uba.fi.ingsoft1.product_example.model.group.GroupMemberSettlement;
 import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupInvitationRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberSettlementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.TaskRepository;
 import java.time.Instant;
 import java.util.Date;
@@ -27,8 +24,6 @@ public class GroupDissolutionService {
     private final TaskRepository taskRepository;
     private final GroupInvitationRepository groupInvitationRepository;
     private final GroupMemberSettlementService settlementService;
-    private final GroupMemberSettlementRepository settlementRepository;
-    private final PointMovementRepository pointMovementRepository;
     private final AuditLogService auditLogService;
 
     @Transactional
@@ -61,7 +56,7 @@ public class GroupDissolutionService {
 
         List<GroupMember> activeMembers = groupMemberRepository.findByGroupIdAndActiveTrue(group.getId());
         for (GroupMember member : activeMembers) {
-            settleForDissolution(member);
+            settlementService.settle(member, GroupExitReason.GROUP_DISSOLUTION);
             member.leave();
         }
         if (!activeMembers.isEmpty()) {
@@ -84,17 +79,5 @@ public class GroupDissolutionService {
         group.dissolve(now);
         groupRepository.save(group);
         auditLogService.recordGroupDissolved(group, now);
-    }
-
-    private void settleForDissolution(GroupMember member) {
-        double balance = settlementService.calculateCurrentPoints(member);
-        if (balance > 0) {
-            member.getUser().losePoints(balance);
-        } else if (balance < 0) {
-            member.getUser().credit(-balance);
-        }
-        pointMovementRepository.clearRemainingPointsByMemberId(member.getId());
-        settlementRepository.save(
-                new GroupMemberSettlement(member, Math.max(balance, 0), GroupExitReason.GROUP_DISSOLUTION));
     }
 }

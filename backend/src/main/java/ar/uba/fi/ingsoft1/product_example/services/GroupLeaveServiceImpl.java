@@ -44,10 +44,7 @@ public class GroupLeaveServiceImpl implements GroupLeaveService {
             return;
         }
 
-        double groupBalance = settlementService.calculateCurrentPoints(member);
-        if (member.getUser().getBalance() < 0) {
-            throw new CannotLeaveGroupException("You have a negative balance and cannot leave the group");
-        }
+        double groupBalance = member.getBalance();
         if (groupBalance < 0) {
             throw new CannotLeaveGroupException("Your balance in this group is negative, so you cannot leave it");
         }
@@ -56,7 +53,7 @@ public class GroupLeaveServiceImpl implements GroupLeaveService {
             transferAdminRole(groupId, member, newOwnerUsername);
         }
 
-        settlementService.settle(member, groupBalance, GroupExitReason.VOLUNTARY_LEAVE);
+        settlementService.settle(member, GroupExitReason.VOLUNTARY_LEAVE);
         member.leave();
         groupMemberRepository.save(member);
 
@@ -76,7 +73,7 @@ public class GroupLeaveServiceImpl implements GroupLeaveService {
                 .findByGroupIdAndUserIdAndActiveTrue(groupId, userId)
                 .orElseThrow(() -> new InsufficientGroupPermissionsException("The user doesn't belong to the group"));
 
-        return new GroupLeavePreviewDTO(settlementService.calculateCurrentPoints(member));
+        return new GroupLeavePreviewDTO(member.getBalance());
     }
 
     private void transferAdminRole(long groupId, GroupMember currentAdmin, String newOwnerUsername)

@@ -13,12 +13,12 @@ public record UserDTO(
         UserRole role,
         UserStatus status,
         LocalDate birthDate) {
-    public UserDTO(User user) {
+    public UserDTO(User user, double balance) {
         this(
                 user.getUsername(),
                 user.getDisplayName(),
                 user.getEmail(),
-                user.getBalance(),
+                balance,
                 user.getRole(),
                 user.getStatus(),
                 user.getBirthDate());

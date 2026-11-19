@@ -47,7 +47,7 @@ public class TaskPointsService {
         for (TaskParticipant participant : task.getParticipantAssignments()) {
             var finalPointsAwarded = taskBonusService.applyBonuses(activeBonusRules, submission, pointsPerParticipant);
             participant.setPointsAwarded(finalPointsAwarded);
-            participant.getParticipant().getUser().credit(finalPointsAwarded);
+            participant.getParticipant().credit(finalPointsAwarded);
             participant
                     .getParticipant()
                     .addPointMovement(
