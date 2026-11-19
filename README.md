@@ -1,7 +1,8 @@
 # Matrimillas - Grupo 01
 Aplicación para repartir las tareas del hogar de forma justa mediante una economía de puntos entre los integrantes de un grupo.
 
-**URL:** https://grupo-01.tp1.ingsoft1.fiuba.ar/ 
+* **URL:** https://grupo-01.tp1.ingsoft1.fiuba.ar/ 
+* **Elevator pitch**: [Youtube link](https://www.youtube.com/watch?v=MQ_MeSaRXjs) o tambien [en docs](docs/elevator_pitch.mp4).
 
 > Ingeniería de Software I
 
