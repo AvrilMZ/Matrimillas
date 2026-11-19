@@ -2,11 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useEffect, useRef } from "react";
 
 import {
+  getGetBalanceQueryKey,
   getGetLeaderboardQueryKey,
   getGetLeavePreviewQueryKey,
   getGetMovementsQueryKey,
-  getGetUserQueryKey,
-  useGetLeavePreview,
+  useGetBalance,
   useRedeemReward,
 } from "@/api/model";
 import { RewardDTO } from "@/api/schemas";
@@ -24,9 +24,9 @@ type RedeemRewardDialogProps = {
 export const RedeemRewardDialog = ({ groupId, reward, onClose }: RedeemRewardDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const queryClient = useQueryClient();
-  const previewQuery = useGetLeavePreview(groupId, { fetcher: orvalFetcher });
+  const balanceQuery = useGetBalance(groupId, { fetcher: orvalFetcher });
 
-  const groupBalance = previewQuery.data?.data.groupBalance ?? 0;
+  const groupBalance = balanceQuery.data?.data.groupBalance ?? 0;
   const cost = reward.cost ?? 0;
   const remainingBalance = groupBalance === undefined ? undefined : groupBalance - cost;
 
@@ -35,7 +35,7 @@ export const RedeemRewardDialog = ({ groupId, reward, onClose }: RedeemRewardDia
     mutation: {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: getGetLeavePreviewQueryKey(groupId) });
-        void queryClient.invalidateQueries({ queryKey: getGetUserQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getGetBalanceQueryKey(groupId) });
         void queryClient.invalidateQueries({ queryKey: getGetMovementsQueryKey(groupId) });
         void queryClient.invalidateQueries({ queryKey: getGetLeaderboardQueryKey(groupId) });
         dialogRef.current?.close();
@@ -43,7 +43,7 @@ export const RedeemRewardDialog = ({ groupId, reward, onClose }: RedeemRewardDia
     },
   });
 
-  const canConfirm = !previewQuery.isLoading && !redeemMutation.isPending;
+  const canConfirm = !balanceQuery.isLoading && !redeemMutation.isPending;
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -72,9 +72,9 @@ export const RedeemRewardDialog = ({ groupId, reward, onClose }: RedeemRewardDia
           <dt>Cost</dt>
           <dd>{cost} pts</dd>
           <dt>Your balance</dt>
-          <dd>{previewQuery.isLoading ? "…" : `${groupBalance} pts`}</dd>
+          <dd>{balanceQuery.isLoading ? "…" : `${groupBalance} pts`}</dd>
           <dt>Remaining balance</dt>
-          <dd>{previewQuery.isLoading ? "…" : `${remainingBalance} pts`}</dd>
+          <dd>{balanceQuery.isLoading ? "…" : `${remainingBalance} pts`}</dd>
         </dl>
 
         {redeemMutation.isError && (

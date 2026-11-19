@@ -2,8 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
+  getGetBalanceQueryKey,
   getGetTransfersQueryKey,
-  getGetUserQueryKey,
+  useGetBalance,
   useGetGroupById,
   useGetMembers,
   useGetTransfers,
@@ -22,6 +23,7 @@ export const PointTransfers = ({ groupId }: { groupId: number }) => {
   const groupQuery = useGetGroupById(groupId, { fetcher: orvalFetcher });
   const membersQuery = useGetMembers(groupId, { fetcher: orvalFetcher });
   const transfersQuery = useGetTransfers(groupId, { fetcher: orvalFetcher });
+  const balanceQuery = useGetBalance(groupId, { fetcher: orvalFetcher });
   const [toUsername, setToUsername] = useState("");
   const [amount, setAmount] = useState("");
   const [lastTransfer, setLastTransfer] = useState<string | null>(null);
@@ -32,14 +34,14 @@ export const PointTransfers = ({ groupId }: { groupId: number }) => {
       onSuccess: (_response, variables) => {
         setLastTransfer(`You sent ${variables.data.amount} pts to ${variables.data.toUsername}.`);
         setAmount("");
-        queryClient.invalidateQueries({ queryKey: getGetUserQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetBalanceQueryKey(groupId) });
         queryClient.invalidateQueries({ queryKey: getGetTransfersQueryKey(groupId) });
       },
     },
   });
 
   const currentUsername = userQuery.data?.data.username;
-  const balance = userQuery.data?.data.balance;
+  const balance = balanceQuery.data?.data.groupBalance;
   const debtLimit = groupQuery.data?.data.debtLimit;
   const recipients = (membersQuery.data?.data ?? [])
     .map((member) => member.username)
@@ -53,7 +55,7 @@ export const PointTransfers = ({ groupId }: { groupId: number }) => {
           Send points
         </h2>
         <p className={styles.cardDescription}>
-          Your balance is <strong>{balance ?? "…"} pts</strong>. In this group you can go down to{" "}
+          Your balance in this group is <strong>{balance ?? "…"} pts</strong>. You can go down to{" "}
           <strong>-{debtLimit ?? "…"} pts</strong>.
         </p>
 

@@ -21,18 +21,11 @@ import styles from "./GroupMembers.module.css";
 type LeaveGroupDialogProps = {
   groupId: number;
   currentUsername: string;
-  currentUserBalance: number;
   isAdmin: boolean;
   members: GroupMemberDTO[];
 };
 
-export const LeaveGroupDialog = ({
-  groupId,
-  currentUsername,
-  currentUserBalance,
-  isAdmin,
-  members,
-}: LeaveGroupDialogProps) => {
+export const LeaveGroupDialog = ({ groupId, currentUsername, isAdmin, members }: LeaveGroupDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [newOwnerUsername, setNewOwnerUsername] = useState("");
   const queryClient = useQueryClient();
@@ -60,7 +53,7 @@ export const LeaveGroupDialog = ({
   const isSoleMember = members.length <= 1;
   const otherMembers = members.filter((member) => member.username !== undefined && member.username !== currentUsername);
   const requiresNewOwner = isAdmin && !isSoleMember && otherMembers.length > 0;
-  const hasNegativeBalance = !isSoleMember && (currentUserBalance < 0 || groupBalance < 0);
+  const hasNegativeBalance = !isSoleMember && groupBalance < 0;
   const canConfirm =
     !previewQuery.isLoading &&
     !hasNegativeBalance &&

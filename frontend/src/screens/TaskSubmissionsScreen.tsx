@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocation, useParams } from "wouter";
 
 import {
+  getGetBalanceQueryKey,
   getGetSubmissionsQueryKey,
   useGetMembers,
   useGetSubmissions,
@@ -32,6 +33,7 @@ export const TaskSubmissionsScreen = () => {
     mutation: {
       onSuccess: () => {
         setReviewingSubmissionId(undefined);
+        void queryClient.invalidateQueries({ queryKey: getGetBalanceQueryKey(groupId) });
         return queryClient.invalidateQueries({ queryKey: getGetSubmissionsQueryKey(selectedTaskId) });
       },
       onError: () => setReviewingSubmissionId(undefined),
