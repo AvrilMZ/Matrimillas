@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Link, useLocation } from "wouter";
 
 import { useToken } from "@/TokenContext";
-import { useGetGroups, useGetMembers, useGetUser } from "@/api/model";
+import { useGetBalance, useGetGroups, useGetMembers, useGetUser } from "@/api/model";
 import { orvalFetcher } from "@/orval-fetcher";
 
 import { ThemeToggle } from "../ThemeToggle/ThemeToggle";
@@ -87,6 +87,10 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
   // Mismas queries (misma key) que usan las pantallas, así que React Query las comparte.
   const userQuery = useGetUser({ fetcher: orvalFetcher });
   const membersQuery = useGetMembers(activeGroupId ?? 0, {
+    fetcher: orvalFetcher,
+    query: { enabled: activeGroupId !== undefined },
+  });
+  const balanceQuery = useGetBalance(activeGroupId ?? 0, {
     fetcher: orvalFetcher,
     query: { enabled: activeGroupId !== undefined },
   });
@@ -332,9 +336,13 @@ export const DashboardShell = ({ children }: React.PropsWithChildren) => {
             <span className={styles.pageLabel}>Overview</span>
           )}
           <div className={styles.topBarActions}>
-            {user && (
-              <span className={styles.balance} data-negative={(user.balance ?? 0) < 0} title="Your current points">
-                {user.balance ?? 0} pts
+            {activeGroupId !== undefined && !balanceQuery.isError && (
+              <span
+                className={styles.balance}
+                data-negative={(balanceQuery.data?.data.groupBalance ?? 0) < 0}
+                title="Points in this group"
+              >
+                {balanceQuery.data?.data.groupBalance ?? "…"} pts
               </span>
             )}
             <ThemeToggle />

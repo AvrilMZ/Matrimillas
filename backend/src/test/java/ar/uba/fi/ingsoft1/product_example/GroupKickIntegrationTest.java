@@ -68,9 +68,8 @@ class GroupKickIntegrationTest {
         long groupId = createGroup(admin.accessToken());
 
         Group group = groupRepository.findById(groupId).orElseThrow();
-        target.user().credit(50);
-        userRepository.save(target.user());
         GroupMember groupMember = groupMemberRepository.save(new GroupMember(group, target.user(), GroupRole.MEMBER));
+        groupMember.credit(30);
         pointMovementRepository.save(new PointMovement(
                 groupMember,
                 PointMovementType.TASK,
@@ -96,9 +95,7 @@ class GroupKickIntegrationTest {
                 .findByGroupIdAndUserId(groupId, target.user().getId())
                 .orElseThrow();
         assertFalse(formerMember.isActive());
-        assertEquals(
-                20.0,
-                userRepository.findById(target.user().getId()).orElseThrow().getBalance());
+        assertEquals(0.0, formerMember.getBalance());
 
         List<GroupMemberSettlement> settlements = settlementRepository.findAll();
         assertEquals(1, settlements.size());
@@ -115,10 +112,8 @@ class GroupKickIntegrationTest {
         Group group = groupRepository.findById(groupId).orElseThrow();
         group.changeDebtLimit(100);
         groupRepository.save(group);
-        target.user().debit(10, 100);
-        userRepository.save(target.user());
-
         GroupMember targetMember = groupMemberRepository.save(new GroupMember(group, target.user(), GroupRole.MEMBER));
+        targetMember.debit(10, 100);
         pointMovementRepository.save(new PointMovement(
                 targetMember,
                 PointMovementType.TASK,
@@ -136,6 +131,7 @@ class GroupKickIntegrationTest {
                 .findByGroupIdAndUserId(groupId, target.user().getId())
                 .orElseThrow();
         assertFalse(formerMember.isActive());
+        assertEquals(0.0, formerMember.getBalance());
 
         List<GroupMemberSettlement> settlements = settlementRepository.findAll();
         assertEquals(1, settlements.size());

@@ -83,7 +83,6 @@ export const GroupMembers = ({ groupId }: GroupMembersProps) => {
                   <LeaveGroupDialog
                     groupId={groupId}
                     currentUsername={currentMember.username}
-                    currentUserBalance={userQuery.data?.data.balance ?? 0}
                     isAdmin={currentMember.role === "ADMIN"}
                     members={members}
                   />

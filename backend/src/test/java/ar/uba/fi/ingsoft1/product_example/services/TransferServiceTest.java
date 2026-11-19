@@ -54,7 +54,6 @@ class TransferServiceTest {
     private PointTransferRepository transferRepository;
     private UserService userService;
     private PointMovementService pointMovementService;
-    private GroupMemberSettlementService settlementService;
     private DebtAlertService debtAlertService;
 
     private TransferServiceImpl transferService;
@@ -73,7 +72,6 @@ class TransferServiceTest {
         transferRepository = mock();
         userService = mock();
         pointMovementService = mock();
-        settlementService = mock();
         debtAlertService = mock();
 
         transferService = new TransferServiceImpl(
@@ -83,7 +81,6 @@ class TransferServiceTest {
                 transferRepository,
                 userService,
                 pointMovementService,
-                settlementService,
                 debtAlertService);
 
         ana = new User(ANA, "Ana", "ana@test.com", "password", UserRole.USER, null);
@@ -111,7 +108,6 @@ class TransferServiceTest {
                 .thenReturn(Optional.of(anaMember));
         when(groupMemberRepository.findByGroupIdAndUserIdAndActiveTrue(GROUP_ID, BOB_ID))
                 .thenReturn(Optional.of(bobMember));
-        when(settlementService.calculateCurrentPoints(any(GroupMember.class))).thenReturn(0.0);
         when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, ANA_ID))
                 .thenReturn(true);
         when(groupMemberRepository.existsByGroupIdAndUserIdAndActiveTrue(GROUP_ID, BOB_ID))
@@ -127,19 +123,19 @@ class TransferServiceTest {
 
     @Test
     void transferMovesPointsFromSenderToReceiver() throws Exception {
-        ana.credit(30);
+        anaMember.credit(30);
 
         transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 10));
 
-        assertEquals(20, ana.getBalance());
-        assertEquals(10, bob.getBalance());
+        assertEquals(20, anaMember.getBalance());
+        assertEquals(10, bobMember.getBalance());
         verify(debtAlertService).evaluate(anaMember);
         verify(debtAlertService).evaluate(bobMember);
     }
 
     @Test
     void transferIsRecordedInHistory() throws Exception {
-        ana.credit(30);
+        anaMember.credit(30);
 
         TransferDTO result = transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 10));
 
@@ -160,8 +156,8 @@ class TransferServiceTest {
     void transferWithinGroupDebtLimitLeavesSenderNegative() throws Exception {
         transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 30));
 
-        assertEquals(-30, ana.getBalance());
-        assertEquals(30, bob.getBalance());
+        assertEquals(-30, anaMember.getBalance());
+        assertEquals(30, bobMember.getBalance());
     }
 
     @Test
@@ -170,22 +166,22 @@ class TransferServiceTest {
                 DebtLimitExceededException.class,
                 () -> transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 60)));
 
-        assertEquals(0, ana.getBalance());
-        assertEquals(0, bob.getBalance());
+        assertEquals(0, anaMember.getBalance());
+        assertEquals(0, bobMember.getBalance());
         verify(transferRepository, never()).save(any(PointTransfer.class));
         verifyNoInteractions(debtAlertService);
     }
 
     @Test
     void memberAtDebtLimitCanReceivePointsAndSpendAgain() throws Exception {
-        ana.debit(50, DEBT_LIMIT);
-        bob.credit(20);
+        anaMember.debit(50, DEBT_LIMIT);
+        bobMember.credit(20);
 
         transferService.transfer(GROUP_ID, BOB, new TransferCreateDTO(ANA, 20));
-        assertEquals(-30, ana.getBalance());
+        assertEquals(-30, anaMember.getBalance());
 
         transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(BOB, 20));
-        assertEquals(-50, ana.getBalance());
+        assertEquals(-50, anaMember.getBalance());
     }
 
     /* ====== INVALID TRANSFERS ====== */
@@ -211,7 +207,7 @@ class TransferServiceTest {
                 MemberNotFoundException.class,
                 () -> transferService.transfer(GROUP_ID, ANA, new TransferCreateDTO(OUTSIDER, 10)));
 
-        assertEquals(0, ana.getBalance());
+        assertEquals(0, anaMember.getBalance());
     }
 
     @Test
@@ -226,7 +222,7 @@ class TransferServiceTest {
                 InsufficientGroupPermissionsException.class,
                 () -> transferService.transfer(GROUP_ID, OUTSIDER, new TransferCreateDTO(BOB, 10)));
 
-        assertEquals(0, bob.getBalance());
+        assertEquals(0, bobMember.getBalance());
     }
 
     @Test

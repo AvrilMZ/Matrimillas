@@ -43,13 +43,17 @@ describe("LeaveGroupDialog", () => {
     mocks.mutate.mockReset();
     mocks.reset.mockReset();
     mocks.navigate.mockReset();
+    mocks.leavePreview.mockReturnValue({
+      data: { data: { groupBalance: 50 } },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
   });
 
   test("requires an admin to select the next owner and sends it", () => {
     renderDialog({
       groupId: 1,
       currentUsername: "admin",
-      currentUserBalance: 50,
       isAdmin: true,
       members: [
         { username: "admin", role: "ADMIN" },
@@ -76,7 +80,6 @@ describe("LeaveGroupDialog", () => {
     renderDialog({
       groupId: 2,
       currentUsername: "member",
-      currentUserBalance: 20,
       isAdmin: false,
       members: [
         { username: "admin", role: "ADMIN" },
@@ -96,7 +99,6 @@ describe("LeaveGroupDialog", () => {
     renderDialog({
       groupId: 3,
       currentUsername: "admin",
-      currentUserBalance: 0,
       isAdmin: true,
       members: [{ username: "admin", role: "ADMIN" }],
     });
@@ -115,25 +117,7 @@ describe("LeaveGroupDialog", () => {
     expect(mocks.mutate).toHaveBeenCalledWith({ groupId: 3, params: undefined });
   });
 
-  test("global negative balance blocks leaving", () => {
-    renderDialog({
-      groupId: 4,
-      currentUsername: "member",
-      currentUserBalance: -10,
-      isAdmin: false,
-      members: [
-        { username: "admin", role: "ADMIN" },
-        { username: "member", role: "MEMBER" },
-      ],
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Leave group" }));
-
-    expect(screen.getByText("You cannot leave while your balance is negative.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Confirm leaving group" })).toBeDisabled();
-  });
-
-  test("group negative balance blocks leaving", () => {
+  test("negative group balance blocks leaving", () => {
     mocks.leavePreview.mockReturnValue({
       data: { data: { groupBalance: -5 } },
       isLoading: false,
@@ -143,7 +127,6 @@ describe("LeaveGroupDialog", () => {
     renderDialog({
       groupId: 5,
       currentUsername: "member",
-      currentUserBalance: 20,
       isAdmin: false,
       members: [
         { username: "admin", role: "ADMIN" },
@@ -163,7 +146,6 @@ describe("LeaveGroupDialog", () => {
     renderDialog({
       groupId: 6,
       currentUsername: "member",
-      currentUserBalance: 20,
       isAdmin: false,
       members: [
         { username: "admin", role: "ADMIN" },

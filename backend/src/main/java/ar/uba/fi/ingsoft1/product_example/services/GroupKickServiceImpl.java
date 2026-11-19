@@ -44,9 +44,7 @@ public class GroupKickServiceImpl implements GroupKickService {
             throw new CannotKickSelfException();
         }
 
-        double groupBalance = settlementService.calculateCurrentPoints(target);
-        double pointsToSettle = Math.max(0, groupBalance);
-        settlementService.settle(target, pointsToSettle, GroupExitReason.EXPULSION);
+        settlementService.settle(target, GroupExitReason.EXPULSION);
 
         target.leave();
         groupMemberRepository.save(target);

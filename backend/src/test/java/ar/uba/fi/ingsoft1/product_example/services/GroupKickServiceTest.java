@@ -72,7 +72,6 @@ class GroupKickServiceTest {
                 .thenReturn(Optional.of(targetMember));
         when(groupMemberRepository.findByGroupIdAndUsernameAndActiveTrue(GROUP_ID, "actor"))
                 .thenReturn(Optional.of(actorMember));
-        when(settlementService.calculateCurrentPoints(targetMember)).thenReturn(0.0);
     }
 
     @Test
@@ -117,23 +116,23 @@ class GroupKickServiceTest {
 
     @Test
     void kickMemberDeactivatesTargetAndSettlesPoints() throws Exception {
-        when(settlementService.calculateCurrentPoints(targetMember)).thenReturn(30.0);
+        targetMember.credit(30.0);
 
         kickService.kickMember(GROUP_ID, ACTOR_ID, "target");
 
         assertFalse(targetMember.isActive());
-        verify(settlementService).settle(targetMember, 30.0, GroupExitReason.EXPULSION);
+        verify(settlementService).settle(targetMember, GroupExitReason.EXPULSION);
         verify(groupMemberRepository).save(targetMember);
     }
 
     @Test
-    void kickMemberSettlesZeroPointsWhenTargetHasNegativeBalance() throws Exception {
-        when(settlementService.calculateCurrentPoints(targetMember)).thenReturn(-10.0);
+    void kickMemberCancelsTargetDebtOnExit() throws Exception {
+        targetMember.losePoints(10.0);
 
         kickService.kickMember(GROUP_ID, ACTOR_ID, "target");
 
         assertFalse(targetMember.isActive());
-        verify(settlementService).settle(targetMember, 0.0, GroupExitReason.EXPULSION);
+        verify(settlementService).settle(targetMember, GroupExitReason.EXPULSION);
         verify(groupMemberRepository).save(targetMember);
     }
 }

@@ -1,9 +1,11 @@
-package ar.uba.fi.ingsoft1.product_example.model.user;
+package ar.uba.fi.ingsoft1.product_example.model.group;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.UserRole;
 import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,25 +14,26 @@ import org.junit.jupiter.api.Test;
  * Unit Tests
  * SCRUM-42: Negative balance limit
  *
- * User balance rules, tested without Spring or mocks.
+ * Balance rules for a membership, tested without Spring or mocks.
  */
-class UserBalanceTest {
+class GroupMemberBalanceTest {
 
     private static final int DEBT_LIMIT = 50;
 
-    private User user;
+    private GroupMember member;
 
     @BeforeEach
     void setup() {
-        user = new User("user", "User", "user@test.com", "password", UserRole.USER, null);
+        User user = new User("member", "Member", "member@test.com", "password", UserRole.USER, null);
+        member = new GroupMember(new Group("Group", user), user, GroupRole.MEMBER);
     }
 
     /**
-     * Test: A new user starts with a balance of 0.
+     * Test: A new membership starts with a balance of 0.
      */
     @Test
-    void newUserStartsWithZeroBalance() {
-        assertEquals(0, user.getBalance());
+    void newMemberStartsWithZeroBalance() {
+        assertEquals(0, member.getBalance());
     }
 
     /**
@@ -41,9 +44,9 @@ class UserBalanceTest {
      */
     @Test
     void debitWithinDebtLimitLeavesNegativeBalance() throws Exception {
-        user.debit(30, DEBT_LIMIT);
+        member.debit(30, DEBT_LIMIT);
 
-        assertEquals(-30, user.getBalance());
+        assertEquals(-30, member.getBalance());
     }
 
     /**
@@ -51,9 +54,9 @@ class UserBalanceTest {
      */
     @Test
     void debitReachingExactlyTheDebtLimitIsAllowed() throws Exception {
-        user.debit(50, DEBT_LIMIT);
+        member.debit(50, DEBT_LIMIT);
 
-        assertEquals(-50, user.getBalance());
+        assertEquals(-50, member.getBalance());
     }
 
     /**
@@ -64,9 +67,9 @@ class UserBalanceTest {
      */
     @Test
     void debitBeyondDebtLimitIsRejectedAndBalanceUnchanged() {
-        assertThrows(DebtLimitExceededException.class, () -> user.debit(60, DEBT_LIMIT));
+        assertThrows(DebtLimitExceededException.class, () -> member.debit(60, DEBT_LIMIT));
 
-        assertEquals(0, user.getBalance());
+        assertEquals(0, member.getBalance());
     }
 
     /**
@@ -76,7 +79,7 @@ class UserBalanceTest {
      */
     @Test
     void rejectionMessageIncludesPointsToRecover() {
-        var exception = assertThrows(DebtLimitExceededException.class, () -> user.debit(60, DEBT_LIMIT));
+        var exception = assertThrows(DebtLimitExceededException.class, () -> member.debit(60, DEBT_LIMIT));
 
         assertTrue(exception.getMessage().contains("10"));
     }
@@ -85,17 +88,17 @@ class UserBalanceTest {
      * S-42 | "If the user has reached the limit and receives points, the system credits them
      * and progressively restores their spending capacity"
      *
-     * Test: A user at the limit cannot debit; after receiving 20 points, they can debit 20.
+     * Test: A member at the limit cannot debit; after receiving 20 points, they can debit 20.
      */
     @Test
     void creditAfterReachingLimitRestoresSpendingCapacity() throws Exception {
-        user.debit(50, DEBT_LIMIT);
-        assertThrows(DebtLimitExceededException.class, () -> user.debit(1, DEBT_LIMIT));
+        member.debit(50, DEBT_LIMIT);
+        assertThrows(DebtLimitExceededException.class, () -> member.debit(1, DEBT_LIMIT));
 
-        user.credit(20);
-        assertEquals(-30, user.getBalance());
+        member.credit(20);
+        assertEquals(-30, member.getBalance());
 
-        user.debit(20, DEBT_LIMIT);
-        assertEquals(-50, user.getBalance());
+        member.debit(20, DEBT_LIMIT);
+        assertEquals(-50, member.getBalance());
     }
 }

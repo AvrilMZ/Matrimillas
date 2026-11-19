@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class PointBalanceServiceImpl implements PointBalanceService {
 
     private final GroupService groupService;
-    private final GroupMemberSettlementService settlementService;
     private final PointMovementService pointMovementService;
 
     @Value("${app.points.expiring-soon:PT168H}")
@@ -37,7 +36,7 @@ public class PointBalanceServiceImpl implements PointBalanceService {
     @Override
     public PointBalanceDTO getBalance(GroupMember member) {
         pointMovementService.expirePoints(member);
-        double balance = settlementService.calculateCurrentPoints(member);
+        double balance = member.getBalance();
         List<PointExpirationDTO> upcomingExpirations = pointMovementService.getUpcomingExpirations(member);
 
         LocalDateTime soonLimit = LocalDateTime.now().plus(expiringSoonWindow);

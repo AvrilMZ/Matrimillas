@@ -6,6 +6,7 @@ import ar.uba.fi.ingsoft1.product_example.model.task.Task;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmission;
 import ar.uba.fi.ingsoft1.product_example.model.task.submission.TaskSubmissionStatus;
 import ar.uba.fi.ingsoft1.product_example.model.user.User;
+import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import jakarta.persistence.*;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,6 +51,9 @@ public class GroupMember {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Column(nullable = false)
+    private double balance = 0;
 
     @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<Task> tasks = new ArrayList<>();
@@ -103,6 +107,22 @@ public class GroupMember {
     public void reactivate(GroupRole role) {
         this.active = true;
         this.role = role;
+    }
+
+    public void credit(double amount) {
+        this.balance += amount;
+    }
+
+    public void losePoints(double amount) {
+        this.balance -= amount;
+    }
+
+    public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
+        double result = this.balance - amount;
+        if (result < -debtLimit) {
+            throw new DebtLimitExceededException(-debtLimit - result);
+        }
+        this.balance = result;
     }
 
     public PointMovement addPointMovement(

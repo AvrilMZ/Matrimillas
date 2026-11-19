@@ -31,7 +31,7 @@ public class GlobalStatisticsServiceImpl implements GlobalStatisticsService {
                 userRepository.countByStatusAndDeletedAtIsNull(UserStatus.SUSPENDED),
                 groupMemberRepository.countDistinctGroupsWithActiveMembers(),
                 groupRepository.countByStatus(GroupStatus.DISSOLVED),
-                userRepository.sumBalances(),
+                groupMemberRepository.sumBalances(),
                 positivePointsFlow,
                 negativePointsFlow,
                 netPointsFlow);

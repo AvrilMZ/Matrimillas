@@ -56,6 +56,16 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     long countDistinctGroupsWithActiveMembers();
 
     @Query(
+            "select coalesce(sum(member.balance), 0.0) from GroupMember member "
+                    + "where member.active = true and member.group.status <> ar.uba.fi.ingsoft1.product_example.model.group.GroupStatus.DISSOLVED")
+    double sumBalances();
+
+    @Query("select coalesce(sum(member.balance), 0.0) from GroupMember member "
+            + "where member.active = true and member.user.id = :userId "
+            + "and member.group.status <> ar.uba.fi.ingsoft1.product_example.model.group.GroupStatus.DISSOLVED")
+    double sumBalancesByUserId(@Param("userId") Long userId);
+
+    @Query(
             """
     select new ar.uba.fi.ingsoft1.product_example.schemas.group.LeaderboardRowDTO(
         member.user.id,

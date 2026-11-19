@@ -170,8 +170,6 @@ class PointMovementServiceTest {
                 .thenReturn(List.of());
         when(pointMovementRepository.findAvailableLotsByMemberId(eq(MEMBER_ID), any()))
                 .thenReturn(List.of(earlier, later));
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(20.0);
 
         pointMovementService.recordMovement(
                 GROUP_ID, USERNAME, PointMovementType.REWARD, "Canje", "Canje de recompensa", -15.0);
@@ -188,18 +186,16 @@ class PointMovementServiceTest {
 
     @Test
     void expirePointsDeductsBalanceAndRecordsExpirationMovement() {
-        user.credit(10);
+        member.credit(10);
         PointMovement expired = lot(10.0, LocalDateTime.now().minusDays(1));
         when(pointMovementRepository.findExpiredLotsByMemberId(eq(MEMBER_ID), any()))
                 .thenReturn(List.of(expired));
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(10.0);
 
         double expiredPoints = pointMovementService.expirePoints(member);
 
         assertEquals(10.0, expiredPoints);
         assertEquals(0, expired.getRemainingAmount());
-        assertEquals(0, user.getBalance());
+        assertEquals(0, member.getBalance());
         verify(pointMovementRepository).save(argThat(m -> {
             assertEquals(PointMovementType.EXPIRATION, m.getType());
             assertEquals("Vencimiento", m.getReason());
@@ -210,18 +206,16 @@ class PointMovementServiceTest {
 
     @Test
     void expirePointsOnlyDeductsThePartThatStillBacksAPositiveBalance() {
-        user.credit(4);
+        member.credit(4);
         PointMovement expired = lot(10.0, LocalDateTime.now().minusDays(1));
         when(pointMovementRepository.findExpiredLotsByMemberId(eq(MEMBER_ID), any()))
                 .thenReturn(List.of(expired));
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(4.0);
 
         double expiredPoints = pointMovementService.expirePoints(member);
 
         assertEquals(4.0, expiredPoints);
         assertEquals(0, expired.getRemainingAmount());
-        assertEquals(0, user.getBalance());
+        assertEquals(0, member.getBalance());
         verify(pointMovementRepository).save(argThat(m -> {
             assertEquals(-4.0, m.getAmount());
             return true;
@@ -252,10 +246,9 @@ class PointMovementServiceTest {
     void getUpcomingExpirationsGroupsPointsByExpirationDate() {
         LocalDateTime firstDate = LocalDateTime.now().plusDays(2);
         LocalDateTime secondDate = LocalDateTime.now().plusDays(5);
+        member.credit(22.0);
         when(pointMovementRepository.findAvailableLotsByMemberId(eq(MEMBER_ID), any()))
                 .thenReturn(List.of(lot(10.0, firstDate), lot(5.0, firstDate), lot(7.0, secondDate)));
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(22.0);
 
         List<PointExpirationDTO> expirations = pointMovementService.getUpcomingExpirations(member);
 
@@ -269,11 +262,10 @@ class PointMovementServiceTest {
     @Test
     void getUpcomingExpirationsCapsAmountsAtTheCurrentBalance() {
         LocalDateTime firstDate = LocalDateTime.now().plusDays(2);
+        member.credit(6.0);
         when(pointMovementRepository.findAvailableLotsByMemberId(eq(MEMBER_ID), any()))
                 .thenReturn(List.of(
                         lot(10.0, firstDate), lot(10.0, LocalDateTime.now().plusDays(5))));
-        when(pointMovementRepository.sumAmountByGroupIdAndMemberUserId(GROUP_ID, USER_ID))
-                .thenReturn(6.0);
 
         List<PointExpirationDTO> expirations = pointMovementService.getUpcomingExpirations(member);
 

@@ -1,7 +1,6 @@
 package ar.uba.fi.ingsoft1.product_example.model.user;
 
 import ar.uba.fi.ingsoft1.product_example.model.group.GroupMember;
-import ar.uba.fi.ingsoft1.product_example.model.user.exception.DebtLimitExceededException;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -61,10 +60,6 @@ public class User implements UserDetails, UserCredentials {
     @Getter
     private Instant deletedAt;
 
-    @Column(nullable = false)
-    @Getter
-    private double balance = 0;
-
     @Column(name = "birth_date")
     @Getter
     private LocalDate birthDate;
@@ -93,14 +88,6 @@ public class User implements UserDetails, UserCredentials {
         this.email = email;
     }
 
-    public void credit(double amount) {
-        this.balance += amount;
-    }
-
-    public void losePoints(double amount) {
-        this.balance -= amount;
-    }
-
     public void promoteToSuperAdmin() {
         this.role = UserRole.SUPERADMIN;
     }
@@ -125,14 +112,6 @@ public class User implements UserDetails, UserCredentials {
 
     public boolean isDeleted() {
         return status == UserStatus.DELETED;
-    }
-
-    public void debit(double amount, int debtLimit) throws DebtLimitExceededException {
-        double result = this.balance - amount;
-        if (result < -debtLimit) {
-            throw new DebtLimitExceededException(-debtLimit - result);
-        }
-        this.balance = result;
     }
 
     @Override

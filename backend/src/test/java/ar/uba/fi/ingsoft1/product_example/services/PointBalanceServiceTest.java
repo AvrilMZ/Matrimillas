@@ -30,7 +30,6 @@ class PointBalanceServiceTest {
     private static final Long USER_ID = 10L;
 
     private GroupService groupService;
-    private GroupMemberSettlementService settlementService;
     private PointMovementService pointMovementService;
     private PointBalanceService pointBalanceService;
 
@@ -39,9 +38,8 @@ class PointBalanceServiceTest {
     @BeforeEach
     void setup() {
         groupService = mock();
-        settlementService = mock();
         pointMovementService = mock();
-        pointBalanceService = new PointBalanceServiceImpl(groupService, settlementService, pointMovementService);
+        pointBalanceService = new PointBalanceServiceImpl(groupService, pointMovementService);
 
         User user = new User("ana", "Ana", "ana@test.com", "password", UserRole.USER, null);
         ReflectionTestUtils.setField(user, "id", USER_ID);
@@ -55,9 +53,9 @@ class PointBalanceServiceTest {
     void getBalanceReturnsUpcomingExpirationsAndSoonPoints() {
         LocalDateTime soon = LocalDateTime.now().plusDays(2);
         LocalDateTime later = LocalDateTime.now().plusDays(10);
+        member.credit(30.0);
         when(pointMovementService.getUpcomingExpirations(member))
                 .thenReturn(List.of(new PointExpirationDTO(soon, 10.0), new PointExpirationDTO(later, 5.0)));
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(30.0);
 
         PointBalanceDTO result = pointBalanceService.getBalance(member);
 
@@ -71,7 +69,6 @@ class PointBalanceServiceTest {
     @Test
     void getBalanceWithoutUpcomingExpirationsReturnsZeroAndNullDate() {
         when(pointMovementService.getUpcomingExpirations(member)).thenReturn(List.of());
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(0.0);
 
         PointBalanceDTO result = pointBalanceService.getBalance(member);
 
@@ -83,11 +80,11 @@ class PointBalanceServiceTest {
 
     @Test
     void getBalanceForGroupRequiresMembership() throws Exception {
+        member.credit(12.0);
         when(groupService.getGroupByIdForUser(GROUP_ID, USER_ID))
                 .thenReturn(Optional.of(new GroupDTO(GROUP_ID, "Family", 0, null)));
         when(groupService.requireMember(GROUP_ID, USER_ID)).thenReturn(member);
         when(pointMovementService.getUpcomingExpirations(member)).thenReturn(List.of());
-        when(settlementService.calculateCurrentPoints(member)).thenReturn(12.0);
 
         PointBalanceDTO result = pointBalanceService.getBalance(GROUP_ID, USER_ID);
 

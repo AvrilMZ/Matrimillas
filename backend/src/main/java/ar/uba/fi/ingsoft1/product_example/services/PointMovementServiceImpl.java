@@ -6,7 +6,6 @@ import ar.uba.fi.ingsoft1.product_example.model.movement.PointMovementType;
 import ar.uba.fi.ingsoft1.product_example.schemas.movement.PointExpirationDTO;
 import ar.uba.fi.ingsoft1.product_example.schemas.movement.PointMovementDTO;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberRepository;
-import ar.uba.fi.ingsoft1.product_example.services.repositories.GroupMemberSettlementRepository;
 import ar.uba.fi.ingsoft1.product_example.services.repositories.PointMovementRepository;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -30,9 +29,6 @@ public class PointMovementServiceImpl implements PointMovementService {
     private final PointMovementRepository pointMovementRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final PointsValidityPolicy pointsValidityPolicy;
-
-    @Autowired(required = false)
-    private GroupMemberSettlementRepository settlementRepository;
 
     @Autowired(required = false)
     private PointExpirationNoticeMailService pointExpirationNoticeMailService;
@@ -85,8 +81,8 @@ public class PointMovementServiceImpl implements PointMovementService {
         expiredLots.forEach(lot -> lot.setRemainingAmount(0));
 
         // Los puntos ya utilizados o liquidados no pueden caducar dos veces.
-        // Del saldo del usuario solo se descuenta la parte de los lotes caducados que aún respalda un saldo positivo.
-        double expirable = Math.min(expiredRemaining, Math.max(currentBalance(member), 0));
+        // Del saldo del miembro solo se descuenta la parte de los lotes caducados que aún respalda un saldo positivo.
+        double expirable = Math.min(expiredRemaining, Math.max(member.getBalance(), 0));
         if (expirable > 0) {
             PointMovement expiration = new PointMovement(
                     member,
@@ -97,7 +93,7 @@ public class PointMovementServiceImpl implements PointMovementService {
                     now,
                     null);
             pointMovementRepository.save(expiration);
-            member.getUser().losePoints(expirable);
+            member.losePoints(expirable);
         }
 
         return expirable;
@@ -118,7 +114,7 @@ public class PointMovementServiceImpl implements PointMovementService {
             return List.of();
         }
 
-        double balanceLeft = Math.max(currentBalance(member), 0);
+        double balanceLeft = Math.max(member.getBalance(), 0);
         Map<LocalDateTime, Double> amountsByDate = new LinkedHashMap<>();
         for (PointMovement lot : lots) {
             if (balanceLeft <= 0) {
@@ -237,14 +233,6 @@ public class PointMovementServiceImpl implements PointMovementService {
             lot.setRemainingAmount(lot.getRemainingAmount() - consumed);
             pending -= consumed;
         }
-    }
-
-    private double currentBalance(GroupMember member) {
-        double movements = pointMovementRepository.sumAmountByGroupIdAndMemberUserId(
-                member.getGroup().getId(), member.getUser().getId());
-        double settled =
-                settlementRepository == null ? 0 : settlementRepository.sumPointsDeductedByMemberId(member.getId());
-        return movements - settled;
     }
 
     private GroupMember findMember(long groupId, String username) {
