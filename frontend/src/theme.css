@@ -1,0 +1,227 @@
+/*
+ * Design tokens del tema.
+ * - El bloque :root define el MODO OSCURO con los valores exactos que ya usa la app.
+ * - [data-theme="light"] define la versión clara (inversión de la paleta).
+ * ThemeContext setea data-theme en <html>; si no hay preferencia guardada, se usa
+ * la preferencia del sistema (prefers-color-scheme).
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---------- Textos ---------- */
+  --color-text-primary: #f4f7f8;
+  --color-text-secondary: #dbe5e8;
+  --color-text-tertiary: #c7d0d4;
+  --color-text-muted: #aebdc3;
+  --color-text-muted-2: #8aa3ad;
+  --color-text-muted-3: #68808a;
+  --color-text-faint: #5d6f76;
+  --color-text-root: rgba(255, 255, 255, 0.87);
+  --color-text-inherited: #1f2937;
+
+  /* Texto sobre rellenos */
+  --color-text-on-primary: #62c7a9;
+  --color-text-on-primary-hover: #8be0c4;
+  --color-text-on-accent: #060808;
+  --color-text-on-neutral: #060808;
+
+  /* ---------- Fondos ---------- */
+  --color-bg-root: #242424;
+  --color-bg-page: #14181a;
+  --color-bg-sidebar: #060808;
+  --color-bg-surface: #111111;
+  --color-bg-surface-alt: #1c2124;
+  --color-bg-dialog: #171b1d;
+  --color-bg-input: #202426;
+  --color-bg-input-alt: #1c2124;
+  --color-bg-raised: #202426;
+  --color-bg-hover: #202426;
+  --color-bg-inset: #14181a;
+  --color-bg-pill: #2a3135;
+  --color-bg-pill-hover: #374046;
+  --color-bg-tag: #30383c;
+  --color-bg-button-base: #1a1a1a;
+  --color-bg-button-primary: #000000;
+  --color-bg-button-primary-alt: #111111;
+  --color-bg-button-primary-hover: #000000;
+  --color-bg-button-danger: #000000;
+  --color-bg-avatar-neutral: #5d6f76;
+  --color-bg-inverted: #ffffff;
+  --color-bg-row-hover: rgb(255 255 255 / 3%);
+
+  /* ---------- Bordes ---------- */
+  --color-border: #30383c;
+  --color-border-strong: #4b595f;
+  --color-border-hover: #3a4145;
+  --color-border-card: #3a4145;
+  --color-border-dialog: #3d4a4e;
+  --color-border-subtle: #14181a;
+  --color-border-contrast: #d8dee5;
+  --color-accent-dashed: #38564e;
+
+  /* ---------- Acento (teal) ---------- */
+  --color-accent: #62c7a9;
+  --color-accent-hover: #8be0c4;
+  --color-accent-border: #2d9b80;
+  --color-accent-soft: #1f3329;
+  --color-accent-soft-hover: #26402f;
+  --color-accent-alpha-8: rgb(98 199 169 / 8%);
+  --color-accent-alpha-10: rgb(98 199 169 / 10%);
+  --color-accent-alpha-12: rgb(98 199 169 / 12%);
+  --color-accent-alpha-25: rgb(98 199 169 / 25%);
+  --color-accent-alpha-50: rgb(98 199 169 / 50%);
+
+  /* ---------- Links ---------- */
+  --color-link: #646cff;
+  --color-link-hover: #535bf2;
+
+  /* ---------- Ámbar ---------- */
+  --color-amber: #f2cf66;
+  --color-amber-medium: #e0b44c;
+  --color-amber-soft: #3b3320;
+
+  /* ---------- Azul ---------- */
+  --color-blue: #8ab4f8;
+  --color-blue-soft: #1f2d3d;
+
+  /* ---------- Rosa ---------- */
+  --color-rose: #f08cb0;
+  --color-rose-medium: #ef7d8e;
+  --color-rose-soft: #3a2430;
+
+  /* ---------- Danger / errores ---------- */
+  --color-danger: #ef9aa7;
+  --color-danger-border: #b85c6a;
+  --color-danger-soft: rgb(239 125 142 / 10%);
+  --color-danger-on-soft: #ef9aa7;
+  --color-danger-muted: #ef9aa7;
+  --color-danger-muted-hover: #ffc1ca;
+  --color-danger-border-muted: #b85c6a;
+  --color-danger-muted-2: #c98a96;
+  --color-danger-deep: #6b3a44;
+  --color-danger-alpha-10: rgb(239 125 142 / 10%);
+  --color-danger-alpha-20: rgb(239 125 142 / 20%);
+
+  /* ---------- Roles ---------- */
+  --color-role-admin: #176b59;
+  --color-role-admin-bg: #d5eee7;
+  --color-role-reviewer: #71512a;
+  --color-role-reviewer-bg: #fff0c7;
+
+  /* ---------- Sombras y overlays ---------- */
+  --shadow-card: 0 0.25rem 0.75rem rgb(0 0 0 / 18%);
+  --shadow-dialog: 0 1.5rem 4rem rgb(0 0 0 / 35%);
+  --overlay-backdrop: rgb(15 22 25 / 24%);
+  --overlay-backdrop-strong: rgb(15 22 25 / 40%);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---------- Textos ---------- */
+  --color-text-primary: #14181a;
+  --color-text-secondary: #2c3539;
+  --color-text-tertiary: #3d4a4e;
+  --color-text-muted: #54626a;
+  --color-text-muted-2: #5d6f76;
+  --color-text-muted-3: #5f747d;
+  --color-text-faint: #66787f;
+  --color-text-root: rgba(20, 24, 26, 0.87);
+  --color-text-inherited: #1f2937;
+
+  /* Texto sobre rellenos */
+  --color-text-on-primary: #ffffff;
+  --color-text-on-primary-hover: #d5eee7;
+  --color-text-on-accent: #ffffff;
+  --color-text-on-neutral: #14181a;
+
+  /* ---------- Fondos ---------- */
+  --color-bg-root: #f2f4f5;
+  --color-bg-page: #f2f4f5;
+  --color-bg-sidebar: #ffffff;
+  --color-bg-surface: #ffffff;
+  --color-bg-surface-alt: #f0f2f3;
+  --color-bg-dialog: #ffffff;
+  --color-bg-input: #ffffff;
+  --color-bg-input-alt: #ffffff;
+  --color-bg-raised: #f0f2f3;
+  --color-bg-hover: #e8ecee;
+  --color-bg-inset: #e8ecee;
+  --color-bg-pill: #e8ecee;
+  --color-bg-pill-hover: #dfe4e7;
+  --color-bg-tag: #e8ecee;
+  --color-bg-button-base: #ffffff;
+  --color-bg-button-primary: #1f7a63;
+  --color-bg-button-primary-alt: #1f7a63;
+  --color-bg-button-primary-hover: #16624f;
+  --color-bg-button-danger: #fff0f2;
+  --color-bg-avatar-neutral: #c7d0d4;
+  --color-bg-inverted: #ffffff;
+  --color-bg-row-hover: rgb(20 24 26 / 4%);
+
+  /* ---------- Bordes ---------- */
+  --color-border: #d8dee3;
+  --color-border-strong: #b6c0c6;
+  --color-border-hover: #aeb8be;
+  --color-border-card: #dfe4e7;
+  --color-border-dialog: #d8dee3;
+  --color-border-subtle: #dfe4e7;
+  --color-border-contrast: #d8dee5;
+  --color-accent-dashed: #8fc4b3;
+
+  /* ---------- Acento (teal) ---------- */
+  --color-accent: #1f7a63;
+  --color-accent-hover: #16624f;
+  --color-accent-border: #16624f;
+  --color-accent-soft: #d5eee7;
+  --color-accent-soft-hover: #c3e5d9;
+  --color-accent-alpha-8: rgb(31 122 99 / 8%);
+  --color-accent-alpha-10: rgb(31 122 99 / 10%);
+  --color-accent-alpha-12: rgb(31 122 99 / 12%);
+  --color-accent-alpha-25: rgb(31 122 99 / 35%);
+  --color-accent-alpha-50: rgb(31 122 99 / 50%);
+
+  /* ---------- Links ---------- */
+  --color-link: #4c5bd4;
+  --color-link-hover: #3d47b0;
+
+  /* ---------- Ámbar ---------- */
+  --color-amber: #8a6414;
+  --color-amber-medium: #7d5a10;
+  --color-amber-soft: #fdf3d7;
+
+  /* ---------- Azul ---------- */
+  --color-blue: #1a5fb4;
+  --color-blue-soft: #e3edfc;
+
+  /* ---------- Rosa ---------- */
+  --color-rose: #c2415f;
+  --color-rose-medium: #b53a58;
+  --color-rose-soft: #fde8ee;
+
+  /* ---------- Danger / errores ---------- */
+  --color-danger: #8b3c4a;
+  --color-danger-border: #efb8c2;
+  --color-danger-soft: #fff0f2;
+  --color-danger-on-soft: #b5425a;
+  --color-danger-muted: #b5425a;
+  --color-danger-muted-hover: #8b3c4a;
+  --color-danger-border-muted: #d4788e;
+  --color-danger-muted-2: #a8556a;
+  --color-danger-deep: #7a2f3d;
+  --color-danger-alpha-10: rgb(198 65 95 / 10%);
+  --color-danger-alpha-20: rgb(198 65 95 / 20%);
+
+  /* ---------- Roles ---------- */
+  --color-role-admin: #176b59;
+  --color-role-admin-bg: #d5eee7;
+  --color-role-reviewer: #71512a;
+  --color-role-reviewer-bg: #fff0c7;
+
+  /* ---------- Sombras y overlays ---------- */
+  --shadow-card: 0 0.25rem 0.75rem rgb(20 24 26 / 10%);
+  --shadow-dialog: 0 1.5rem 4rem rgb(20 24 26 / 20%);
+  --overlay-backdrop: rgb(20 24 26 / 35%);
+  --overlay-backdrop-strong: rgb(20 24 26 / 50%);
+}

@@ -1,0 +1,396 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.item {
+  --priority-color: var(--color-text-muted-2);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem 0.5rem 1rem 1.1rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-tertiary);
+  transition: background-color 0.15s ease;
+}
+
+.item:hover {
+  background: var(--color-bg-row-hover);
+}
+
+/* Las actividades con reglas de bonificación activas se tiñen para que se
+   distingan de las que no otorgan puntos extra. */
+.item[data-bonus="true"] {
+  background: var(--color-accent-alpha-8);
+}
+
+.item[data-bonus="true"]:hover {
+  background: var(--color-accent-alpha-12);
+}
+
+/* La prioridad se lee en la barra lateral y en el punto del tag */
+.item::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--priority-color);
+}
+
+.item[data-priority="MEDIUM"] {
+  --priority-color: var(--color-amber-medium);
+}
+
+.item[data-priority="HIGH"] {
+  --priority-color: var(--color-rose-medium);
+}
+
+.main {
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.titleButton {
+  border: 0;
+  padding: 0;
+  color: var(--color-accent);
+  background: transparent;
+  font-size: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.titleButton:hover,
+.titleButton:focus-visible {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.titleButton:focus-visible {
+  outline: 2px solid var(--color-accent-alpha-50);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+.category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.2rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.bonusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--color-amber-medium);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.bonusBadge::before {
+  content: "★";
+  font-size: 0.8rem;
+}
+
+.baseValue {
+  color: var(--color-text-muted-2);
+}
+
+.bonusValue {
+  color: var(--color-amber);
+  font-weight: 800;
+}
+
+/* Atributos como texto corrido, no como líneas "Label: VALOR" */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-tertiary);
+  font-size: 0.85rem;
+}
+
+.tags li + li::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 0.6rem;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.priorityTag::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--priority-color);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.due {
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.due[data-state="today"],
+.due[data-state="soon"] {
+  color: var(--color-amber-medium);
+}
+
+.due[data-state="overdue"] {
+  color: var(--color-rose-medium);
+}
+
+.dueDate {
+  margin: 0;
+  color: var(--color-text-muted-2);
+  font-size: 0.85rem;
+}
+
+.valueButton {
+  margin-top: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.4rem;
+  color: var(--color-accent);
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.valueButton:hover,
+.valueButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+  background: var(--color-accent-alpha-10);
+}
+
+/* Acción destructiva discreta: se resalta al pasar el mouse sobre la fila */
+.deleteButton {
+  margin-top: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  color: var(--color-danger-muted-2);
+  background: transparent;
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.item:hover .deleteButton,
+.deleteButton:focus-visible {
+  opacity: 1;
+  border-color: var(--color-danger-deep);
+}
+
+.deleteButton:hover {
+  color: var(--color-danger-on-soft);
+  background: var(--color-danger-alpha-10);
+}
+
+/* Diálogo de confirmación */
+.confirmDialog {
+  width: min(100% - 2rem, 24rem);
+  margin: auto;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-dialog);
+  border-radius: 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-dialog);
+  box-shadow: var(--shadow-dialog);
+}
+
+.confirmDialog::backdrop {
+  background: var(--overlay-backdrop-strong);
+  backdrop-filter: blur(3px);
+}
+
+.confirmText {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.valueForm {
+  display: flex;
+  flex-direction: column;
+}
+
+.valueLabel {
+  margin-top: 1rem;
+  color: var(--color-text-tertiary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.valueInput {
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+  font: inherit;
+}
+
+.valueInput:focus-visible {
+  outline: 2px solid var(--color-accent-alpha-50);
+  outline-offset: 2px;
+  border-color: var(--color-accent);
+}
+
+.valueError {
+  margin: 0.75rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.confirmCancel,
+.confirmDelete,
+.valueSave {
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmCancel {
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-input);
+}
+
+.confirmCancel:hover,
+.confirmCancel:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.confirmDelete {
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger-on-soft);
+  background: var(--color-danger-alpha-10);
+}
+
+.confirmDelete:hover:not(:disabled),
+.confirmDelete:focus-visible {
+  background: var(--color-danger-alpha-20);
+}
+
+.confirmDelete:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.valueSave {
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary-alt);
+}
+
+.valueSave:hover:not(:disabled),
+.valueSave:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+  background: var(--color-bg-button-primary-hover);
+}
+
+.valueSave:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Estados de la lista (sin cambios) */
+.status,
+.empty,
+.error {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+}
+
+.status,
+.empty {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
+}
+
+@media (max-width: 36rem) {
+  .item {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    text-align: left;
+  }
+
+  .deleteButton {
+    margin: 0 0 0 auto;
+  }
+}

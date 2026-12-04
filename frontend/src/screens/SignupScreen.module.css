@@ -1,0 +1,57 @@
+.container {
+  width: min(100%, 34rem);
+  min-height: calc(100vh - 8rem);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  margin: auto;
+  color: var(--color-text-primary);
+}
+
+.title {
+  margin: 0 0 1.5rem;
+  color: var(--color-text-primary);
+}
+
+.container form {
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.container form > label {
+  padding-top: 0.7rem;
+  color: var(--color-text-tertiary);
+}
+
+.container form > div {
+  min-width: 0;
+}
+
+.container input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.45rem;
+  padding: 0.7rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+}
+
+.container input:focus {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent-alpha-25);
+}
+
+.container button {
+  border-color: var(--color-accent-border);
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
+}
+
+.checkboxLabel {
+  grid-column: 1 / -1;
+  padding-top: 0 !important;
+}

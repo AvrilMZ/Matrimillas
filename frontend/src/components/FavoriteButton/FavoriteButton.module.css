@@ -1,0 +1,38 @@
+.star {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  padding: 0;
+  color: var(--color-text-muted-2);
+  background: transparent;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.star:hover,
+.star:focus-visible {
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+}
+
+.star:focus-visible {
+  outline: 2px solid var(--color-accent-alpha-50);
+  outline-offset: 2px;
+}
+
+.star[data-active="true"] {
+  color: var(--color-amber);
+}
+
+.star:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

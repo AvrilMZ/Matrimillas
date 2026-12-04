@@ -1,0 +1,200 @@
+.container {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 52rem);
+  /* Hereda el color del tema (--color-text-primary) para que las etiquetas
+     compartidas del formulario (que no fijan color) sean legibles en ambos modos. */
+  color: var(--color-text-primary);
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruleCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ruleHeader {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ruleName {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.ruleDescription {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.badge {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-tag);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ruleFooter {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.value {
+  border-radius: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  font-weight: 800;
+}
+
+.meta {
+  color: var(--color-text-tertiary);
+  font-size: 0.875rem;
+}
+
+.meta strong {
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+
+.deleteButton {
+  margin-left: auto;
+  border: 1px solid var(--color-danger-border-muted);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  color: var(--color-danger-muted);
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deleteButton:hover:not(:disabled),
+.deleteButton:focus-visible:not(:disabled) {
+  border-color: var(--color-danger-muted);
+  color: var(--color-danger-muted-hover);
+}
+
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.primaryButton {
+  justify-self: start;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+}
+
+.formCard {
+  padding: 1.25rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.formTitle {
+  margin: 0 0 1rem;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.inlineError {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-danger-muted);
+  font-size: 0.8125rem;
+}
+
+.cancelButton {
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-raised);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cancelButton:hover,
+.cancelButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.emptyState,
+.error {
+  margin: 0;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+}
+
+.emptyState {
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.error {
+  border: 1px solid var(--color-danger-border-muted);
+  color: var(--color-danger-muted);
+  background: var(--color-danger-alpha-10);
+}
+
+@media (max-width: 42rem) {
+  .ruleHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .badge {
+    align-self: start;
+  }
+
+  .deleteButton {
+    margin-left: 0;
+  }
+}

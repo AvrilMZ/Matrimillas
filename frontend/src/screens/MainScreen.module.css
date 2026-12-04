@@ -1,0 +1,279 @@
+.container {
+  width: min(100%, 72rem);
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+}
+
+.header {
+  margin-bottom: 1.75rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.description {
+  max-width: 34rem;
+  margin: 0.6rem 0 0;
+  color: var(--color-text-muted-2);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* ---------- Tarjetas de color (stats y tiles de grupos) ---------- */
+.tileAmber {
+  --tile-bg: var(--color-amber-soft);
+  --tile-accent: var(--color-amber);
+}
+
+.tileBlue {
+  --tile-bg: var(--color-blue-soft);
+  --tile-accent: var(--color-blue);
+}
+
+.tileGreen {
+  --tile-bg: var(--color-accent-soft);
+  --tile-accent: var(--color-accent);
+}
+
+.tileRose {
+  --tile-bg: var(--color-rose-soft);
+  --tile-accent: var(--color-rose);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.statCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 9rem;
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--tile-bg);
+}
+
+/* Forma decorativa, como los blobs de la referencia */
+.statCard::after {
+  content: "";
+  position: absolute;
+  top: -1.25rem;
+  right: -1.25rem;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 42% 58% 55% 45% / 50% 40% 60% 50%;
+  background: var(--tile-accent);
+  opacity: 0.16;
+  transform: rotate(18deg);
+}
+
+.statLabel {
+  position: relative;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.statValue {
+  position: relative;
+  color: var(--tile-accent);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- Paneles ---------- */
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.panel {
+  box-sizing: border-box;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--color-bg-surface-alt);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.panelHeader h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.panelHeader p {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted-2);
+  font-size: 0.85rem;
+}
+
+.empty {
+  margin: 0;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  color: var(--color-text-muted-2);
+  background: var(--color-bg-inset);
+  font-size: 0.9rem;
+}
+
+/* ---------- Lista de tareas ---------- */
+.taskList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taskRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 1rem;
+  background: var(--color-bg-inset);
+}
+
+.taskInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.taskInfo strong {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskInfo small {
+  color: var(--color-text-muted-2);
+  font-size: 0.78rem;
+}
+
+.duePill {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.duePill[data-state="soon"] {
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+}
+
+.duePill[data-state="overdue"] {
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
+}
+
+/* ---------- Tiles de grupos ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 6.5rem;
+  box-sizing: border-box;
+  padding: 1rem 1.1rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  color: var(--color-text-primary);
+  background: var(--tile-bg);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  right: -0.75rem;
+  bottom: -0.75rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 45% 55% 50% 50% / 55% 45% 55% 45%;
+  background: var(--tile-accent);
+  opacity: 0.16;
+}
+
+.tile:hover {
+  color: var(--color-text-primary);
+  transform: translateY(-2px);
+}
+
+.tileName {
+  position: relative;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tileArrow {
+  position: relative;
+  color: var(--tile-accent);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.tileNew {
+  --tile-bg: transparent;
+  --tile-accent: var(--color-accent);
+  border: 1px dashed var(--color-accent-dashed);
+}
+
+@media (max-width: 52rem) {
+  .stats,
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .statCard {
+    min-height: 7rem;
+  }
+}

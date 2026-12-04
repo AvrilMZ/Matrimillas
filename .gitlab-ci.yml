@@ -1,0 +1,186 @@
+variables:
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend
+  INGRESS_IMAGE: $CI_REGISTRY_IMAGE/ingress
+  MAVEN_OPTS: >-
+    -Dhttps.protocols=TLSv1.2
+    -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+    -Dorg.slf4j.simpleLogger.showDateTime=true
+  MAVEN_CLI_OPTS: >-
+    --batch-mode
+    --errors
+    --fail-at-end
+    --show-version
+    --no-transfer-progress
+    -DinstallAtEnd=true
+    -DdeployAtEnd=true
+
+stages:
+  - test
+  - build
+  - deploy
+
+test-backend:
+  image: maven:3.9.9-eclipse-temurin-21
+  cache:
+    paths:
+      - .m2/repository
+  stage: test
+  # Si los tests fallan el job queda rojo y bloquea el deploy. La cobertura mínima (80%) NO se
+  # controla acá sino en el job `coverage-check`, que solo avisa (naranja) y no bloquea el deploy.
+  # Localmente `mvn verify` sí falla por cobertura (ver el execution `check` de JaCoCo en el pom.xml).
+  script:
+    - cd backend
+    - 'mvn $MAVEN_CLI_OPTS -Djacoco.haltOnFailure=false verify'
+    - |
+      awk -F"," 'NR > 1 { instructions += $4 + $5; covered += $5 }
+        END { printf "Coverage: %.2f %%\n", 100 * covered / instructions }' target/site/jacoco/jacoco.csv
+  coverage: '/Coverage: \d+\.\d+ %/'
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - backend/target/surefire-reports/TEST-*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: backend/target/site/jacoco/jacoco.xml
+    paths:
+      - backend/target/site/jacoco/
+  only:
+    refs:
+      - merge_requests
+      - branches
+    changes:
+      - backend/**/*
+  tags:
+    - test-env
+
+# Avisa si la cobertura del backend es menor al 80% y bloquea el deploy.
+coverage-check:
+  image: maven:3.9.9-eclipse-temurin-21
+  stage: test
+  needs:
+    - job: test-backend
+      artifacts: true
+  script:
+    - |
+      awk -F"," 'NR > 1 { instructions += $4 + $5; covered += $5 }
+        END {
+          pct = 100 * covered / instructions
+          printf "Coverage: %.2f %% (minimo requerido: 80 %%)\n", pct
+          if (pct < 80) { print "ATENCION: cobertura menor al 80% requerido"; exit 1 }
+        }' backend/target/site/jacoco/jacoco.csv
+  allow_failure: false
+  only:
+    refs:
+      - merge_requests
+      - branches
+    changes:
+      - backend/**/*
+  tags:
+    - test-env
+
+test-frontend:
+  image: node:22
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - .npm
+  stage: test
+  script:
+    - cd frontend
+    - npm ci --cache ../.npm --prefer-offline
+    - npm run lint
+    - npm test -- --reporter=junit --outputFile=junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - frontend/junit.xml
+  only:
+    refs:
+      - merge_requests
+      - branches
+    changes:
+      - frontend/**/*
+  tags:
+    - test-env
+
+# Builds only run when their folder changed. If a build fails and the next commit
+# touches a different folder, deploy will pull that stale image: run a manual or
+# scheduled pipeline on main to rebuild everything ('changes' is always true there).
+build-frontend:
+  stage: build
+  needs:
+    - job: test-frontend
+      artifacts: false
+  script:
+    - cd frontend
+    - docker build -t $FRONTEND_IMAGE .
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $FRONTEND_IMAGE
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - frontend/**/*
+  tags:
+    - build-env
+
+build-ingress:
+  stage: build
+  needs: []
+  script:
+    - cd ingress
+    - docker build -t $INGRESS_IMAGE .
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $INGRESS_IMAGE
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - ingress/**/*
+  tags:
+    - build-env
+
+build-backend:
+  stage: build
+  needs:
+    - job: test-backend
+      artifacts: false
+  script:
+    - cd backend
+    - docker build -t $BACKEND_IMAGE .
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $BACKEND_IMAGE
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - backend/**/*
+  tags:
+    - build-env
+
+deploy:
+  stage: deploy
+  needs:
+    - job: build-backend
+      artifacts: false
+      optional: true
+    - job: build-frontend
+      artifacts: false
+      optional: true
+    - job: build-ingress
+      artifacts: false
+      optional: true
+  resource_group: deploy
+  script:
+    - mv .env.prod .env
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker compose pull
+    - docker compose up -d --wait --remove-orphans --force-recreate
+  only:
+    refs:
+      - master
+      - main
+  tags:
+    - deploy-env

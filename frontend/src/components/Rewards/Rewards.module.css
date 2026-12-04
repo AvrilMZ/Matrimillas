@@ -1,0 +1,224 @@
+.container {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  color: var(--color-text-primary);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  --tile-bg: var(--color-rose-soft);
+  --tile-accent: var(--color-rose);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 7.5rem;
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--tile-bg);
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  text-align: left;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 2px var(--tile-accent);
+}
+
+.list li:nth-child(even) .card {
+  --tile-bg: var(--color-amber-soft);
+  --tile-accent: var(--color-amber);
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  right: -0.75rem;
+  bottom: -0.75rem;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 45% 55% 50% 50% / 55% 45% 55% 45%;
+  background: var(--tile-accent);
+  opacity: 0.16;
+}
+
+.name {
+  position: relative;
+  color: var(--color-text-primary);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cost {
+  position: relative;
+  color: var(--tile-accent);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.emptyState {
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 0.75rem;
+  color: var(--color-text-muted);
+  background: var(--color-bg-surface);
+}
+
+.primaryButton {
+  justify-self: start;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+}
+
+.formCard {
+  max-width: 32rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.formTitle {
+  margin: 0 0 1rem;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.cancelButton {
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-raised);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cancelButton:hover,
+.cancelButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.dialog {
+  width: min(100% - 2rem, 26rem);
+  margin: auto;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-dialog);
+  border-radius: 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-dialog);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog::backdrop {
+  background: var(--overlay-backdrop-strong);
+  backdrop-filter: blur(3px);
+}
+
+.dialogContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--color-text-muted);
+}
+
+.summary dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.dialogCancel {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dialogCancel:hover,
+.dialogCancel:focus-visible {
+  background: var(--color-bg-tag);
+}
+
+.dialogConfirm {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dialogConfirm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dialogError {
+  margin: 0;
+  color: var(--color-danger);
+}

@@ -1,0 +1,153 @@
+.container {
+  width: min(100%, 68rem);
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.eyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-muted-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.formSection {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+}
+
+.sectionTitle {
+  margin: 0 0 1rem;
+  color: var(--color-text-primary);
+  font-size: 1.15rem;
+}
+
+.formSection form {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.formSection form > label {
+  padding-top: 0.7rem;
+}
+
+.formSection form > div {
+  min-width: 0;
+}
+
+.formSection label {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.formSection input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.45rem;
+  padding: 0.7rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+}
+
+.formSection input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.formSection input:focus {
+  border-color: var(--color-accent);
+  outline: 2px solid rgb(98 199 169 / 25%);
+}
+
+.formSection form > button {
+  grid-column: 1 / -1;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.formSection form > button:hover,
+.formSection form > button:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+}
+
+.formSection form > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.cancelButton {
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-raised);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cancelButton:hover,
+.cancelButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.status {
+  margin: 1.5rem 0;
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 1.25rem 0;
+  color: #dc4545;
+}
+
+.success {
+  margin: 1.25rem 0 0;
+  color: #16815f;
+}
+
+@media (max-width: 42rem) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .formSection form {
+    grid-template-columns: 1fr;
+  }
+
+  .formSection form > label,
+  .formSection form > div {
+    grid-column: 1;
+  }
+}

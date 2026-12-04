@@ -1,0 +1,326 @@
+/* Sin tarjeta envolvente: el encabezado y los tiles van directo sobre el fondo,
+   igual que en TaskSubmissions. */
+.card {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Título y pastillas a la izquierda, botón de volver arriba a la derecha */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.heading {
+  min-width: 0;
+}
+
+/* Botón "volver": discreto, con flecha, sin competir con las acciones principales */
+.backButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+  color: var(--color-text-muted);
+  background: var(--color-bg-surface-alt);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.backButton::before {
+  content: "←";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.backButton:hover,
+.backButton:focus-visible {
+  color: var(--color-text-primary);
+  background: var(--color-bg-pill);
+}
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: var(--color-text-muted-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Pastillas de estado y prioridad ---------- */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pill[data-status="ACTIVE"] {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.pill[data-status="COMPLETED"] {
+  color: var(--color-blue);
+  background: var(--color-blue-soft);
+}
+
+.pill[data-status="EXPIRED"],
+.pill[data-status="DELETED"] {
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
+}
+
+.pill[data-priority="MEDIUM"] {
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+}
+
+.pill[data-priority="HIGH"] {
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
+}
+
+/* ---------- Tiles de información ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* Al ir directo sobre el fondo de la página, los tiles toman el color de las tarjetas */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1.15rem 1.35rem;
+  border-radius: 1.5rem;
+  background: var(--color-bg-surface-alt);
+}
+
+.tile dt {
+  color: var(--color-text-muted-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tile dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* La fecha de vencimiento ocupa todo el ancho y cambia de color según urgencia */
+.dueTile {
+  position: relative;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  background: var(--color-blue-soft);
+}
+
+.dueTile::after {
+  content: "";
+  position: absolute;
+  top: -1.25rem;
+  right: -1rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 42% 58% 55% 45% / 50% 40% 60% 50%;
+  background: currentColor;
+  opacity: 0.14;
+  transform: rotate(18deg);
+}
+
+.dueTile[data-state="later"] {
+  color: var(--color-blue);
+  background: var(--color-blue-soft);
+}
+
+.dueTile[data-state="soon"] {
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+}
+
+.dueTile[data-state="overdue"] {
+  color: var(--color-rose);
+  background: var(--color-rose-soft);
+}
+
+.dueTile dd {
+  position: relative;
+  color: var(--color-text-primary);
+  font-size: 1.35rem;
+}
+
+.hint {
+  position: relative;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* ---------- Valor con bonificación ---------- */
+.bonusTile {
+  border: 1px solid var(--color-amber-medium);
+  background: var(--color-amber-soft);
+}
+
+.bonusTile dt {
+  color: var(--color-amber);
+}
+
+.bonusValue {
+  color: var(--color-amber);
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.bonusTile[data-boosted="true"] {
+  box-shadow: inset 0 0 0 1px var(--color-amber-medium);
+}
+
+.rulesTile {
+  grid-column: 1 / -1;
+}
+
+.ruleList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruleList li {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  color: var(--color-amber);
+  background: var(--color-amber-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---------- Acciones ---------- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.primaryButton,
+.secondaryButton {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.75rem 1.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.primaryButton {
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
+}
+
+.secondaryButton {
+  color: var(--color-text-secondary);
+  background: var(--color-bg-pill);
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible {
+  background: var(--color-accent-hover);
+}
+
+.secondaryButton:hover,
+.secondaryButton:focus-visible {
+  color: var(--color-text-primary);
+  background: var(--color-bg-pill-hover);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actions p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 42rem) {
+  /* En pantallas angostas el botón de volver pasa arriba del título */
+  .header {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Selector para asignar un miembro (MemberPicker) */
+.assignField {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.4rem;
+  max-width: 24rem;
+}
+
+.assignLabel {
+  color: var(--color-text-tertiary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}

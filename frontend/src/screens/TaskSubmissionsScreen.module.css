@@ -1,0 +1,17 @@
+.container {
+  width: min(100%, 68rem);
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+}
+
+.status {
+  color: var(--color-accent);
+}
+
+.error {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-danger-border);
+  border-radius: 0.5rem;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}

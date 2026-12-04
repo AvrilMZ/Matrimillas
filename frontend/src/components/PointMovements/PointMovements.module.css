@@ -1,0 +1,137 @@
+.layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-bg-surface);
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.15rem;
+}
+
+.balanceSummary {
+  margin: 1rem 0 0;
+  color: var(--color-text-primary);
+}
+
+.expiringSoon {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  background: var(--color-accent-alpha-10);
+}
+
+.subheading {
+  margin: 1.25rem 0 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
+}
+
+.expirationList {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expirationRow {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.expirationRow:last-child {
+  border-bottom: 0;
+}
+
+.expirationAmount {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.reason {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.amount {
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.amount[data-direction="in"] {
+  color: var(--color-accent);
+}
+
+.amount[data-direction="out"] {
+  color: var(--color-danger-muted);
+}
+
+.date {
+  color: var(--color-text-muted-2);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.empty {
+  margin: 1rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-danger-border-muted);
+  border-radius: 0.5rem;
+  color: var(--color-danger-muted);
+  background: var(--color-danger-alpha-10);
+}
+
+.loading {
+  margin: 1rem 0 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 42rem) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

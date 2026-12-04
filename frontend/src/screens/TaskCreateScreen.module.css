@@ -1,0 +1,240 @@
+.dialog {
+  width: min(100% - 2rem, 42rem);
+  max-height: min(44rem, calc(100dvh - 2rem));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-dialog);
+  border-radius: 1rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-dialog);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: var(--overlay-backdrop);
+}
+
+/* Header fijo */
+.dialogHeader {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Único elemento con scroll */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.25rem 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.body::-webkit-scrollbar {
+  width: 0.45rem;
+}
+
+.body::-webkit-scrollbar-thumb {
+  border-radius: 1rem;
+  background: var(--color-border-strong);
+}
+
+.section {
+  padding: 1.25rem 0;
+}
+
+.section + .section {
+  border-top: 1px solid var(--color-border);
+}
+
+.closeButton {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-raised);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.closeButton:hover,
+.closeButton:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.eyebrow {
+  margin: 0 0 0.2rem;
+  color: var(--color-text-muted-2);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.4rem;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.sectionDescription {
+  margin: 0 0 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.templateCount {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-accent-dashed);
+  border-radius: 999px;
+  padding: 0.3rem 0.6rem;
+  color: var(--color-accent);
+  background: var(--color-accent-alpha-8);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Form */
+.section form {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.9rem 1rem;
+}
+
+.section form > label,
+.section form > span {
+  padding-top: 0.7rem;
+}
+
+.section form > div {
+  min-width: 0;
+}
+
+/* CAMBIO 1: antes era `.section label`, que pisaba el peso de las opciones */
+.section form > label {
+  color: var(--color-text-tertiary);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+/* CAMBIO 2: los inputs de texto/fecha/número, sin tocar checkbox ni radio */
+.section input:not([type="checkbox"]):not([type="radio"]),
+.section form select {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+}
+
+.section form select {
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.section input:not([type="checkbox"]):not([type="radio"]):focus,
+.section form select:focus {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent-alpha-25);
+}
+
+/* CAMBIO 3: eliminé el bloque `.section .checkboxOption ...` (código muerto,
+   esa clase pertenece a otro CSS Module) */
+
+/* Submit al final del formulario */
+.section form > button {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-text-on-primary);
+  background: var(--color-bg-button-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.section form > button:hover,
+.section form > button:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text-on-primary-hover);
+}
+
+@media (max-width: 42rem) {
+  .dialog {
+    width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 0.75rem;
+  }
+
+  .sectionHeading {
+    flex-direction: column;
+  }
+
+  .section form {
+    grid-template-columns: 1fr;
+  }
+
+  .section form > label,
+  .section form > span {
+    padding-top: 0;
+  }
+
+  /* CAMBIO 4: la celda vacía de CheckboxField no debe dejar hueco en mobile */
+  .section form > span:empty {
+    display: none;
+  }
+}
+/* Campo de participantes (MemberPicker) */
+.participantsField {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldDescription {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
